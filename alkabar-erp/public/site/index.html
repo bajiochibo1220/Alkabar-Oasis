@@ -6,11 +6,16 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <title>Loading…</title>
+    <title>Alkabar Oasis</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Playfair+Display:wght@600;700&display=swap"
-      rel="stylesheet"
+      rel="preload"
+      as="style"
+      onload="this.onload=null;this.rel='stylesheet'"
     />
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" /></noscript>
     <style>
       :root {
         --navy: #0a1048;
@@ -240,13 +245,7 @@
         transform: scale(1);
       }
       .hero-slide:nth-child(1) {
-        background-image: url("https://images.unsplash.com/photo-1494412519320-aa613dfb7738?auto=format&fit=crop&w=2000&q=85");
-      }
-      .hero-slide:nth-child(2) {
-        background-image: url("https://images.unsplash.com/photo-1519003722824-194d4455a60c?auto=format&fit=crop&w=2000&q=85");
-      }
-      .hero-slide:nth-child(3) {
-        background-image: url("https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=2000&q=85");
+        background-image: url("https://images.unsplash.com/photo-1494412519320-aa613dfb7738?auto=format&fit=crop&w=1600&q=75");
       }
       .hero-layout {
         display: grid;
@@ -817,7 +816,7 @@
     <script>
       // Public copy and service cards are loaded from the database so staff
       // edits in the ERP appear on the website without a code deployment.
-      let S = {},
+      let S = { brand_name: "Alkabar Oasis", brand_tagline: "Investment Ltd" },
         SV = [],
         tok = null,
         tab = "ships",
@@ -915,10 +914,10 @@
         const r = document.documentElement.style;
         if (S.color_navy) r.setProperty("--navy", S.color_navy);
         if (S.color_orange) r.setProperty("--ac", S.color_orange);
-        document.title = S.brand_name || "Welcome";
+        document.title = S.brand_name || "Alkabar Oasis";
         $("#brand").innerHTML =
           (S.logo ? `<img src="${esc(S.logo)}" alt="">` : "") +
-          `<span>${esc(S.brand_name)}<small>${esc(S.brand_tagline)}</small></span>`;
+          `<span>${esc(S.brand_name || "Alkabar Oasis")}<small>${esc(S.brand_tagline || "Investment Ltd")}</small></span>`;
         const phone = S.contact_phone || "";
         const email = S.contact_email || "";
         $("#top-phone").hidden = !phone;
@@ -1021,11 +1020,28 @@
         heroTimer = null;
         const slides = [...document.querySelectorAll(".hero-slide")];
         if (slides.length > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          const heroImages = [
+            "https://images.unsplash.com/photo-1494412519320-aa613dfb7738?auto=format&fit=crop&w=1600&q=75",
+            "https://images.unsplash.com/photo-1519003722824-194d4455a60c?auto=format&fit=crop&w=1600&q=75",
+            "https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=1600&q=75",
+          ];
+          const preloadSlide = (i) => {
+            if (!slides[i] || slides[i].dataset.loaded) return;
+            const img = new Image();
+            img.onload = () => {
+              slides[i].style.backgroundImage = `url("${heroImages[i]}")`;
+              slides[i].dataset.loaded = "true";
+            };
+            img.src = heroImages[i];
+          };
           let active = slides.findIndex((slide) => slide.classList.contains("active"));
+          slides.forEach((slide, i) => { if (i > 0) slide.style.backgroundImage = "none"; });
+          preloadSlide((active + 1) % slides.length);
           heroTimer = setInterval(() => {
             slides[active].classList.remove("active");
             active = (active + 1) % slides.length;
             slides[active].classList.add("active");
+            preloadSlide((active + 1) % slides.length);
           }, 3000);
         }
         window.scrollTo(0, 0);
@@ -1137,14 +1153,20 @@
       });
       $("#bg").onclick = () => B.toggle("menu");
       addEventListener("hashchange", render);
+      apply();
+      render();
       (async () => {
+        const siteRequest = fetch("/api/public/site").then((r) => {
+          if (!r.ok) throw new Error("Site settings unavailable");
+          return r.json();
+        });
+        const sessionRequest = refresh();
         try {
-          const d = await fetch("/api/public/site").then((r) => r.json());
-          S = d.settings;
-          SV = d.services;
+          const [d] = await Promise.all([siteRequest, sessionRequest]);
+          S = d.settings || {};
+          SV = d.services || [];
           apply();
         } catch {}
-        await refresh();
         render();
       })();
     </script>
