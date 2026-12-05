@@ -249,28 +249,8 @@
       }
       .hero-layout {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 240px;
+        grid-template-columns: minmax(0, 1fr);
         align-items: center;
-        gap: 42px;
-      }
-      .hero-logo {
-        display: grid;
-        place-items: center;
-        width: 190px;
-        height: 190px;
-        padding: 16px;
-        justify-self: end;
-        border: 1px solid rgba(255, 255, 255, 0.42);
-        border-radius: 28px;
-        background: rgba(255, 255, 255, 0.94);
-        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.3);
-        backdrop-filter: blur(8px);
-      }
-      .hero-logo img {
-        display: block;
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
       }
       .hero::after {
         content: "";
@@ -714,17 +694,6 @@
         .hero {
           min-height: 600px;
         }
-        .hero-layout {
-          grid-template-columns: 1fr;
-          gap: 24px;
-        }
-        .hero-logo {
-          grid-row: 1;
-          justify-self: start;
-          width: 112px;
-          height: 112px;
-          border-radius: 20px;
-        }
         .hero h1 {
           font-size: clamp(48px, 12vw, 70px);
         }
@@ -953,7 +922,7 @@
       }
       const V = {
         home: () =>
-          `<section class="hero"><div class="hero-slides" aria-hidden="true"><div class="hero-slide active"></div><div class="hero-slide"></div><div class="hero-slide"></div></div><div class="wrap hero-layout"><div><div class="lab">${esc(S.hero_eyebrow || "Port to doorstep")}</div><h1>${esc(S.hero_title || "Cargo cleared at the port, delivered on time.")}</h1><p style="max-width:720px;font-size:20px">${esc(S.hero_text || "We prepare the documents, coordinate release and book the transport. You get a clear update at every stage.")}</p><p><a class="btn or" href="#track">Track a shipment</a> &nbsp;<a class="btn" href="#about">How it works</a></p></div>${S.logo ? `<div class="hero-logo"><img src="${esc(S.logo)}" alt="${esc(S.brand_name)} logo"></div>` : ""}</div></section><div class="wrap">${cards(SV)}</div>`,
+          `<section class="hero"><div class="hero-slides" aria-hidden="true"><div class="hero-slide active"></div><div class="hero-slide"></div><div class="hero-slide"></div></div><div class="wrap hero-layout"><div><div class="lab">${esc(S.hero_eyebrow || "Port to doorstep")}</div><h1>${esc(S.hero_title || "Cargo cleared at the port, delivered on time.")}</h1><p style="max-width:720px;font-size:20px">${esc(S.hero_text || "We prepare the documents, coordinate release and book the transport. You get a clear update at every stage.")}</p><p><a class="btn or" href="#track">Track a shipment</a> &nbsp;<a class="btn" href="#about">How it works</a></p></div></div></section><div class="wrap">${cards(SV)}</div>`,
         about: () =>
           `<section class="about-section">${two("Our Vision", S.vision_heading || "Building trusted global connections", S.vision_text || "To become a leading and trusted global investment and logistics company, connecting businesses, creating opportunities and driving sustainable economic growth through innovation, excellence and reliable service delivery.")}</section><section class="about-section">${two("Our Mission", S.mission_heading || "Connecting markets with reliable service", S.mission_text || "To provide reliable, efficient and innovative investment and logistics solutions that connect markets, empower businesses and create lasting value for our clients and partners. We are committed to professionalism, integrity, customer satisfaction and excellence while building sustainable partnerships and contributing to economic development.")}</section>`,
         services: () =>
