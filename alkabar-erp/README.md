@@ -2,12 +2,12 @@
 
 One Node server and one PostgreSQL database power three things:
 
-| URL | What | Who |
-|---|---|---|
-| `/` | Public website + client portal (register, login, track, invoices) | Public / clients |
-| `/erp` | Staff ERP (desktop top menu, mobile drawer and bottom tabs) | Staff |
-| `/portal/` | Client sign-up, login and shipment workspace | Clients |
-| `/api/*` | The API behind both | |
+| URL        | What                                                              | Who              |
+| ---------- | ----------------------------------------------------------------- | ---------------- |
+| `/`        | Public website + client portal (register, login, track, invoices) | Public / clients |
+| `/erp`     | Staff ERP (desktop top menu, mobile drawer and bottom tabs)       | Staff            |
+| `/portal/` | Client sign-up, login and shipment workspace                      | Clients          |
+| `/api/*`   | The API behind both                                               |                  |
 
 **Nothing on the website is hardcoded.** Company name, logo, colours, home text, vision, mission, contact details, footer and the services list live in the database and are edited in the ERP under **Admin > Website content**. Saving there changes the live website immediately. Shipment status, trucks and invoices a client sees come from the same database the staff work in.
 
@@ -25,7 +25,7 @@ npm start                # website: http://localhost:4000   ERP: http://localhos
 
 `npm run db:seed` inserts development sample shipments only. Do not run it against the live company database.
 
-For an existing database, run `npm run db:migrate:portal`, `npm run db:migrate:quotes` and `npm run db:migrate:cloudinary` before using the portal, quotation workflow and Cloudinary document storage. Neon must use its **direct** (non-pooler) connection URL for this release because portal row security scopes requests with transaction-local PostgreSQL roles and settings. Portal welcome copy, terms text and client-type choices are editable under **ERP > Admin > Website content**.
+For an existing database, run `npm run db:migrate:portal`, `npm run db:migrate:quotes`, `npm run db:migrate:cloudinary`, and `npm run db:migrate:erp` before using the portal, quotation workflow, Cloudinary document storage, or the expanded operations and CRM screens. Neon must use its **direct** (non-pooler) connection URL for this release because portal row security scopes requests with transaction-local PostgreSQL roles and settings. Portal welcome copy, terms text and client-type choices are editable under **ERP > Admin > Website content**.
 
 ## Vercel deployment
 
@@ -35,23 +35,23 @@ Add these values in **Vercel → Project Settings → Environment Variables** fo
 
 Before opening the live site, create the schema and initial site settings using the database commands locally against the production Neon URL, then create the first staff admin with `npm run create-admin`. Do not run the development sample-data seed on the live database. Cookies use `secure` when `NODE_ENV=production`.
 
-| .env key | Needed for |
-|---|---|
-| `DATABASE_URL` | PostgreSQL 14+ |
-| `JWT_SECRET`, `STAFF_JWT_SECRET` | Two different long random strings |
-| `SMTP_URL` | Verification, approval emails (prints to console if empty) |
-| `MAIL_FROM` | Verified sender address for outbound mail |
-| `NOTIFY_EMAIL` | Where new website leads are emailed |
-| `SITE_URL` | Public address used in email links |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Private document storage and expiring download links |
-| `CLOUDINARY_FOLDER` | Cloudinary folder prefix for job documents |
-| `DEEPSEEK_BASE_URL`, `DEEPSEEK_API_KEY`, `DEEPSEEK_MODEL` | Reserved configuration; AI stays disabled until an operational use is agreed |
+| .env key                                                               | Needed for                                                                   |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                         | PostgreSQL 14+                                                               |
+| `JWT_SECRET`, `STAFF_JWT_SECRET`                                       | Two different long random strings                                            |
+| `SMTP_URL`                                                             | Verification, approval emails (prints to console if empty)                   |
+| `MAIL_FROM`                                                            | Verified sender address for outbound mail                                    |
+| `NOTIFY_EMAIL`                                                         | Where new website leads are emailed                                          |
+| `SITE_URL`                                                             | Public address used in email links                                           |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Private document storage and expiring download links                         |
+| `CLOUDINARY_FOLDER`                                                    | Cloudinary folder prefix for job documents                                   |
+| `DEEPSEEK_BASE_URL`, `DEEPSEEK_API_KEY`, `DEEPSEEK_MODEL`              | Reserved configuration; AI stays disabled until an operational use is agreed |
 
 ## What works in Release 1
 
 - **Website:** Home, About (vision and mission), Services (dropdown and cards), Track Shipment (status only), Partner With Us and Contact (create CRM leads), light/dark toggle, WhatsApp button, mobile drawer. All content from the database.
 - **Client portal:** register, email verify, staff approval, login with rotating sessions, own shipments with milestone timeline, containers, truck position and progress, shared document downloads, invoices.
-- **Staff ERP:** dashboard, job files (open, search, milestones with a "client can see" switch, containers, trucks, costing with estimate to actuals and margin, invoice, private Cloudinary document upload and sharing), entities (customers, shippers, carriers...), portal approvals (link a sign-up to a customer, suspend), leads, website content editor.
+- **Staff ERP:** dashboard; operations file search and filters by workflow, file type, status and clerk; job file editing, milestones, containers, trucks, costing and invoices; customer and agent profiles with contacts and credit terms; commercial leads with sources, pipeline values, assignment and status updates; portal approvals; job status reports with CSV export; website content editor.
 - **Security:** a client sees only their own customer's data (database row-level security plus column grants). Costs, margins, internal notes and other clients are unreachable from the portal.
 
 ## Tested vs not tested
@@ -61,4 +61,4 @@ Before opening the live site, create the schema and initial site settings using 
 
 ## Not built yet (next releases)
 
-Rate cards and full multi-line quote composition, payments/receipts and statements, supplier bills, M-Pesa and KRA eTIMS (need your credentials and an accountant), reports (profit per job, ageing, turnaround), staff user management screen, notifications by email/WhatsApp on milestones, HR.
+Rate cards and full multi-line quote composition, payments/receipts and statements, supplier bills, M-Pesa and KRA eTIMS (need your credentials and an accountant), financial ageing and turnaround analytics, staff user management, notifications by WhatsApp on milestones, and HR attendance.

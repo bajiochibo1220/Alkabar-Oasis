@@ -22,6 +22,7 @@ CREATE TABLE entities (               -- customers, shippers, carriers, transpor
   name text NOT NULL,
   role entity_role NOT NULL DEFAULT 'customer',
   country text, tin text,
+  contact_name text, email citext, phone text,
   currency text NOT NULL DEFAULT 'USD',
   credit_limit numeric(14,2) NOT NULL DEFAULT 0,
   active boolean NOT NULL DEFAULT true,
@@ -95,6 +96,7 @@ CREATE TABLE job_files (
   receiver_id uuid REFERENCES entities(id),
   route text NOT NULL,
   carrier text, vessel text, commodity text,
+  workflow text NOT NULL DEFAULT 'Unassigned',
   clerk_id uuid REFERENCES staff_users(id),
   stage smallint NOT NULL DEFAULT 0 REFERENCES milestone_stages(code),
   status text NOT NULL DEFAULT 'active' CHECK (status IN ('active','completed','closed')),
@@ -203,6 +205,8 @@ ALTER TABLE job_files ADD COLUMN quote_id uuid UNIQUE REFERENCES quotes(id);
 CREATE TABLE leads (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   company text, contact text, email text, phone text, message text,
+  estimated_value numeric(14,2) NOT NULL DEFAULT 0 CHECK (estimated_value >= 0),
+  assigned_to uuid REFERENCES staff_users(id),
   source text NOT NULL DEFAULT 'Website',
   status text NOT NULL DEFAULT 'New' CHECK (status IN ('New','Contacted','Qualified','Proposal Sent','Won','Lost')),
   created_at timestamptz NOT NULL DEFAULT now()

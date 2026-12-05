@@ -1,26 +1,31 @@
-import 'dotenv/config';
-import pg from 'pg';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import "dotenv/config";
+import pg from "pg";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+// Keep the CLI task names explicit so production migrations cannot be confused
+// with development-only sample data.
 const tasks = {
-  schema: 'db/schema.sql',
-  seed: 'db/seed.sql',
-  'seed-site': 'db/seed_site.sql',
-  test: 'db/test_isolation.sql',
-  'migrate:portal': 'db/migrations/001_portal_registration.sql',
-  'migrate:quotes': 'db/migrations/002_quotes.sql',
-  'migrate:cloudinary': 'db/migrations/003_cloudinary_documents.sql'
+  schema: "db/schema.sql",
+  seed: "db/seed.sql",
+  "seed-site": "db/seed_site.sql",
+  test: "db/test_isolation.sql",
+  "migrate:portal": "db/migrations/001_portal_registration.sql",
+  "migrate:quotes": "db/migrations/002_quotes.sql",
+  "migrate:cloudinary": "db/migrations/003_cloudinary_documents.sql",
+  "migrate:erp": "db/migrations/004_erp_workflows.sql",
 };
 const task = process.argv[2];
-if (!tasks[task]) throw new Error(`Unknown database task: ${task || '(missing)'}`);
-if (!process.env.DATABASE_URL) throw new Error('Set DATABASE_URL in .env');
+if (!tasks[task])
+  throw new Error(`Unknown database task: ${task || "(missing)"}`);
+if (!process.env.DATABASE_URL) throw new Error("Set DATABASE_URL in .env");
 
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 try {
-  const sql = await readFile(path.join(root, tasks[task]), 'utf8');
+  // Each schema, seed, or migration file is a single PostgreSQL task.
+  const sql = await readFile(path.join(root, tasks[task]), "utf8");
   await pool.query(sql);
   console.log(`Database task completed: ${task}`);
 } catch (error) {

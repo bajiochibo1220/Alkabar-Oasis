@@ -13,7 +13,8 @@
     "db:seed-site": "node src/dbTask.js seed-site",
     "db:migrate:portal": "node src/dbTask.js migrate:portal",
     "db:migrate:quotes": "node src/dbTask.js migrate:quotes",
-    "db:migrate:cloudinary": "node src/dbTask.js migrate:cloudinary"
+    "db:migrate:cloudinary": "node src/dbTask.js migrate:cloudinary",
+    "db:migrate:erp": "node src/dbTask.js migrate:erp"
   },
   "dependencies": {
     "argon2": "^0.41.1",
