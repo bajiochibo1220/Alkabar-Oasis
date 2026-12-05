@@ -75,7 +75,9 @@
         position: sticky;
         top: env(safe-area-inset-top, 0px);
         z-index: 20;
-        background: var(--bg2);
+        background: color-mix(in srgb, var(--bg2) 15%, transparent);
+        -webkit-backdrop-filter: blur(16px) saturate(160%);
+        backdrop-filter: blur(16px) saturate(160%);
         border-bottom: 1px solid rgba(255, 255, 255, 0.12);
         display: flex;
         align-items: center;
