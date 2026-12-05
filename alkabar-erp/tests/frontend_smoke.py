@@ -12,9 +12,9 @@ SETTINGS = {
     "logo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+nmHUAAAAASUVORK5CYII=",
     "color_navy": "#0a1048",
     "color_orange": "#f26a1b",
-    "hero_eyebrow": "Mombasa · Malaba · Kampala",
-    "hero_title": "Hero from DB",
-    "hero_text": "Homepage copy from the database",
+    "hero_eyebrow": "Port to doorstep",
+    "hero_title": "Cargo cleared at the port, delivered on time.",
+    "hero_text": "We prepare the documents, coordinate release and book the transport. You get a clear update at every stage.",
     "vision_heading": "Vision from the database",
     "vision_text": "Vision copy from the database",
     "mission_heading": "Mission from the database",
@@ -133,12 +133,16 @@ with sync_playwright() as playwright:
 
         page.goto("http://t/site")
         page.wait_for_timeout(250)
-        assert "Hero from DB" in page.inner_text("body"), "Homepage did not show ERP-managed copy"
+        assert "Cargo cleared at the port, delivered on time." in page.inner_text("body"), "Homepage headline does not match the approved copy"
+        assert page.locator(".hero h1 em").inner_text() == "delivered", "Homepage headline is missing the orange italic emphasis"
+        assert "PORT TO DOORSTEP" in page.locator(".hero").inner_text(), "Homepage eyebrow does not match the approved copy"
+        assert "We prepare the documents, coordinate release and book the transport." in page.locator(".hero").inner_text(), "Homepage supporting copy does not match the approved copy"
         assert page.locator("#ft .footer-menu a").count() == 7, "Footer navigation missing"
         assert page.locator("#ft .footer-social-links a").count() == 3, "Footer social links missing"
         assert page.locator("#ft .footer-brand img").count() == 1, "Footer company logo missing"
         assert "Mombasa, Kenya" in page.locator("#ft").inner_text(), "Footer company contact missing"
         assert page.locator("#ft a[href='mailto:info@example.com']").count() == 1, "Footer email link missing"
+        assert page.locator("#top-social a").count() == 3, "Configured social links are missing from the top bar"
         assert page.locator("#th").evaluate("e => e.parentElement.tagName.toLowerCase()") == "header", "Theme button is not in the header"
         assert page.locator("#th").is_visible(), "Theme button is not visible"
         if name == "mobile":

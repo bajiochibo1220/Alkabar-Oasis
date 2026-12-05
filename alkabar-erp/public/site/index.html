@@ -122,6 +122,11 @@
         font-size: 18px;
         font-weight: 700;
       }
+      .topbar-social a {
+        color: #fff;
+        font-size: 18px;
+        font-weight: 700;
+      }
       .topbar-contact a {
         white-space: nowrap;
       }
@@ -895,6 +900,7 @@
   </head>
   <body>
     <div class="topbar">
+      <div class="topbar-social" id="top-social" aria-label="Social media links" hidden></div>
       <div class="topbar-contact">
         <a id="top-phone" hidden></a>
         <a id="top-email" hidden></a>
@@ -1007,6 +1013,7 @@
       function renderSocialDock() {
         $("#social-dock").innerHTML = socialLinksMarkup("social-link");
       }
+      const heroTitleMarkup = (title) => esc(title).replace(/\b(delivered)\b/i, "<em>$1</em>");
       function renderFooter() {
         const name = S.brand_name || "Alkabar Oasis";
         const digits = String(S.contact_whatsapp || "").replace(/\D/g, "");
@@ -1047,6 +1054,8 @@
         $("#top-email").textContent = email;
         $("#top-email").href = "mailto:" + email;
         $(".topbar-contact").hidden = !phone && !email;
+        $("#top-social").innerHTML = socialLinksMarkup("top-social-link");
+        $("#top-social").hidden = !$("#top-social").childElementCount;
         renderFooter();
         renderSocialDock();
       }
@@ -1074,7 +1083,7 @@
       }
       const V = {
         home: () =>
-          `<section class="hero"><div class="hero-slides" aria-hidden="true"><div class="hero-slide active"></div><div class="hero-slide"></div><div class="hero-slide"></div></div><div class="wrap hero-layout"><div><div class="lab">${esc(S.hero_eyebrow || "Port to doorstep")}</div><h1>${esc(S.hero_title || "Cargo cleared at the port, delivered on time.")}</h1><p style="max-width:720px;font-size:20px">${esc(S.hero_text || "We prepare the documents, coordinate release and book the transport. You get a clear update at every stage.")}</p><p><a class="btn or" href="#track">Track a shipment</a> &nbsp;<a class="btn" href="#about">How it works</a></p></div></div></section><div class="wrap">${cards(SV)}</div>`,
+          `<section class="hero"><div class="hero-slides" aria-hidden="true"><div class="hero-slide active"></div><div class="hero-slide"></div><div class="hero-slide"></div></div><div class="wrap hero-layout"><div><div class="lab">${esc(S.hero_eyebrow || "Port to doorstep")}</div><h1>${heroTitleMarkup(S.hero_title || "Cargo cleared at the port, delivered on time.")}</h1><p style="max-width:720px;font-size:20px">${esc(S.hero_text || "We prepare the documents, coordinate release and book the transport. You get a clear update at every stage.")}</p><p><a class="btn or" href="#track">Track a shipment</a> &nbsp;<a class="btn" href="#about">How it works</a></p></div></div></section><div class="wrap">${cards(SV)}</div>`,
         about: () =>
           `<section class="about-section">${two("Our Vision", S.vision_heading || "Building trusted global connections", S.vision_text || "To become a leading and trusted global investment and logistics company, connecting businesses, creating opportunities and driving sustainable economic growth through innovation, excellence and reliable service delivery.")}</section><section class="about-section">${two("Our Mission", S.mission_heading || "Connecting markets with reliable service", S.mission_text || "To provide reliable, efficient and innovative investment and logistics solutions that connect markets, empower businesses and create lasting value for our clients and partners. We are committed to professionalism, integrity, customer satisfaction and excellence while building sustainable partnerships and contributing to economic development.")}</section>`,
         services: () =>
