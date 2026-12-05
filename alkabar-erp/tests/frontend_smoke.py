@@ -9,6 +9,7 @@ SERVICE_ID = "11111111-1111-1111-1111-111111111111"
 SETTINGS = {
     "brand_name": "Alkabar Oasis",
     "brand_tagline": "Investment Ltd",
+    "logo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+nmHUAAAAASUVORK5CYII=",
     "color_navy": "#0a1048",
     "color_orange": "#f26a1b",
     "hero_eyebrow": "Mombasa · Malaba · Kampala",
@@ -19,6 +20,9 @@ SETTINGS = {
     "mission_heading": "Mission from the database",
     "mission_text": "Mission copy from the database",
     "footer_text": "Footer",
+    "contact_phone": "+254 700 000 000",
+    "contact_email": "info@example.com",
+    "contact_address": "Mombasa, Kenya",
     "contact_whatsapp": "254700000000",
     "social_facebook": "https://facebook.com/alkabar",
     "social_linkedin": "https://linkedin.com/company/alkabar",
@@ -130,6 +134,11 @@ with sync_playwright() as playwright:
         page.goto("http://t/site")
         page.wait_for_timeout(250)
         assert "Hero from DB" in page.inner_text("body"), "Homepage did not show ERP-managed copy"
+        assert page.locator("#ft .footer-menu a").count() == 7, "Footer navigation missing"
+        assert page.locator("#ft .footer-social-links a").count() == 3, "Footer social links missing"
+        assert page.locator("#ft .footer-brand img").count() == 1, "Footer company logo missing"
+        assert "Mombasa, Kenya" in page.locator("#ft").inner_text(), "Footer company contact missing"
+        assert page.locator("#ft a[href='mailto:info@example.com']").count() == 1, "Footer email link missing"
         assert page.locator("#th").evaluate("e => e.parentElement.tagName.toLowerCase()") == "header", "Theme button is not in the header"
         assert page.locator("#th").is_visible(), "Theme button is not visible"
         if name == "mobile":
