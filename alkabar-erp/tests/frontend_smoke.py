@@ -140,6 +140,12 @@ with sync_playwright() as playwright:
         theme_before = page.evaluate("document.documentElement.dataset.theme || ''")
         page.locator("#th").click()
         assert page.evaluate("document.documentElement.dataset.theme") != theme_before, "Theme button did not toggle the page theme"
+        if name == "mobile":
+            page.locator("#bg").click()
+            assert page.locator("body").evaluate("e => e.classList.contains('menu')"), "Hamburger menu did not open"
+            assert page.get_by_role("button", name="Close menu").is_visible(), "Mobile menu close button is missing"
+            page.get_by_role("button", name="Close menu").click()
+            assert not page.locator("body").evaluate("e => e.classList.contains('menu')"), "X button did not close the menu"
         assert page.locator("#social-dock a").count() == 3, "Configured social/WhatsApp links missing"
         assert page.locator("#social-dock").evaluate("e => getComputedStyle(e).position") == "fixed"
         page.locator(".service-card").click()

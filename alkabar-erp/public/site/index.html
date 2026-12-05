@@ -210,6 +210,9 @@
         display: grid;
         place-items: center;
       }
+      .nav-close {
+        display: none;
+      }
       .wrap {
         max-width: 1100px;
         margin: auto;
@@ -652,6 +655,22 @@
           overflow-y: auto;
           border-left: 1px solid var(--bd);
         }
+        .nav-close {
+          position: absolute;
+          top: calc(env(safe-area-inset-top, 0px) + 12px);
+          right: 14px;
+          width: 44px;
+          height: 44px;
+          display: grid;
+          place-items: center;
+          border: 1px solid var(--bd);
+          border-radius: 50%;
+          background: var(--card);
+          color: var(--tx);
+          font: 28px/1 Montserrat, system-ui, sans-serif;
+          cursor: pointer;
+          z-index: 45;
+        }
         body.menu nav {
           transform: none;
         }
@@ -919,6 +938,7 @@
           ["contact", "Contact"],
         ];
         $("#nav").innerHTML =
+          `<button class="nav-close" type="button" data-close-menu aria-label="Close menu" title="Close menu">×</button>` +
           L.map(([k, t]) =>
             k === "services"
               ? `<span class="dd"><a href="#services" class="${h === k || h === "service" ? "on" : ""}">Services ▾</a><div>${SV.map((s) => `<a href="#service-${encodeURIComponent(s.id)}">${esc(s.title)}</a>`).join("")}</div></span>`
@@ -1116,6 +1136,10 @@
         },
       };
       document.addEventListener("click", (e) => {
+        if (e.target.closest("[data-close-menu]")) {
+          B.remove("menu");
+          return;
+        }
         const d = e.target.closest(".dd>a");
         if (d && matchMedia("(max-width:900px)").matches) {
           e.preventDefault();
