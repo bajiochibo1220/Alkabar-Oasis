@@ -46,7 +46,20 @@ if (NODE_ENV === "production") {
     throw new Error("Set SITE_URL to the public HTTPS website address in production");
 }
 
-const pool = new pg.Pool({ connectionString: DATABASE_URL });
+function normalizeDatabaseSslMode(connectionString) {
+  const url = new URL(connectionString);
+  const mode = url.searchParams.get("sslmode");
+  // pg-connection-string currently treats these aliases as verify-full and
+  // warns that a future major release will change their meaning. Keep the
+  // current certificate and hostname verification behavior explicit.
+  if (["prefer", "require", "verify-ca"].includes(mode))
+    url.searchParams.set("sslmode", "verify-full");
+  return url.toString();
+}
+
+const pool = new pg.Pool({
+  connectionString: normalizeDatabaseSslMode(DATABASE_URL),
+});
 pool.on("error", (e) =>
   console.error("Unexpected idle PostgreSQL connection error", e),
 );
