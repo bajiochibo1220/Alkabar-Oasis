@@ -185,7 +185,7 @@ CREATE SEQUENCE invoice_seq;
 CREATE SEQUENCE entity_seq;
 -- ---------- Website content (edited in the ERP, served to the site) ----------
 CREATE TABLE site_settings (key text PRIMARY KEY, value text NOT NULL DEFAULT '', updated_at timestamptz NOT NULL DEFAULT now());
-CREATE TABLE services (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), title text NOT NULL, summary text NOT NULL DEFAULT '', sort int NOT NULL DEFAULT 0, active boolean NOT NULL DEFAULT true);
+CREATE TABLE services (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), title text NOT NULL, summary text NOT NULL DEFAULT '', details text NOT NULL DEFAULT '', sort int NOT NULL DEFAULT 0, active boolean NOT NULL DEFAULT true);
 CREATE SEQUENCE quote_seq;
 CREATE TABLE quotes (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

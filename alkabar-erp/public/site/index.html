@@ -380,6 +380,27 @@
         border-radius: 10px;
         padding: 20px;
       }
+      .service-card {
+        display: block;
+        color: inherit;
+        transition: transform 160ms ease, border-color 160ms ease;
+      }
+      .service-card:hover,
+      .service-card:focus-visible {
+        transform: translateY(-3px);
+        border-color: var(--ac);
+      }
+      .service-more {
+        display: inline-block;
+        margin-top: 8px;
+        color: var(--ac);
+        font-weight: 700;
+      }
+      .service-detail-copy {
+        white-space: pre-line;
+        font-size: 17px;
+        color: var(--mu);
+      }
       .card h3 {
         font-size: 20px;
       }
@@ -560,19 +581,37 @@
       .pcont {
         min-width: 0;
       }
-      .wa {
+      .social-dock {
         position: fixed;
         right: 18px;
         bottom: calc(18px + env(safe-area-inset-bottom, 0px));
-        width: 56px;
-        height: 56px;
-        border-radius: 50%;
-        background: #25d366;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        z-index: 60;
+      }
+      .social-dock a {
+        width: 46px;
+        height: 46px;
         display: grid;
         place-items: center;
-        color: #fff;
-        font-size: 26px;
-        z-index: 25;
+        border-radius: 50%;
+        background: var(--bg2);
+        color: var(--tx);
+        border: 1px solid var(--bd);
+        box-shadow: 0 4px 16px #0005;
+        font-weight: 800;
+        font-size: 14px;
+      }
+      .social-dock a[data-social="whatsapp"] {
+        background: #25d366;
+        color: white;
+        border-color: #25d366;
+        font-size: 12px;
+      }
+      .social-dock a:focus-visible {
+        outline: 3px solid var(--ac);
+        outline-offset: 2px;
       }
       footer {
         border-top: 1px solid var(--bd);
@@ -634,9 +673,6 @@
           inset: 0;
           background: rgba(0, 0, 0, 0.55);
           z-index: 15;
-        }
-        body.menu .wa {
-          display: none;
         }
         nav > a,
         .dd > a {
@@ -737,15 +773,16 @@
           margin: 0;
           padding: 6px 2px;
         }
-        body.pt .wa {
-          display: none;
-        }
       }
       @media (max-width: 520px) {
-        .topbar-contact a:first-child,
-        .topbar-social span:nth-child(2),
-        .topbar-social span:nth-child(3) {
-          display: none;
+        .social-dock {
+          right: 10px;
+          bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+          gap: 5px;
+        }
+        .social-dock a {
+          width: 40px;
+          height: 40px;
         }
         .hero h1 {
           font-size: clamp(42px, 12vw, 58px);
@@ -764,18 +801,9 @@
   </head>
   <body>
     <div class="topbar">
-      <div class="topbar-social" aria-label="Social media">
-        <span aria-label="Facebook">f</span>
-        <span aria-label="LinkedIn">in</span>
-        <span aria-label="Instagram">◎</span>
-        <span aria-label="X">𝕏</span>
-        <a id="top-whatsapp" href="#" aria-label="WhatsApp">◉</a>
-      </div>
       <div class="topbar-contact">
-        <a id="top-phone" href="tel:+254782583841">+254 782 583 841</a>
-        <a id="top-email" href="mailto:info@alkabaroasis.co.ke"
-          >info@alkabaroasis.co.ke</a
-        >
+        <a id="top-phone" hidden></a>
+        <a id="top-email" hidden></a>
       </div>
     </div>
     <header>
@@ -785,7 +813,7 @@
     </header>
     <main id="app"></main>
     <footer id="ft"></footer>
-    <a class="wa" id="wa" hidden aria-label="WhatsApp">✆</a>
+    <div id="social-dock" class="social-dock" aria-label="Contact and social links"></div>
     <script>
       // Public copy and service cards are loaded from the database so staff
       // edits in the ERP appear on the website without a code deployment.
@@ -816,6 +844,7 @@
       const BT = {
         about: "About Us",
         services: "Our Services",
+        service: "Service Details",
         track: "Track Shipment",
         partner: "Partner With Us",
         contact: "Contact Us",
@@ -855,7 +884,31 @@
       const two = (l, h, p) =>
         `<div class="two"><div><div class="lab">${l}</div><h2>${esc(h)}</h2></div><p>${esc(p)}</p></div>`;
       const cards = (l) =>
-        `<div class="grid">${l.map((x) => `<div class="card"><h3>${esc(x.title)}</h3><p class="mu">${esc(x.summary)}</p></div>`).join("")}</div>`;
+        `<div class="grid">${l.map((x) => `<a class="card service-card" href="#service-${encodeURIComponent(x.id)}"><h3>${esc(x.title)}</h3><p class="mu">${esc(x.summary)}</p><span class="service-more">View service details →</span></a>`).join("")}</div>`;
+      const SOCIAL = {
+        social_facebook: ["Facebook", "f", ["facebook.com", "fb.com", "fb.me"]],
+        social_instagram: ["Instagram", "◎", ["instagram.com"]],
+        social_linkedin: ["LinkedIn", "in", ["linkedin.com", "lnkd.in"]],
+        social_x: ["X", "𝕏", ["x.com", "twitter.com"]],
+        social_tiktok: ["TikTok", "♪", ["tiktok.com"]],
+        social_youtube: ["YouTube", "▶", ["youtube.com", "youtu.be"]],
+      };
+      function safeSocialUrl(raw, hosts) {
+        try {
+          const u = new URL(raw);
+          return u.protocol === "https:" && hosts.some((h) => u.hostname === h || u.hostname.endsWith("." + h)) ? u.href : "";
+        } catch { return ""; }
+      }
+      function renderSocialDock() {
+        const links = Object.entries(SOCIAL).flatMap(([key, [label, icon, hosts]]) => {
+          const href = safeSocialUrl(S[key] || "", hosts);
+          return href ? [`<a href="${esc(href)}" target="_blank" rel="noopener noreferrer" aria-label="${label}" title="${label}" data-social="${key}">${icon}</a>`] : [];
+        });
+        const digits = String(S.contact_whatsapp || "").replace(/\D/g, "");
+        if (/^[1-9]\d{7,14}$/.test(digits))
+          links.push(`<a href="https://wa.me/${digits}" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" title="WhatsApp" data-social="whatsapp">WA</a>`);
+        $("#social-dock").innerHTML = links.join("");
+      }
       const form = (t) =>
         `<div class="wrap narrow"><h1>${t}</h1><label>Company</label><input id="f_company"><label>Contact name</label><input id="f_contact"><label>Email</label><input id="f_email" type="email"><label>Phone</label><input id="f_phone"><label>Message</label><textarea id="f_message" rows="4"></textarea><input id="f_website" style="display:none" tabindex="-1" autocomplete="off"><button class="btn or" data-a="lead">Send</button><div id="res"></div>${S.contact_phone || S.contact_email || S.contact_address ? `<div class="card" style="margin-top:20px">${[S.contact_phone, S.contact_email, S.contact_address].filter(Boolean).map(esc).join("<br>")}</div>` : ""}</div>`;
       function apply() {
@@ -866,19 +919,17 @@
         $("#brand").innerHTML =
           (S.logo ? `<img src="${esc(S.logo)}" alt="">` : "") +
           `<span>${esc(S.brand_name)}<small>${esc(S.brand_tagline)}</small></span>`;
-        const phone = S.contact_phone || "+254 782 583 841";
-        const email = S.contact_email || "info@alkabaroasis.co.ke";
+        const phone = S.contact_phone || "";
+        const email = S.contact_email || "";
+        $("#top-phone").hidden = !phone;
         $("#top-phone").textContent = phone;
         $("#top-phone").href = "tel:" + phone.replace(/[^+\d]/g, "");
+        $("#top-email").hidden = !email;
         $("#top-email").textContent = email;
         $("#top-email").href = "mailto:" + email;
+        $(".topbar-contact").hidden = !phone && !email;
         $("#ft").textContent = S.footer_text || "";
-        const w = (S.contact_whatsapp || "+254 782 583 841").replace(/\D/g, "");
-        if (w) {
-          $("#wa").hidden = false;
-          $("#wa").href = "https://wa.me/" + w;
-          $("#top-whatsapp").href = "https://wa.me/" + w;
-        }
+        renderSocialDock();
       }
       function nav(h) {
         const L = [
@@ -892,7 +943,7 @@
         $("#nav").innerHTML =
           L.map(([k, t]) =>
             k === "services"
-              ? `<span class="dd"><a href="#services" class="${h === k ? "on" : ""}">Services ▾</a><div>${SV.map((s) => `<a href="#services">${esc(s.title)}</a>`).join("")}</div></span>`
+              ? `<span class="dd"><a href="#services" class="${h === k || h === "service" ? "on" : ""}">Services ▾</a><div>${SV.map((s) => `<a href="#service-${encodeURIComponent(s.id)}">${esc(s.title)}</a>`).join("")}</div></span>`
               : `<a href="#${k}" class="${h === k ? "on" : ""}">${t}</a>`,
           ).join("") +
           `<a class="btn or" href="/portal/">${tok ? "My Portal" : "Client Portal"}</a><a class="btn" href="#contact">Request Quote</a><button class="btn" id="th" aria-label="Theme" style="border-radius:50%;width:44px;height:44px;padding:0">☀</button>`;
@@ -903,11 +954,16 @@
       }
       const V = {
         home: () =>
-          `<section class="hero"><div class="hero-slides" aria-hidden="true"><div class="hero-slide active"></div><div class="hero-slide"></div><div class="hero-slide"></div></div><div class="wrap hero-layout"><div><div class="lab">Port to doorstep</div><h1>Cargo cleared at the port, <em>delivered</em> on time.</h1><p style="max-width:720px;font-size:20px">We prepare the documents, coordinate release and book the transport. You get a clear update at every stage.</p><p><a class="btn or" href="#track">Track a shipment</a> &nbsp;<a class="btn" href="#about">How it works</a></p></div>${S.logo ? `<div class="hero-logo"><img src="${esc(S.logo)}" alt="${esc(S.brand_name)} logo"></div>` : ""}</div></section><div class="wrap">${cards(SV)}</div>`,
+          `<section class="hero"><div class="hero-slides" aria-hidden="true"><div class="hero-slide active"></div><div class="hero-slide"></div><div class="hero-slide"></div></div><div class="wrap hero-layout"><div><div class="lab">${esc(S.hero_eyebrow || "Port to doorstep")}</div><h1>${esc(S.hero_title || "Cargo cleared at the port, delivered on time.")}</h1><p style="max-width:720px;font-size:20px">${esc(S.hero_text || "We prepare the documents, coordinate release and book the transport. You get a clear update at every stage.")}</p><p><a class="btn or" href="#track">Track a shipment</a> &nbsp;<a class="btn" href="#about">How it works</a></p></div>${S.logo ? `<div class="hero-logo"><img src="${esc(S.logo)}" alt="${esc(S.brand_name)} logo"></div>` : ""}</div></section><div class="wrap">${cards(SV)}</div>`,
         about: () =>
-          `<section class="about-section">${two("Our Vision", "Building trusted global connections", "To become a leading and trusted global investment and logistics company, connecting businesses, creating opportunities and driving sustainable economic growth through innovation, excellence and reliable service delivery.")}</section><section class="about-section">${two("Our Mission", "Connecting markets with reliable service", "To provide reliable, efficient and innovative investment and logistics solutions that connect markets, empower businesses and create lasting value for our clients and partners. We are committed to professionalism, integrity, customer satisfaction and excellence while building sustainable partnerships and contributing to economic development.")}</section>`,
+          `<section class="about-section">${two("Our Vision", S.vision_heading || "Building trusted global connections", S.vision_text || "To become a leading and trusted global investment and logistics company, connecting businesses, creating opportunities and driving sustainable economic growth through innovation, excellence and reliable service delivery.")}</section><section class="about-section">${two("Our Mission", S.mission_heading || "Connecting markets with reliable service", S.mission_text || "To provide reliable, efficient and innovative investment and logistics solutions that connect markets, empower businesses and create lasting value for our clients and partners. We are committed to professionalism, integrity, customer satisfaction and excellence while building sustainable partnerships and contributing to economic development.")}</section>`,
         services: () =>
           `<div class="wrap"><h1>Our Services</h1>${cards(SV)}</div>`,
+        service: (id) => {
+          const service = SV.find((x) => String(x.id) === id);
+          if (!service) return `<div class="wrap"><h1>Service not found</h1><a class="btn" href="#services">View all services</a></div>`;
+          return `<div class="wrap narrow"><a href="#services">← All services</a><h1 style="margin-top:24px">${esc(service.title)}</h1><p class="service-detail-copy">${esc(service.details || service.summary)}</p><p><a class="btn or" href="#contact">Ask us about this service</a></p></div>`;
+        },
         track: () =>
           `<div class="wrap narrow"><h1>Track Shipment</h1><p class="mu">Enter your file reference, BL or container number.</p><label>Reference / BL / Container</label><input id="q" placeholder="e.g. AO-IM/2026/0001"><button class="btn or" data-a="track">Track</button><div id="res"></div></div>`,
         partner: () => form("Partner With Us"),
@@ -935,19 +991,24 @@
         },
       };
       async function render() {
-        let h = location.hash.slice(1) || "home";
+        const rawHash = location.hash.slice(1);
+        const serviceMatch = rawHash.match(/^service-([0-9a-f-]{36})$/i);
+        let h = serviceMatch ? "service" : rawHash || "home";
         if (h === "portal" || h === "login") {
           location.href = "/portal/";
           return;
         }
-        if (h.startsWith("verify=")) return;
+        if (h.startsWith("verify=")) {
+          location.href = "/portal/#" + h;
+          return;
+        }
         if (!V[h]) h = "home";
         nav(h);
         B.remove("menu");
         B.toggle("pt", h === "portal");
         let body;
         try {
-          body = await V[h]();
+          body = h === "service" ? V.service(serviceMatch[1]) : await V[h]();
         } catch (e) {
           body = `<div class="wrap"><div class="note">${esc(e.message)}</div></div>`;
         }
@@ -1083,20 +1144,6 @@
           SV = d.services;
           apply();
         } catch {}
-        if (location.hash.startsWith("#verify=")) {
-          try {
-            await api("/portal/verify", {
-              m: "POST",
-              b: { token: location.hash.slice(8) },
-            });
-            msg =
-              "Email verified. Our team will approve your account, then you can log in.";
-          } catch (e) {
-            msg = e.message;
-          }
-          lm = "in";
-          location.hash = "login";
-        }
         await refresh();
         render();
       })();

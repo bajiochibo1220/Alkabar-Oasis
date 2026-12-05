@@ -1,50 +1,189 @@
-import json, re
+import json
+import os
 from playwright.sync_api import sync_playwright
-site=open('public/site/index.html').read(); erp=open('public/erp/index.html').read()
-SET={k:'x' for k in 'brand_name brand_tagline hero_eyebrow hero_title hero_text vision_heading vision_text mission_heading mission_text footer_text'.split()}
-SET.update(brand_name='Alkabar Oasis',color_navy='#0a1048',color_orange='#f26a1b',contact_whatsapp='254700000000',hero_title='Hero from DB')
-STG=[{'code':i,'name':n} for i,n in enumerate(['File opened','Documents received','Customs cleared','Gate out port','In transit','Border crossing','Delivered'])]
-FILE={'id':'11111111-1111-1111-1111-111111111111','ref':'AO-IM/2026/0001','customer':'Demo','route':'Mombasa to Kampala','bl_no':'B1','stage':4,'eta':'2026-12-09','status':'active','stage_name':'In transit','commodity':'Machinery',
- 'containers':[{'wo_no':'WO-1','container_no':'DEMO1','size_type':'40HC'}],'events':[{'stage':'In transit','public_note':'Departed','occurred_at':'2026-12-04T06:00:00Z','visible_to_client':True,'stage_n':4}],
- 'trips':[{'id':'t1','truck_plate':'KXX 1','driver_name':'D','driver_phone':'1','status':'on_road','last_location_text':'Nakuru','progress_pct':42}],'documents':[],'cost_lines':[],'invoices':[]}
-def handler(route):
-    u=route.request.url; p=u.split('/api',1)[1].split('?')[0]; m=route.request.method
-    def j(d,s=200): route.fulfill(status=s,content_type='application/json',body=json.dumps(d))
-    if p=='/public/site': return j({'settings':SET,'services':[{'id':'s1','title':'Customs Clearance','summary':'S'}],'stages':STG})
-    if p=='/portal/refresh': return j({'error':'no'},401)
-    if p=='/portal/login': return j({'token':'tok'})
-    if p=='/portal/me': return j({'name':'A','email':'a@x.com','company':'Tembo'})
-    if p=='/portal/files': return j([{'id':FILE['id'],'ref':FILE['ref'],'route':FILE['route'],'commodity':'M','stage':4,'stage_name':'In transit'}])
-    if p.startswith('/portal/files/'): return j(FILE)
-    if p=='/portal/invoices': return j([])
-    if p=='/public/track': return j({'ref':'AO-IM/2026/0001','route':'R','stage':'In transit','eta':None})
-    if p=='/public/leads': return j({'ok':True},201)
-    if p=='/staff/login': return j({'token':'st','name':'Edwin','role':'admin'})
-    if p=='/staff/dashboard': return j({'active_files':2,'containers':3,'trucks':1,'pending_users':1,'new_leads':0,'unpaid':10})
-    if p=='/staff/files' and m=='GET': return j([{'id':FILE['id'],'ref':FILE['ref'],'customer':'Demo','route':'R','stage_name':'In transit','eta':None}])
-    if p.startswith('/staff/files/') and m=='GET': return j(FILE)
-    if p=='/staff/entities': return j([{'id':'e1','code':'CUS-1','name':'Demo','country':'KE'}])
-    if p=='/staff/portal-users': return j([{'id':'u1','name':'N','email':'n@x.com','phone':'1','company_requested':'C','email_verified_at':'2026-12-01'}])
-    if p=='/staff/leads': return j([])
-    if p=='/staff/site': return j({'settings':SET,'services':[{'id':'s1','title':'T','summary':'S','sort':1,'active':True}]})
-    return j({'ok':True})
-errs=[]
-with sync_playwright() as pw:
-    b=pw.chromium.launch();
-    for name,vp in (('desktop',{'width':1280,'height':800}),('mobile',{'width':390,'height':800})):
-        pg=b.new_page(viewport=vp); pg.on('pageerror',lambda e:errs.append(('pageerror',name,str(e)))); pg.on('console',lambda m:m.type=='error' and errs.append(('console',name,m.text)))
-        pg.route('**/api/**',handler)
-        pg.route('http://t/site',lambda r:r.fulfill(content_type='text/html',body=site)); pg.route('http://t/erp',lambda r:r.fulfill(content_type='text/html',body=erp))
-        pg.goto('http://t/site'); pg.wait_for_timeout(400)
-        t=pg.inner_text('body'); assert 'Hero from DB' in t,'site hero not from API'
-        for h in ('about','track','login'): pg.evaluate(f"location.hash='{h}'"); pg.wait_for_timeout(200)
-        pg.fill('#l_e','a@x.com'); pg.fill('#l_p','pw'); pg.click('[data-a=login]'); pg.wait_for_timeout(500)
-        assert 'My Shipments' in pg.inner_text('body'),'portal not shown'
-        pg.click('[data-a=open]'); pg.wait_for_timeout(300); assert 'Nakuru' in pg.inner_text('body'),'portal detail'
-        pg.screenshot(path=f'/tmp/site_{name}.png')
-        pg.goto('http://t/erp'); pg.wait_for_timeout(300); pg.fill('#le','e@x.com'); pg.fill('#lp','pw'); pg.click('#login button'); pg.wait_for_timeout(500)
-        assert 'Active files' in pg.inner_text('body'),'erp dashboard'
-        for h in ('files','file-11111111-1111-1111-1111-111111111111','entities','approvals','leads','site'): pg.evaluate(f"location.hash='{h}'"); pg.wait_for_timeout(300)
-        pg.screenshot(path=f'/tmp/erp_{name}.png')
-    b.close()
-print('ERRORS:',errs or 'none')
+
+SITE = open("public/site/index.html", encoding="utf-8").read()
+PORTAL = open("public/portal/index.html", encoding="utf-8").read()
+ERP = open("public/erp/index.html", encoding="utf-8").read()
+SERVICE_ID = "11111111-1111-1111-1111-111111111111"
+SETTINGS = {
+    "brand_name": "Alkabar Oasis",
+    "brand_tagline": "Investment Ltd",
+    "color_navy": "#0a1048",
+    "color_orange": "#f26a1b",
+    "hero_eyebrow": "Mombasa · Malaba · Kampala",
+    "hero_title": "Hero from DB",
+    "hero_text": "Homepage copy from the database",
+    "vision_heading": "Vision from the database",
+    "vision_text": "Vision copy from the database",
+    "mission_heading": "Mission from the database",
+    "mission_text": "Mission copy from the database",
+    "footer_text": "Footer",
+    "contact_whatsapp": "254700000000",
+    "social_facebook": "https://facebook.com/alkabar",
+    "social_linkedin": "https://linkedin.com/company/alkabar",
+}
+SERVICES = [
+    {
+        "id": SERVICE_ID,
+        "title": "Customs Clearance",
+        "summary": "Service card summary",
+        "details": "Service detail text from the ERP",
+        "sort": 1,
+        "active": True,
+    }
+]
+FILE = {
+    "id": SERVICE_ID,
+    "ref": "AO-IM/2026/0001",
+    "customer": "Demo",
+    "route": "Mombasa to Kampala",
+    "bl_no": "B1",
+    "stage": 4,
+    "eta": "2026-12-09",
+    "status": "active",
+    "stage_name": "In transit",
+    "commodity": "Machinery",
+    "containers": [{"wo_no": "WO-1", "container_no": "DEMO1", "size_type": "40HC"}],
+    "events": [{"stage": "In transit", "public_note": "Departed", "occurred_at": "2026-12-04T06:00:00Z", "visible_to_client": True, "stage_n": 4}],
+    "trips": [{"id": "t1", "truck_plate": "KXX 1", "driver_name": "D", "driver_phone": "1", "status": "on_road", "last_location_text": "Nakuru", "progress_pct": 42}],
+    "documents": [],
+    "cost_lines": [],
+    "invoices": [],
+}
+
+verify_calls = []
+resend_calls = []
+registration_calls = []
+site_saves = []
+service_saves = []
+
+
+def api(route):
+    path = route.request.url.split("/api", 1)[1].split("?", 1)[0]
+
+    def json_response(data, status=200):
+        route.fulfill(status=status, content_type="application/json", body=json.dumps(data))
+
+    if path == "/public/site":
+        return json_response({"settings": SETTINGS, "services": SERVICES, "stages": []})
+    if path == "/portal/refresh":
+        return json_response({"error": "No session"}, 401)
+    if path == "/portal/verify":
+        verify_calls.append(route.request.post_data_json)
+        return json_response({"ok": True})
+    if path == "/portal/resend-verification":
+        resend_calls.append(route.request.post_data_json)
+        return json_response({"ok": True})
+    if path == "/portal/register":
+        registration_calls.append(route.request.post_data_json)
+        return json_response({"ok": True, "message": "Check your email."}, 202)
+    if path == "/portal/login":
+        return json_response({"token": "portal-token"})
+    if path == "/portal/me":
+        return json_response({"name": "Client", "email": "client@example.com", "company": "Example Ltd"})
+    if path == "/portal/files":
+        return json_response([])
+    if path == "/portal/invoices":
+        return json_response([])
+    if path == "/public/track":
+        return json_response({"ref": "AO-IM/2026/0001", "route": "R", "stage": "In transit", "eta": None})
+    if path == "/public/leads":
+        return json_response({"ok": True}, 201)
+    if path == "/staff/login":
+        return json_response({"token": "staff-token", "name": "Edwin", "role": "admin"})
+    if path == "/staff/dashboard":
+        return json_response({"total_files": 2, "active_files": 2, "closed_files": 0, "opened_this_month": 1, "containers": 3, "trucks": 1, "pending_users": 1, "new_leads": 0, "unpaid": 10, "profitability": 0, "by_type": [], "recent": []})
+    if path == "/staff/files":
+        return json_response([{"id": FILE["id"], "ref": FILE["ref"], "customer": "Demo", "route": "R", "stage_name": "In transit", "eta": None}])
+    if path.startswith("/staff/files/"):
+        return json_response(FILE)
+    if path == "/staff/entities":
+        return json_response([{"id": "e1", "code": "CUS-1", "name": "Demo", "country": "KE"}])
+    if path == "/staff/portal-users":
+        return json_response([{"id": "u1", "name": "N", "email": "n@x.com", "phone": "1", "company_requested": "C", "email_verified_at": "2026-12-01"}])
+    if path == "/staff/leads":
+        return json_response([])
+    if path == "/staff/site" and route.request.method == "GET":
+        return json_response({"settings": SETTINGS, "services": SERVICES})
+    if path == "/staff/site" and route.request.method == "PUT":
+        site_saves.append(route.request.post_data_json)
+        return json_response({"ok": True})
+    if path.startswith("/staff/services/") and route.request.method == "PUT":
+        service_saves.append(route.request.post_data_json)
+        return json_response({"ok": True})
+    return json_response({"ok": True, "rows": []})
+
+
+errors = []
+with sync_playwright() as playwright:
+    executable = os.environ.get("CHROMIUM_EXECUTABLE")
+    browser = playwright.chromium.launch(executable_path=executable) if executable else playwright.chromium.launch()
+    for name, viewport in (("desktop", {"width": 1280, "height": 800}), ("mobile", {"width": 390, "height": 800})):
+        page = browser.new_page(viewport=viewport)
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.route("**/api/**", api)
+        page.route("http://t/site", lambda route: route.fulfill(content_type="text/html", body=SITE))
+        page.route("http://t/portal/", lambda route: route.fulfill(content_type="text/html", body=PORTAL))
+        page.route("http://t/erp", lambda route: route.fulfill(content_type="text/html", body=ERP))
+
+        page.goto("http://t/site")
+        page.wait_for_timeout(250)
+        assert "Hero from DB" in page.inner_text("body"), "Homepage did not show ERP-managed copy"
+        assert page.locator("#social-dock a").count() == 3, "Configured social/WhatsApp links missing"
+        assert page.locator("#social-dock").evaluate("e => getComputedStyle(e).position") == "fixed"
+        page.locator(".service-card").click()
+        assert "Service detail text from the ERP" in page.inner_text("body"), "Service card did not open its details"
+        page.evaluate("location.hash = '#about'")
+        page.wait_for_timeout(100)
+        assert "Vision from the database" in page.inner_text("body"), "About copy did not use ERP settings"
+
+        page.goto("http://t/portal/#verify=abcdefghijklmnopqrstuvwxyz123456")
+        page.wait_for_timeout(200)
+        assert page.get_by_role("button", name="Confirm email").count() == 1
+        verify_count = len(verify_calls)
+        assert verify_count == (0 if name == "desktop" else 1), "Unexpected verification request count"
+        page.get_by_role("button", name="Confirm email").click()
+        page.wait_for_timeout(100)
+        assert len(verify_calls) == verify_count + 1 and "Email confirmed" in page.inner_text("body")
+
+        page.goto("http://t/portal/#register")
+        page.wait_for_timeout(100)
+        page.locator('input[name="name"]').fill("A Client")
+        page.locator('input[name="company"]').fill("Example Ltd")
+        page.locator('input[name="email"]').fill("client@example.com")
+        page.locator('select[name="client_type"]').select_option(label="Importer")
+        page.locator('input[name="password"]').fill("long-password-123")
+        page.locator('input[name="confirm"]').fill("long-password-123")
+        page.locator('input[name="terms"]').check()
+        page.get_by_role("button", name="Create account").click()
+        page.wait_for_timeout(100)
+        assert len(registration_calls) == (1 if name == "desktop" else 2) and registration_calls[-1]["terms_accepted"] is True
+        resend_count = len(resend_calls)
+        page.get_by_role("button", name="Resend confirmation email").click()
+        assert len(resend_calls) == resend_count + 1 and resend_calls[-1]["email"] == "client@example.com"
+
+        page.goto("http://t/erp")
+        page.wait_for_timeout(100)
+        page.fill("#le", "staff@example.com")
+        page.fill("#lp", "long-password")
+        page.locator("#login button").click()
+        page.wait_for_timeout(500)
+        assert "OPERATIONS CONTROL TOWER" in page.inner_text("body"), f"ERP dashboard did not load: {page.inner_text('body')}"
+        page.evaluate("location.hash = '#site'")
+        page.wait_for_timeout(200)
+        assert page.locator("#s_social_facebook").count() == 1, "ERP social link settings missing"
+        assert page.locator(f"#v_d{SERVICE_ID}").count() == 1, "ERP service detail editor missing"
+        page.locator("#s_social_facebook").fill("https://facebook.com/owner-page")
+        page.get_by_role("button", name="Save website content").click()
+        page.wait_for_timeout(100)
+        assert site_saves[-1]["social_facebook"] == "https://facebook.com/owner-page"
+        page.locator(f"#v_d{SERVICE_ID}").fill("Updated service detail copy")
+        page.locator(f"button[onclick=\"A.svc('{SERVICE_ID}')\"]").click()
+        page.wait_for_timeout(100)
+        assert service_saves[-1]["details"] == "Updated service detail copy"
+
+    browser.close()
+
+assert not errors, errors
+print("Frontend smoke passed: public site, fixed social links, service details, portal email flow, and ERP settings.")

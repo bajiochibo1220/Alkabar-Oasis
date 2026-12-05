@@ -795,8 +795,14 @@ ${tbl(["Company","Contact","Source","Est. value","Status","Assigned to","Actions
               ["mission_text", "Mission text", "a"],
               ["contact_phone", "Phone"],
               ["contact_email", "Email"],
-              ["contact_whatsapp", "WhatsApp number (digits only)"],
+              ["contact_whatsapp", "WhatsApp number (country code and digits, e.g. 254782583841)"],
               ["contact_address", "Address"],
+              ["social_facebook", "Facebook page URL"],
+              ["social_instagram", "Instagram profile URL"],
+              ["social_linkedin", "LinkedIn page URL"],
+              ["social_x", "X profile URL"],
+              ["social_tiktok", "TikTok profile URL"],
+              ["social_youtube", "YouTube channel URL"],
               ["footer_text", "Footer text"],
               ["portal_eyebrow", "Portal welcome label"],
               ["portal_headline", "Portal headline"],
@@ -812,7 +818,7 @@ ${tbl(["Company","Contact","Source","Est. value","Status","Assigned to","Actions
               ["color_orange", "Accent colour", "c"],
             ];
           return `<h1>Website content</h1><p class="mu">Everything here appears on the public website. Nothing on the site is hardcoded.</p><div class="c"><div class="g2">${F.map(([k, t, y]) => `<div><label>${t}</label>${y === "a" ? `<textarea id="s_${k}" rows="4">${esc(s[k] || "")}</textarea>` : `<input id="s_${k}" ${y === "c" ? 'type="color"' : ""} value="${esc(s[k] || (y === "c" ? "#000000" : ""))}">`}</div>`).join("")}<div><label>Logo (PNG, JPG or WebP, under 300 KB)</label><input type="file" accept="image/png,image/jpeg,image/webp" onchange="A.logo(this)">${s.logo ? `<img id="s_logoimg" src="${esc(s.logo)}" style="height:60px;background:#fff;border-radius:8px">` : ""}<input id="s_logo" type="hidden" value="${esc(s.logo || "")}"></div></div><button class="b" onclick="A.saveSite('${F.map((x) => x[0]).join(",")}')">Save website content</button></div>
- <div class="c"><h2>Services (menu and cards)</h2>${d.services.map((x) => `<div class="g2" style="border-bottom:1px solid var(--bd);margin-bottom:8px"><div><input id="v_t${x.id}" value="${esc(x.title)}"><textarea id="v_s${x.id}" rows="2">${esc(x.summary)}</textarea></div><div><input id="v_o${x.id}" type="number" value="${x.sort}"><label><input type="checkbox" id="v_a${x.id}" ${x.active ? "checked" : ""}>Show on website</label><br><button class="b s" onclick="A.svc('${x.id}')">Save</button> <button class="b s d" onclick="if(confirm('Delete this service?'))A.run('/services/${x.id}','Deleted',null,'DELETE')">Delete</button></div></div>`).join("")}<h2>Add service</h2><input id="v_t" placeholder="Title"><textarea id="v_s" rows="2" placeholder="Short description"></textarea><button class="b" onclick="A.svc()">Add service</button></div>`;
+ <div class="c"><h2>Services (menu and cards)</h2><p class="mu">The detail text appears after a visitor opens a service card.</p>${d.services.map((x) => `<div class="g2" style="border-bottom:1px solid var(--bd);margin-bottom:8px"><div><label>Service name</label><input id="v_t${x.id}" value="${esc(x.title)}"><label>Card summary</label><textarea id="v_s${x.id}" rows="2">${esc(x.summary)}</textarea><label>Service detail text</label><textarea id="v_d${x.id}" rows="5">${esc(x.details||"")}</textarea></div><div><label>Display order</label><input id="v_o${x.id}" type="number" value="${x.sort}"><label><input type="checkbox" id="v_a${x.id}" ${x.active ? "checked" : ""}>Show on website</label><br><button class="b s" onclick="A.svc('${x.id}')">Save</button> <button class="b s d" onclick="if(confirm('Delete this service?'))A.run('/services/${x.id}','Deleted',null,'DELETE')">Delete</button></div></div>`).join("")}<h2>Add service</h2><input id="v_t" placeholder="Title"><textarea id="v_s" rows="2" placeholder="Short description"></textarea><label>Service detail text</label><textarea id="v_d" rows="5" placeholder="What customers should know about this service"></textarea><button class="b" onclick="A.svc()">Add service</button></div>`;
         },
       };
       async function render() {
@@ -1090,13 +1096,15 @@ ${tbl(["Company","Contact","Source","Est. value","Status","Assigned to","Actions
         },
         svc(id) {
           const s = id ? v("v_s" + id) : v("v_s"),
-            t = id ? v("v_t" + id) : v("v_t");
+            t = id ? v("v_t" + id) : v("v_t"),
+            details = id ? v("v_d" + id) : v("v_d");
           A.run(
             id ? "/services/" + id : "/services",
             "Saved",
             {
               title: t,
               summary: s,
+              details,
               sort: id ? +v("v_o" + id) : 0,
               active: id ? ck("v_a" + id) : true,
             },

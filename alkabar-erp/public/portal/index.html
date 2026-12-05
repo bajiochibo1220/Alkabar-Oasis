@@ -247,6 +247,30 @@
         border-color: #cf4545;
         color: #8c2929;
       }
+      .social-dock {
+        position: fixed;
+        right: 18px;
+        bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        z-index: 60;
+      }
+      .social-dock a {
+        width: 46px;
+        height: 46px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: #101b3d;
+        color: #fff;
+        border: 1px solid #71809d;
+        box-shadow: 0 4px 16px #0005;
+        font-weight: 800;
+        font-size: 14px;
+        text-decoration: none;
+      }
+      .social-dock a[data-social="whatsapp"] { background: #25d366; border-color: #25d366; }
       .portalapp {
         min-height: 100vh;
         background: #f7f8fb;
@@ -362,6 +386,8 @@
         }
       }
       @media (max-width: 520px) {
+        .social-dock { right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); gap: 5px; }
+        .social-dock a { width: 40px; height: 40px; }
         .fields {
           grid-template-columns: 1fr;
         }
@@ -385,6 +411,7 @@
   </head>
   <body>
     <div id="app"></div>
+    <div id="social-dock" class="social-dock" aria-label="Contact and social links"></div>
     <script>
       // Portal access is server-authorized for every request. This UI only
       // renders the account and shipment data returned by the scoped API.
@@ -408,7 +435,9 @@
         message = "",
         section = "shipments",
         current = null,
-        resetToken = "";
+        resetToken = "",
+        verifyToken = "",
+        verificationEmail = "";
       const req = async (p, o = {}) => {
           const r = await fetch("/api" + p, {
             method: o.method || "GET",
@@ -424,6 +453,26 @@
           return d;
         },
         cfg = (k, f = "") => S[k] || f;
+      const SOCIAL = {
+        social_facebook: ["Facebook", "f", ["facebook.com", "fb.com", "fb.me"]],
+        social_instagram: ["Instagram", "◎", ["instagram.com"]],
+        social_linkedin: ["LinkedIn", "in", ["linkedin.com", "lnkd.in"]],
+        social_x: ["X", "𝕏", ["x.com", "twitter.com"]],
+        social_tiktok: ["TikTok", "♪", ["tiktok.com"]],
+        social_youtube: ["YouTube", "▶", ["youtube.com", "youtu.be"]],
+      };
+      function renderSocialDock() {
+        const links = Object.entries(SOCIAL).flatMap(([key, [label, icon, hosts]]) => {
+          try {
+            const u = new URL(S[key] || "");
+            if (u.protocol !== "https:" || !hosts.some((h) => u.hostname === h || u.hostname.endsWith("." + h))) return [];
+            return [`<a href="${esc(u.href)}" target="_blank" rel="noopener noreferrer" aria-label="${label}" title="${label}" data-social="${key}">${icon}</a>`];
+          } catch { return []; }
+        });
+        const digits = String(S.contact_whatsapp || "").replace(/\D/g, "");
+        if (/^[1-9]\d{7,14}$/.test(digits)) links.push(`<a href="https://wa.me/${digits}" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" title="WhatsApp" data-social="whatsapp">WA</a>`);
+        $("#social-dock").innerHTML = links.join("");
+      }
       function brand() {
         return `<a class="brand" href="/"><img ${S.logo ? "" : "hidden"} src="${esc(S.logo || "")}" alt=""><span><b>${esc(cfg("brand_name", "Alkabar Oasis"))}</b><small>${esc(cfg("brand_tagline", "Investment Ltd"))}</small></span></a>`;
       }
@@ -454,7 +503,10 @@
         return `<form id="reset"><div class="field"><label>New password</label><input name="password" type="password" minlength="10" required></div><button class="primary">Save new password</button></form>`;
       }
       function shell() {
-        return `<div class="layout"><section class="visual">${brand()}<div class="pitch"><div class="eyebrow">${esc(cfg("portal_eyebrow", "Alkabar Oasis client portal"))}</div><h1>${esc(cfg("portal_headline", "Your cargo. In clear view."))}</h1><p>${esc(cfg("portal_intro", "Keep shipments, paperwork and updates connected in one secure workspace."))}</p><span class="badge">${esc(cfg("portal_badge", "Connecting markets. Creating opportunities."))}</span></div></section><section class="formside"><div class="form"><div class="formhead"><h2>${esc(mode === "register" ? cfg("portal_register_title", "Create your account") : mode === "login" ? cfg("portal_login_title", "Welcome back") : "Reset your password")}</h2><p>${esc(mode === "register" ? cfg("portal_register_subtitle", "Set up your secure client workspace.") : mode === "login" ? cfg("portal_login_subtitle", "Sign in to your client workspace.") : "Enter your email to receive a secure reset link.")}</p></div>${message ? `<div class="notice ${message.error ? "error" : ""}">${esc(message.text)}</div>` : ""}${mode === "register" ? register() : mode === "forgot" ? recovery() : mode === "reset" ? resetForm() : login()}</div></section></div>`;
+        const title = mode === "register" ? cfg("portal_register_title", "Create your account") : mode === "login" ? cfg("portal_login_title", "Welcome back") : mode === "verify" ? "Confirm your email" : "Reset your password";
+        const subtitle = mode === "register" ? cfg("portal_register_subtitle", "Set up your secure client workspace.") : mode === "login" ? cfg("portal_login_subtitle", "Sign in to your client workspace.") : mode === "verify" ? "Confirm the email address you used to register. This step helps protect your account." : "Enter your email to receive a secure reset link.";
+        const content = mode === "register" ? register() : mode === "forgot" ? recovery() : mode === "reset" ? resetForm() : mode === "verify" ? `<button class="primary" type="button" data-action="confirm-email">Confirm email</button><p class="below">If this link has expired, request a new one:</p><form id="resend"><div class="field"><label>Business email</label><input name="email" type="email" autocomplete="email" required value="${esc(verificationEmail)}"></div><button class="primary">Resend confirmation email</button></form>` : login();
+        return `<div class="layout"><section class="visual">${brand()}<div class="pitch"><div class="eyebrow">${esc(cfg("portal_eyebrow", "Alkabar Oasis client portal"))}</div><h1>${esc(cfg("portal_headline", "Your cargo. In clear view."))}</h1><p>${esc(cfg("portal_intro", "Keep shipments, paperwork and updates connected in one secure workspace."))}</p><span class="badge">${esc(cfg("portal_badge", "Connecting markets. Creating opportunities."))}</span></div></section><section class="formside"><div class="form"><div class="formhead"><h2>${esc(title)}</h2><p>${esc(subtitle)}</p></div>${message ? `<div class="notice ${message.error ? "error" : ""}">${esc(message.text)}</div>` : ""}${content}${message?.resend ? `<button class="primary" type="button" data-action="resend-verification">Resend confirmation email</button>` : ""}</div></section></div>`;
       }
       async function submit(e) {
         e.preventDefault();
@@ -469,6 +521,16 @@
             message = {
               text: "If that email has a portal account, a reset link will be sent.",
             };
+            render();
+            return;
+          } else if (e.target.id === "resend") {
+            await req("/portal/resend-verification", {
+              method: "POST",
+              body: { email: b.email },
+            });
+            verificationEmail = b.email;
+            mode = "login";
+            message = { text: "If that account needs verification, a confirmation email will be sent." };
             render();
             return;
           } else if (e.target.id === "reset") {
@@ -498,6 +560,7 @@
             return;
           } else if (e.target.id === "register") {
             if (b.password !== b.confirm) throw Error("Passwords do not match");
+            verificationEmail = b.email;
             await req("/portal/register", {
               method: "POST",
               body: {
@@ -510,9 +573,7 @@
                 password: b.password,
               },
             });
-            message = {
-              text: "Check your email to verify your account. Our team will then approve and link it to your company.",
-            };
+            message = { text: "Check your email for a confirmation link. Open it and click Confirm email; our team will then review your account.", resend: true };
           } else {
             const d = await req("/portal/login", {
               method: "POST",
@@ -561,16 +622,9 @@
         try {
           const p = location.hash.slice(1);
           if (p.startsWith("verify=")) {
-            await req("/portal/verify", {
-              method: "POST",
-              body: { token: p.slice(7) },
-            });
-            mode = "login";
-            message = {
-              text: "Email verified. Our team will review and approve your account.",
-            };
-            location.hash = "login";
-            return;
+            verifyToken = p.slice(7);
+            mode = "verify";
+            message = "";
           }
           if (p.startsWith("reset=")) {
             mode = "reset";
@@ -593,6 +647,41 @@
         }
       }
       document.addEventListener("click", async (e) => {
+        if (e.target.closest("[data-action=confirm-email]")) {
+          try {
+            await req("/portal/verify", {
+              method: "POST",
+              body: { token: verifyToken },
+            });
+            verifyToken = "";
+            mode = "login";
+            message = { text: "Email confirmed. Our team will review your account before enabling sign-in." };
+            history.replaceState(null, "", location.pathname + "#login");
+            await render();
+          } catch (x) {
+            message = { text: x.message, error: true };
+            mode = "verify";
+            await render();
+          }
+          return;
+        }
+        if (e.target.closest("[data-action=resend-verification]")) {
+          try {
+            await req("/portal/resend-verification", {
+              method: "POST",
+              body: { email: verificationEmail },
+            });
+            message = { text: "If that account needs verification, a confirmation email will be sent." };
+            mode = "login";
+            history.replaceState(null, "", location.pathname + "#login");
+            await render();
+          } catch (x) {
+            message = { text: x.message, error: true };
+            mode = "login";
+            await render();
+          }
+          return;
+        }
         const dl = e.target.closest("[data-download-id]");
         if (dl) {
           try {
@@ -674,6 +763,7 @@
           );
           document.title =
             (S.brand_name || "Alkabar Oasis") + " · Client Portal";
+          renderSocialDock();
         } catch {}
         await render();
       })();

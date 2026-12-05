@@ -16,6 +16,7 @@ const tasks = {
   "migrate:quotes": "db/migrations/002_quotes.sql",
   "migrate:cloudinary": "db/migrations/003_cloudinary_documents.sql",
   "migrate:erp": "db/migrations/004_erp_workflows.sql",
+  "migrate:social-services": "db/migrations/005_social_service_details.sql",
 };
 const task = process.argv[2];
 if (!tasks[task])

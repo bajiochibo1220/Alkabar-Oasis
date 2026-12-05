@@ -9,7 +9,7 @@ One Node server and one PostgreSQL database power three things:
 | `/portal/` | Client sign-up, login and shipment workspace                      | Clients          |
 | `/api/*`   | The API behind both                                               |                  |
 
-**Nothing on the website is hardcoded.** Company name, logo, colours, home text, vision, mission, contact details, footer and the services list live in the database and are edited in the ERP under **Admin > Website content**. Saving there changes the live website immediately. Shipment status, trucks and invoices a client sees come from the same database the staff work in.
+Company name, logo, colours, home text, vision, mission, contact details, social links, footer and service descriptions live in the database and are edited in the ERP under **Admin > Website content**. Service cards open their own detail pages. Configured social and WhatsApp links stay fixed at the bottom of the screen while visitors scroll. Shipment status, trucks and invoices a client sees come from the same database the staff work in.
 
 ## Setup (the only things you supply are credentials)
 
@@ -25,7 +25,9 @@ npm start                # website: http://localhost:4000   ERP: http://localhos
 
 `npm run db:seed` inserts development sample shipments only. Do not run it against the live company database.
 
-For an existing database, run `npm run db:migrate:portal`, `npm run db:migrate:quotes`, `npm run db:migrate:cloudinary`, and `npm run db:migrate:erp` before using the portal, quotation workflow, Cloudinary document storage, or the expanded operations and CRM screens. Neon must use its **direct** (non-pooler) connection URL for this release because portal row security scopes requests with transaction-local PostgreSQL roles and settings. Portal welcome copy, terms text and client-type choices are editable under **ERP > Admin > Website content**.
+For an existing database, run `npm run db:migrate:portal`, `npm run db:migrate:quotes`, `npm run db:migrate:cloudinary`, `npm run db:migrate:erp`, and `npm run db:migrate:social-services` before using the portal, quotation workflow, Cloudinary documents, expanded operations and CRM screens, social links, and service detail text. Neon must use its **direct** (non-pooler) connection URL for this release because portal row security scopes requests with transaction-local PostgreSQL roles and settings. Portal welcome copy, terms text, client types, social links, WhatsApp number, and each service’s detail text are editable under **ERP > Admin > Website content**.
+
+Portal registration sends a single-use email confirmation link. The client must open the link and click **Confirm email**; loading the link alone does not consume it. Configure `SMTP_URL`, `MAIL_FROM`, and the production `SITE_URL` to deliver links to clients. The ERP still requires a staff member to approve and link a verified account before the client can sign in.
 
 ## Vercel deployment
 

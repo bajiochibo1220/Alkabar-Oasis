@@ -14,7 +14,8 @@
     "db:migrate:portal": "node src/dbTask.js migrate:portal",
     "db:migrate:quotes": "node src/dbTask.js migrate:quotes",
     "db:migrate:cloudinary": "node src/dbTask.js migrate:cloudinary",
-    "db:migrate:erp": "node src/dbTask.js migrate:erp"
+    "db:migrate:erp": "node src/dbTask.js migrate:erp",
+    "db:migrate:social-services": "node src/dbTask.js migrate:social-services"
   },
   "dependencies": {
     "argon2": "^0.41.1",

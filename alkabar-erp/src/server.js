@@ -35,6 +35,16 @@ if (NODE_ENV === "production" && !SMTP_URL)
   throw new Error(
     "Set SMTP_URL in production so account verification and password recovery emails can be delivered",
   );
+if (NODE_ENV === "production") {
+  let publicUrl;
+  try {
+    publicUrl = new URL(SITE_URL);
+  } catch {
+    throw new Error("Set SITE_URL to the public HTTPS website address in production");
+  }
+  if (publicUrl.protocol !== "https:" || ["localhost", "127.0.0.1"].includes(publicUrl.hostname))
+    throw new Error("Set SITE_URL to the public HTTPS website address in production");
+}
 
 const pool = new pg.Pool({ connectionString: DATABASE_URL });
 pool.on("error", (e) =>
@@ -47,6 +57,38 @@ const mail = async (to, subject, text) =>
     : console.log(`[mail:dev] to=${to} | ${subject}\n${text}`);
 const sha = (s) => crypto.createHash("sha256").update(s).digest("hex");
 const rand = () => crypto.randomBytes(32).toString("base64url");
+async function sendVerificationEmail(userId, email) {
+  const token = rand();
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT id FROM portal_users WHERE id=$1 FOR UPDATE", [userId]);
+    await client.query(
+      `UPDATE email_tokens SET used_at=now() WHERE portal_user_id=$1 AND purpose='verify' AND used_at IS NULL`,
+      [userId],
+    );
+    await client.query(
+      `INSERT INTO email_tokens(portal_user_id,purpose,token_hash,expires_at) VALUES ($1,'verify',$2,now()+interval '1 day')`,
+      [userId, sha(token)],
+    );
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+  try {
+    const base = SITE_URL.replace(/\/+$/, "");
+    await mail(
+      email,
+      "Verify your Alkabar Oasis account",
+      `Open this link and click Confirm email to verify your address: ${base}/portal/#verify=${token}\n\nOur team will then review and approve your account. This link expires in 24 hours.`,
+    );
+  } catch (error) {
+    console.error("Verification email delivery failed:", error.message);
+  }
+}
 const h = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 const DUMMY_HASH = await argon2.hash("timing-equalizer");
 const audit = (actorType, actorId, action, target, meta = {}) =>
@@ -158,7 +200,7 @@ pub.post(
       .object({
         company: z.string().max(120).optional(),
         contact: z.string().min(2).max(120),
-        email: z.string().email(),
+        email: z.string().trim().email().max(200).transform((v) => v.toLowerCase()),
         phone: z.string().max(40).optional(),
         message: z.string().max(2000).optional(),
         website: z.string().optional(),
@@ -185,7 +227,7 @@ pub.get(
     const [s, v, st] = await Promise.all([
       pool.query("SELECT key, value FROM site_settings"),
       pool.query(
-        "SELECT id, title, summary FROM services WHERE active ORDER BY sort, title",
+        "SELECT id, title, summary, details FROM services WHERE active ORDER BY sort, title",
       ),
       pool.query("SELECT code, name FROM milestone_stages ORDER BY code"),
     ]);
@@ -227,7 +269,7 @@ portal.post(
     const b = z
       .object({
         name: z.string().min(2).max(120),
-        email: z.string().email(),
+        email: z.string().trim().email().max(200).transform((v) => v.toLowerCase()),
         phone: z.string().max(40).optional(),
         company: z.string().min(2).max(160),
         client_type: z.string().min(2).max(80),
@@ -242,23 +284,41 @@ portal.post(
       [b.email, b.name, b.phone, b.company, b.client_type, hash],
     );
     if (r.rows[0]) {
-      const t = rand();
-      await pool.query(
-        `INSERT INTO email_tokens(portal_user_id,purpose,token_hash,expires_at) VALUES ($1,'verify',$2, now() + interval '1 day')`,
-        [r.rows[0].id, sha(t)],
+      await sendVerificationEmail(r.rows[0].id, b.email).catch((e) =>
+        console.error("Verification token creation failed:", e.message),
       );
-      await mail(
-        b.email,
-        "Verify your Alkabar Oasis account",
-        `Confirm your email: ${SITE_URL}/portal/#verify=${t}\n\nOur team will then approve and link your account.`,
+      await audit("portal", r.rows[0].id, "register", b.email).catch((e) =>
+        console.error("Registration audit write failed:", e.message),
       );
-      await audit("portal", r.rows[0].id, "register", b.email);
     }
     res.status(202).json({
       ok: true,
       message:
         "Check your email to verify. Your account will then await approval.",
     }); // same reply either way
+  }),
+);
+
+portal.post(
+  "/resend-verification",
+  limiter(3, 60),
+  h(async (req, res) => {
+    const { email } = z
+      .object({
+        email: z.string().trim().email().max(200).transform((v) => v.toLowerCase()),
+      })
+      .parse(req.body);
+    const user = (
+      await pool.query(
+        "SELECT id FROM portal_users WHERE email=$1 AND email_verified_at IS NULL",
+        [email],
+      )
+    ).rows[0];
+    if (user) await sendVerificationEmail(user.id, email);
+    res.status(202).json({
+      ok: true,
+      message: "If that account needs verification, a confirmation email will be sent.",
+    });
   }),
 );
 
@@ -270,15 +330,18 @@ portal.post(
       .object({ token: z.string().min(20).max(100) })
       .parse(req.body);
     const r = await pool.query(
-      `UPDATE email_tokens SET used_at = now() WHERE token_hash=$1 AND purpose='verify' AND used_at IS NULL AND expires_at > now() RETURNING portal_user_id`,
+      `WITH consumed AS (
+         UPDATE email_tokens SET used_at=now()
+         WHERE token_hash=$1 AND purpose='verify' AND used_at IS NULL AND expires_at>now()
+         RETURNING portal_user_id
+       )
+       UPDATE portal_users AS u SET email_verified_at=coalesce(u.email_verified_at,now())
+       FROM consumed WHERE u.id=consumed.portal_user_id
+       RETURNING u.id`,
       [sha(token)],
     );
     if (!r.rows[0])
       return res.status(400).json({ error: "Link invalid or expired" });
-    await pool.query(
-      "UPDATE portal_users SET email_verified_at = now() WHERE id=$1",
-      [r.rows[0].portal_user_id],
-    );
     res.json({ ok: true });
   }),
 );
@@ -287,7 +350,9 @@ portal.post(
   "/forgot-password",
   limiter(5, 60),
   h(async (req, res) => {
-    const { email } = z.object({ email: z.string().email() }).parse(req.body);
+    const { email } = z
+      .object({ email: z.string().trim().email().max(200).transform((v) => v.toLowerCase()) })
+      .parse(req.body);
     const u = (
       await pool.query("SELECT id FROM portal_users WHERE email=$1", [email])
     ).rows[0];
@@ -356,7 +421,10 @@ portal.post(
   limiter(10, 15),
   h(async (req, res) => {
     const b = z
-      .object({ email: z.string().email(), password: z.string().max(128) })
+      .object({
+        email: z.string().trim().email().max(200).transform((v) => v.toLowerCase()),
+        password: z.string().max(128),
+      })
       .parse(req.body);
     const { rows } = await pool.query(
       "SELECT * FROM portal_users WHERE email=$1",
@@ -1429,6 +1497,12 @@ const SITE_KEYS = [
   "contact_email",
   "contact_whatsapp",
   "contact_address",
+  "social_facebook",
+  "social_instagram",
+  "social_linkedin",
+  "social_x",
+  "social_tiktok",
+  "social_youtube",
   "footer_text",
   "portal_eyebrow",
   "portal_headline",
@@ -1451,6 +1525,29 @@ const siteAll = async () => ({
   services: (await pool.query("SELECT * FROM services ORDER BY sort, title"))
     .rows,
 });
+const SOCIAL_HOSTS = {
+  social_facebook: ["facebook.com", "fb.com", "fb.me"],
+  social_instagram: ["instagram.com"],
+  social_linkedin: ["linkedin.com", "lnkd.in"],
+  social_x: ["x.com", "twitter.com"],
+  social_tiktok: ["tiktok.com"],
+  social_youtube: ["youtube.com", "youtu.be"],
+};
+function validSocialUrl(key, value) {
+  if (!value) return true;
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase();
+    return (
+      url.protocol === "https:" &&
+      !url.username &&
+      !url.password &&
+      SOCIAL_HOSTS[key].some((domain) => host === domain || host.endsWith(`.${domain}`))
+    );
+  } catch {
+    return false;
+  }
+}
 staff.get(
   "/site",
   need("admin", "ops_manager"),
@@ -1465,6 +1562,10 @@ staff.put(
     for (const k of keys) {
       if (k.startsWith("color_") && !/^#[0-9a-fA-F]{6}$/.test(b[k]))
         return res.status(400).json({ error: `Invalid colour: ${k}` });
+      if (SOCIAL_HOSTS[k] && !validSocialUrl(k, b[k]))
+        return res.status(400).json({ error: `Invalid social media URL: ${k}` });
+      if (k === "contact_whatsapp" && b[k] && !/^\+?[1-9]\d{7,14}$/.test(b[k]))
+        return res.status(400).json({ error: "WhatsApp must include a country code and contain 8 to 15 digits" });
       if (
         k === "logo"
           ? b[k] &&
@@ -1473,11 +1574,21 @@ staff.put(
       )
         return res.status(400).json({ error: `Invalid value: ${k}` });
     }
-    for (const k of keys)
-      await pool.query(
-        `INSERT INTO site_settings(key,value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value=$2, updated_at=now()`,
-        [k, b[k]],
-      );
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      for (const k of keys)
+        await client.query(
+          `INSERT INTO site_settings(key,value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value=$2, updated_at=now()`,
+          [k, b[k]],
+        );
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
     await audit("staff", req.staff.sub, "site.update", null, { keys });
     res.json({ ok: true, saved: keys.length });
   }),
@@ -1485,6 +1596,7 @@ staff.put(
 const svc = z.object({
   title: z.string().min(2).max(80),
   summary: z.string().max(400).default(""),
+  details: z.string().max(10000).default(""),
   sort: z.number().int().default(0),
   active: z.boolean().default(true),
 });
@@ -1498,8 +1610,8 @@ staff.post(
       .json(
         (
           await pool.query(
-            "INSERT INTO services(title,summary,sort,active) VALUES ($1,$2,$3,$4) RETURNING *",
-            [b.title, b.summary, b.sort, b.active],
+            "INSERT INTO services(title,summary,details,sort,active) VALUES ($1,$2,$3,$4,$5) RETURNING *",
+            [b.title, b.summary, b.details, b.sort, b.active],
           )
         ).rows[0],
       );
@@ -1511,8 +1623,8 @@ staff.put(
   h(async (req, res) => {
     const b = svc.parse(req.body);
     const r = await pool.query(
-      "UPDATE services SET title=$2,summary=$3,sort=$4,active=$5 WHERE id=$1 RETURNING id",
-      [uuid.parse(req.params.id), b.title, b.summary, b.sort, b.active],
+      "UPDATE services SET title=$2,summary=$3,details=$4,sort=$5,active=$6 WHERE id=$1 RETURNING id",
+      [uuid.parse(req.params.id), b.title, b.summary, b.details, b.sort, b.active],
     );
     r.rows[0]
       ? res.json({ ok: true })
