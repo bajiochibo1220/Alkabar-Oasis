@@ -201,6 +201,15 @@
         position: relative;
         z-index: 50;
       }
+      .theme-toggle {
+        flex: 0 0 44px;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+      }
       .wrap {
         max-width: 1100px;
         margin: auto;
@@ -778,6 +787,7 @@
       <a href="#home" class="brand" id="brand"></a
       ><button class="burger" id="bg" aria-label="Menu">☰</button>
       <nav id="nav"></nav>
+      <button class="btn theme-toggle" id="th" aria-label="Toggle light and dark mode" title="Toggle light and dark mode">☀</button>
     </header>
     <main id="app"></main>
     <footer id="ft"></footer>
@@ -914,7 +924,7 @@
               ? `<span class="dd"><a href="#services" class="${h === k || h === "service" ? "on" : ""}">Services ▾</a><div>${SV.map((s) => `<a href="#service-${encodeURIComponent(s.id)}">${esc(s.title)}</a>`).join("")}</div></span>`
               : `<a href="#${k}" class="${h === k ? "on" : ""}">${t}</a>`,
           ).join("") +
-          `<a class="btn or" href="/portal/">${tok ? "My Portal" : "Client Portal"}</a><a class="btn" href="#contact">Request Quote</a><button class="btn" id="th" aria-label="Theme" style="border-radius:50%;width:44px;height:44px;padding:0">☀</button>`;
+          `<a class="btn or" href="/portal/">${tok ? "My Portal" : "Client Portal"}</a><a class="btn" href="#contact">Request Quote</a>`;
         $("#th").onclick = () => {
           const r = document.documentElement;
           r.dataset.theme = r.dataset.theme === "light" ? "dark" : "light";

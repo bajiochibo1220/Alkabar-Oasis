@@ -130,6 +130,16 @@ with sync_playwright() as playwright:
         page.goto("http://t/site")
         page.wait_for_timeout(250)
         assert "Hero from DB" in page.inner_text("body"), "Homepage did not show ERP-managed copy"
+        assert page.locator("#th").evaluate("e => e.parentElement.tagName.toLowerCase()") == "header", "Theme button is not in the header"
+        assert page.locator("#th").is_visible(), "Theme button is not visible"
+        if name == "mobile":
+            gap = page.evaluate("() => {const a=document.querySelector('#bg').getBoundingClientRect(),b=document.querySelector('#th').getBoundingClientRect();return b.left-a.right;}")
+            assert 0 <= gap <= 20, "Mobile theme button is not beside the menu button"
+        else:
+            assert not page.locator("#bg").is_visible(), "Desktop should not show the hamburger button"
+        theme_before = page.evaluate("document.documentElement.dataset.theme || ''")
+        page.locator("#th").click()
+        assert page.evaluate("document.documentElement.dataset.theme") != theme_before, "Theme button did not toggle the page theme"
         assert page.locator("#social-dock a").count() == 3, "Configured social/WhatsApp links missing"
         assert page.locator("#social-dock").evaluate("e => getComputedStyle(e).position") == "fixed"
         page.locator(".service-card").click()
