@@ -153,8 +153,19 @@ with sync_playwright() as playwright:
             page.locator("#bg").click()
             assert page.locator("body").evaluate("e => e.classList.contains('menu')"), "Hamburger menu did not open"
             assert page.get_by_role("button", name="Close menu").is_visible(), "Mobile menu close button is missing"
+            assert page.locator("#nav > a").count() >= 7, "Mobile navigation links are missing"
+            assert all(link.is_visible() for link in page.locator("#nav > a").all()), "Mobile navigation links are hidden"
+            assert page.locator("#nav .dd > a").is_visible(), "Mobile services menu link is hidden"
+            drawer = page.locator("#nav").bounding_box()
+            assert drawer and drawer["x"] > 0 and drawer["y"] == 0 and drawer["height"] >= 790, "Mobile drawer is not anchored to the viewport"
+            assert not page.locator("#bg").is_visible(), "Hamburger remains visible while the drawer is open"
+            assert page.locator(".footer-menu").evaluate("e => getComputedStyle(e).position") != "fixed", "Footer navigation is incorrectly fixed over the mobile drawer"
             page.get_by_role("button", name="Close menu").click()
             assert not page.locator("body").evaluate("e => e.classList.contains('menu')"), "X button did not close the menu"
+            page.set_viewport_size({"width": 360, "height": 780})
+            page.locator("#bg").click()
+            assert page.locator("#nav > a").first.is_visible(), "Mobile drawer is hidden at a narrow phone width"
+            page.get_by_role("button", name="Close menu").click()
         assert page.locator("#social-dock a").count() == 3, "Configured social/WhatsApp links missing"
         assert page.locator("#social-dock").evaluate("e => getComputedStyle(e).position") == "fixed"
         page.locator(".service-card").click()
