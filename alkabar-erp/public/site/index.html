@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Loading…</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0a1048;--ac:#f26a1b;--bg2:var(--navy);--bg:color-mix(in srgb,var(--navy) 90%,#4a63ff);--card:color-mix(in srgb,var(--navy) 80%,#4a63ff);--bd:color-mix(in srgb,var(--navy) 62%,#7f92ff);--tx:#fff;--mu:#b9c0e8;--ok:#2fbf71;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="light"]{--bg2:#e4e8f7;--bg:#f3f5fc;--card:#fff;--bd:#ccd2ee;--tx:var(--navy);--mu:#4a5280}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:Montserrat,system-ui,sans-serif;line-height:1.6}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg2);z-index:30}
+h1,h2,h3{font-family:'Playfair Display',Georgia,serif;margin:0 0 .5em;line-height:1.15}a{color:inherit;text-decoration:none}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg2);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:14px;padding:10px 20px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.08em;font-size:14px;text-transform:uppercase}.brand small{display:block;font-size:10px;color:var(--mu)}.brand img{height:50px;border-radius:8px;background:#fff}
+nav{display:flex;gap:18px;align-items:center;margin-left:auto;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}nav a.on{border-bottom:2px solid var(--ac)}
+.dd{position:relative}.dd>div{display:none;position:absolute;top:100%;left:0;background:var(--card);border:1px solid var(--bd);min-width:210px;padding:6px 0;border-radius:6px}.dd:hover>div{display:block}.dd>div a{display:block;padding:10px 18px}
+.btn{display:inline-block;padding:10px 18px;border:2px solid var(--tx);font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;background:none;color:var(--tx);cursor:pointer;font-family:inherit;border-radius:2px}.btn.or{background:var(--ac);border-color:var(--ac);color:#fff}.btn.s{padding:6px 12px}
+.burger{display:none;margin-left:auto;width:44px;height:44px;border:1px solid var(--bd);border-radius:8px;background:none;color:var(--tx);font-size:22px;cursor:pointer;position:relative;z-index:50}
+.wrap{max-width:1100px;margin:auto;padding:36px 20px}.narrow{max-width:480px}
+.hero{position:relative;overflow:hidden;min-height:560px;display:flex;align-items:center;background:#050a2e;padding:60px 0}.hero .art{position:absolute;inset:0;width:100%;height:100%}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,10,46,.88),rgba(5,10,46,.2))}.hero .wrap{position:relative;z-index:1;width:100%}
+.hero h1{font-size:clamp(34px,6vw,60px);max-width:760px;color:#fff}.hero p,.hero .lab{color:#d3d8f5}.hero.sm{min-height:170px;padding:0}.hero.sm h1{font-size:clamp(28px,5vw,44px);margin:0}.hero.sm .wrap{padding:30px 20px}
+main.sub .wrap>h1:first-child{display:none}
+.lab{display:flex;align-items:center;gap:12px;color:var(--mu);font-size:12px;font-weight:700;letter-spacing:.25em;text-transform:uppercase;margin-bottom:14px}.lab::before{content:"";width:34px;height:2px;background:var(--ac)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:40px;padding:50px 0;border-bottom:1px solid var(--bd)}.two h2{font-size:clamp(30px,4.5vw,48px)}.two p{color:var(--mu);font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:20px}.card h3{font-size:20px}.mu{color:var(--mu)}
+input,select,textarea{width:100%;padding:11px 12px;margin:6px 0 14px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:6px;font:inherit}label{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mu)}
+.tl{list-style:none;padding:0;margin:14px 0}.tl li{position:relative;padding:0 0 14px 28px;font-size:14px}.tl li::before{content:"";position:absolute;left:4px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--ok)}.tl li::after{content:"";position:absolute;left:9px;top:19px;bottom:-5px;width:2px;background:var(--bd)}.tl li:last-child::after{display:none}
+.bar{height:8px;background:var(--bd);border-radius:6px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--ac)}
+.pill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;background:var(--bd)}.pill.g{background:rgba(47,191,113,.2);color:var(--ok)}.pill.o{background:rgba(242,106,27,.2);color:var(--ac)}
+.tabs{display:flex;gap:8px;margin:16px 0}.tabs button{padding:8px 16px;border-radius:20px;border:1px solid var(--bd);background:none;color:var(--tx);font:inherit;font-size:13px;cursor:pointer}.tabs .on{background:var(--ac);border-color:var(--ac);color:#fff}
+.sc{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:10px;border-bottom:1px solid var(--bd);white-space:nowrap}th{font-size:11px;letter-spacing:.08em;color:var(--mu);text-transform:uppercase}
+.note{background:rgba(242,106,27,.12);border:1px solid var(--ac);border-radius:8px;padding:12px 14px;font-size:13px;margin:14px 0}
+.pl{display:grid;grid-template-columns:250px 1fr;gap:24px;max-width:1200px;margin:auto;padding:24px 20px}.side{position:sticky;top:84px;align-self:start;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px}.side b{display:block;font-family:'Playfair Display',Georgia,serif;font-size:18px}
+.side button{display:flex;gap:10px;align-items:center;width:100%;min-height:44px;padding:10px 12px;margin-top:6px;border:0;border-radius:8px;background:none;color:var(--tx);font:inherit;font-size:14px;cursor:pointer;text-align:left}.side button.on{background:var(--ac);color:#fff}.pcont{min-width:0}
+.wa{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:50%;background:#25d366;display:grid;place-items:center;color:#fff;font-size:26px;z-index:25}
+footer{border-top:1px solid var(--bd);padding:24px 20px;color:var(--mu);font-size:13px;text-align:center}
+@media(max-width:900px){.burger{display:block}header{padding:10px 16px}
+nav{position:fixed;top:0;right:0;bottom:0;width:min(82vw,320px);background:var(--bg2);flex-direction:column;align-items:stretch;gap:0;padding:calc(70px + env(safe-area-inset-top,0px)) 20px 20px;transform:translateX(100%);transition:transform .25s;z-index:40;margin:0;overflow-y:auto;border-left:1px solid var(--bd)}
+body.menu nav{transform:none}body.menu::after{content:"";position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:15}body.menu .wa{display:none}
+nav>a,.dd>a{display:block;padding:14px 4px;border-bottom:1px solid var(--bd)}.dd>div,.dd:hover>div{display:none;position:static;border:0;background:none;padding:0 0 0 14px;min-width:0}.dd.open>div{display:block}.dd>div a{padding:10px 4px;color:var(--mu)}nav .btn{text-align:center;margin-top:12px}
+.two{grid-template-columns:1fr;gap:10px;padding:34px 0}.hero{min-height:540px}.hero::after{background:linear-gradient(180deg,rgba(5,10,46,.9),rgba(5,10,46,.25))}.hero .btn{display:block;text-align:center;margin:10px 0}
+input,select,textarea{font-size:16px}.pl{grid-template-columns:1fr;padding:16px 14px 96px}
+.side{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:22;border-radius:14px 14px 0 0;display:flex;gap:4px;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}.side .who{display:none}
+.side button{flex-direction:column;justify-content:center;text-align:center;font-size:11px;margin:0;padding:6px 2px}body.pt .wa{display:none}}
+</style>
+</head>
+<body>
+<header><a href="#home" class="brand" id="brand"></a><button class="burger" id="bg" aria-label="Menu">☰</button><nav id="nav"></nav></header>
+<main id="app"></main>
+<footer id="ft"></footer>
+<a class="wa" id="wa" hidden aria-label="WhatsApp">✆</a>
+<script>
+let S={},SV=[],tok=null,tab='ships',cur=null,msg='',lm='in';
+const $=s=>document.querySelector(s),B=document.body.classList;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ART='<svg class="art" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050a2e"/><stop offset=".65" stop-color="#18268a"/><stop offset="1" stop-color="#f26a1b" stop-opacity=".6"/></linearGradient></defs><rect width="1200" height="520" fill="url(#ag)"/><circle cx="900" cy="360" r="80" fill="#f26a1b" opacity=".45"/><g fill="#060b33"><path d="M0 430h1200v90H0z"/><path d="M90 430V250h12v180zM150 430V250h12v180zM60 250h150v12H60zM200 250l110-40v10l-110 50zM520 430V300h10v130zM470 300h110v9H470z"/><path d="M380 430l36-52h560l56-36v88z"/></g><g><rect x="430" y="346" width="64" height="32" fill="#f26a1b"/><rect x="498" y="346" width="64" height="32" fill="#3a52d6"/><rect x="566" y="346" width="64" height="32" fill="#e8ecff"/><rect x="634" y="346" width="64" height="32" fill="#f26a1b"/><rect x="702" y="346" width="64" height="32" fill="#2b3fb8"/><rect x="770" y="346" width="64" height="32" fill="#f26a1b"/><rect x="498" y="312" width="64" height="32" fill="#e8ecff"/><rect x="566" y="312" width="64" height="32" fill="#2b3fb8"/><rect x="702" y="312" width="64" height="32" fill="#f26a1b"/></g><path d="M0 450q60-12 120 0t120 0 120 0 120 0 120 0 120 0 120 0 120 0 120 0 120 0v70H0z" fill="#0a1048" opacity=".7"/></svg>';
+const BT={about:'About Us',services:'Our Services',track:'Track Shipment',partner:'Partner With Us',contact:'Contact Us',login:'Client Portal'};
+async function api(p,o={}){const r=await fetch('/api'+p,{method:o.m||'GET',credentials:'include',headers:{'Content-Type':'application/json',...(tok?{Authorization:'Bearer '+tok}:{})},body:o.b?JSON.stringify(o.b):undefined});
+ const d=await r.json().catch(()=>({}));if(r.status===401&&tok&&!o.r&&await refresh())return api(p,{...o,r:1});
+ if(!r.ok)throw new Error(d.error||(d.details||[]).join(', ')||'Request failed');return d}
+async function refresh(){try{const r=await fetch('/api/portal/refresh',{method:'POST',credentials:'include'});tok=r.ok?(await r.json()).token:null}catch{tok=null}return!!tok}
+const two=(l,h,p)=>`<div class="two"><div><div class="lab">${l}</div><h2>${esc(h)}</h2></div><p>${esc(p)}</p></div>`;
+const cards=l=>`<div class="grid">${l.map(x=>`<div class="card"><h3>${esc(x.title)}</h3><p class="mu">${esc(x.summary)}</p></div>`).join('')}</div>`;
+const form=t=>`<div class="wrap narrow"><h1>${t}</h1><label>Company</label><input id="f_company"><label>Contact name</label><input id="f_contact"><label>Email</label><input id="f_email" type="email"><label>Phone</label><input id="f_phone"><label>Message</label><textarea id="f_message" rows="4"></textarea><input id="f_website" style="display:none" tabindex="-1" autocomplete="off"><button class="btn or" data-a="lead">Send</button><div id="res"></div>${S.contact_phone||S.contact_email||S.contact_address?`<div class="card" style="margin-top:20px">${[S.contact_phone,S.contact_email,S.contact_address].filter(Boolean).map(esc).join('<br>')}</div>`:''}</div>`;
+function apply(){const r=document.documentElement.style;if(S.color_navy)r.setProperty('--navy',S.color_navy);if(S.color_orange)r.setProperty('--ac',S.color_orange);
+ document.title=S.brand_name||'Welcome';$('#brand').innerHTML=(S.logo?`<img src="${esc(S.logo)}" alt="">`:'')+`<span>${esc(S.brand_name)}<small>${esc(S.brand_tagline)}</small></span>`;
+ $('#ft').textContent=S.footer_text||'';const w=(S.contact_whatsapp||'').replace(/\D/g,'');if(w){$('#wa').hidden=false;$('#wa').href='https://wa.me/'+w}}
+function nav(h){const L=[['home','Home'],['about','About'],['services','Services'],['track','Track Shipment'],['partner','Partner With Us'],['contact','Contact']];
+ $('#nav').innerHTML=L.map(([k,t])=>k==='services'?`<span class="dd"><a href="#services" class="${h===k?'on':''}">Services ▾</a><div>${SV.map(s=>`<a href="#services">${esc(s.title)}</a>`).join('')}</div></span>`:`<a href="#${k}" class="${h===k?'on':''}">${t}</a>`).join('')+
+ `<a class="btn or" href="/portal/">${tok?'My Portal':'Client Portal'}</a><a class="btn" href="#contact">Request Quote</a><button class="btn" id="th" aria-label="Theme" style="border-radius:50%;width:44px;height:44px;padding:0">☀</button>`;
+ $('#th').onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='light'?'dark':'light'}}
+const V={
+home:()=>`<section class="hero">${ART}<div class="wrap"><div class="lab">${esc(S.hero_eyebrow)}</div><h1>${esc(S.hero_title)}</h1><p style="max-width:560px;font-size:18px">${esc(S.hero_text)}</p><p><a class="btn or" href="#track">Track shipment</a> &nbsp;<a class="btn" href="/portal/">Client portal</a></p></div></section><div class="wrap">${cards(SV)}</div>`,
+about:()=>`<div class="wrap">${two('Our Vision',S.vision_heading,S.vision_text)}${two('Our Mission',S.mission_heading,S.mission_text)}</div>`,
+services:()=>`<div class="wrap"><h1>Our Services</h1>${cards(SV)}</div>`,
+track:()=>`<div class="wrap narrow"><h1>Track Shipment</h1><p class="mu">Enter your file reference, BL or container number.</p><label>Reference / BL / Container</label><input id="q" placeholder="e.g. AO-IM/2026/0001"><button class="btn or" data-a="track">Track</button><div id="res"></div></div>`,
+partner:()=>form('Partner With Us'),contact:()=>form('Contact / Request Quote'),
+login:()=>`<div class="wrap narrow"><h1>Client Portal</h1><div class="tabs"><button data-a="lm" data-i="in" class="${lm==='in'?'on':''}">Login</button><button data-a="lm" data-i="up" class="${lm==='up'?'on':''}">Register</button></div>${msg?`<div class="note">${esc(msg)}</div>`:''}${lm==='in'?`<label>Email</label><input id="l_e" type="email"><label>Password</label><input id="l_p" type="password"><button class="btn or" data-a="login">Log in</button>`:`<label>Your name</label><input id="r_n"><label>Company</label><input id="r_c"><label>Email</label><input id="r_e" type="email"><label>Phone</label><input id="r_p"><label>Password (10+ characters)</label><input id="r_w" type="password"><button class="btn or" data-a="reg">Register</button><p class="mu" style="font-size:13px">We will email you a link to verify, then our team approves your account.</p>`}<div id="res"></div></div>`,
+async portal(){if(!tok&&!(await refresh())){location.hash='login';return ''}
+ const me=await api('/portal/me');let main;
+ if(cur){const f=await api('/portal/files/'+cur);main=`<button class="btn s" data-a="back">← All shipments</button><div class="card" style="margin-top:12px"><h2>${esc(f.ref)}</h2><p class="mu">${esc(f.route)} · ${esc(f.commodity||'')} · BL ${esc(f.bl_no||'-')} · ETA ${f.eta?String(f.eta).slice(0,10):'TBC'}</p><span class="pill o">${esc(f.stage_name)}</span><ul class="tl">${f.events.map(e=>`<li>${esc(e.stage)}${e.public_note?' · '+esc(e.public_note):''}<br><small class="mu">${new Date(e.occurred_at).toLocaleString()}</small></li>`).join('')}</ul>${f.containers.length?`<p class="mu">Containers: ${f.containers.map(c=>esc(c.container_no)).join(', ')}</p>`:''}${f.trips.map(t=>`<div class="note"><b>Truck ${esc(t.truck_plate)}</b> · ${esc(t.driver_name||'')} ${esc(t.driver_phone||'')}<br>Last location: ${esc(t.last_location_text||'-')}<div class="bar"><i style="width:${t.progress_pct}%"></i></div>${t.progress_pct}% of route</div>`).join('')}${f.documents.length?`<b>Documents</b><p class="mu">${f.documents.map(d=>esc(d.kind)).join(' · ')}</p>`:''}</div>`}
+ else if(tab==='inv'){const l=await api('/portal/invoices');main=`<h1>Invoices</h1><div class="card sc"><table><tr><th>Invoice</th><th>Amount</th><th>Due</th><th>Status</th></tr>${l.map(i=>`<tr><td>${esc(i.number)}</td><td>${esc(i.currency)} ${Number(i.amount).toLocaleString()}</td><td>${i.due_date?String(i.due_date).slice(0,10):''}</td><td><span class="pill ${i.status==='paid'?'g':'o'}">${esc(i.status)}</span></td></tr>`).join('')||'<tr><td colspan="4" class="mu">No invoices yet.</td></tr>'}</table></div>`}
+ else{const l=await api('/portal/files');main=`<h1>My Shipments</h1>${l.map(f=>`<div class="card" style="margin-bottom:12px;cursor:pointer" data-a="open" data-i="${f.id}"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><h3>${esc(f.ref)}</h3><span class="mu">${esc(f.route)} · ${esc(f.commodity||'')}</span></div><span class="pill ${f.stage>=6?'g':'o'}">${esc(f.stage_name)}</span></div></div>`).join('')||'<p class="mu">No shipments yet.</p>'}`}
+ return `<div class="pl"><aside class="side"><div class="who"><div class="lab" style="margin:0 0 6px">Client</div><b>${esc(me.company||me.name)}</b><p class="mu" style="font-size:12px;margin:4px 0 12px">${esc(me.email)}</p></div><button data-a="tab" data-i="ships" class="${tab==='ships'&&!cur?'on':''}">🚚 Shipments</button><button data-a="tab" data-i="inv" class="${tab==='inv'?'on':''}">🧾 Invoices</button><button data-a="out">🚪 Log out</button></aside><div class="pcont">${main}</div></div>`}};
+async function render(){let h=location.hash.slice(1)||'home';if(h==='portal'||h==='login'){location.href='/portal/';return}if(h.startsWith('verify='))return;if(!V[h])h='home';nav(h);B.remove('menu');B.toggle('pt',h==='portal');
+ let body;try{body=await V[h]()}catch(e){body=`<div class="wrap"><div class="note">${esc(e.message)}</div></div>`}
+ $('#app').className=BT[h]?'sub':'';$('#app').innerHTML=(BT[h]?`<section class="hero sm">${ART}<div class="wrap"><div class="lab">${esc(S.brand_name)}</div><h1>${BT[h]}</h1></div></section>`:'')+body;window.scrollTo(0,0)}
+const v=id=>($('#'+id)||{}).value||'',show=(t,ok)=>{$('#res').innerHTML=`<p class="note" ${ok?'':'style="border-color:#d64545"'}>${esc(t)}</p>`};
+const ACT={
+ async lead(){try{await api('/public/leads',{m:'POST',b:{company:v('f_company')||undefined,contact:v('f_contact'),email:v('f_email'),phone:v('f_phone')||undefined,message:v('f_message')||undefined,website:v('f_website')||undefined}});show('Thank you. We will be in touch shortly.',1)}catch(e){show(e.message)}},
+ async track(){try{const d=await api('/public/track?q='+encodeURIComponent(v('q')));$('#res').innerHTML=`<div class="card" style="margin-top:16px"><h3>${esc(d.ref)}</h3><p class="mu">${esc(d.route)}</p><span class="pill o">${esc(d.stage)}</span><p class="mu">ETA ${d.eta?String(d.eta).slice(0,10):'TBC'}</p><p class="note">Log in to the <a href="/portal/"><u>client portal</u></a> for containers, truck location and documents.</p></div>`}catch(e){show(e.message)}},
+ lm(i){lm=i;msg='';render()},
+ async login(){try{const d=await api('/portal/login',{m:'POST',b:{email:v('l_e'),password:v('l_p')}});tok=d.token;msg='';location.hash='portal'}catch(e){show(e.message)}},
+ async reg(){try{const d=await api('/portal/register',{m:'POST',b:{name:v('r_n'),company:v('r_c'),email:v('r_e'),phone:v('r_p')||undefined,password:v('r_w')}});show(d.message,1)}catch(e){show(e.message)}},
+ open(i){cur=i;render()},back(){cur=null;render()},tab(i){tab=i;cur=null;render()},
+ async out(){await api('/portal/logout',{m:'POST'}).catch(()=>{});tok=null;cur=null;location.hash='home'}};
+document.addEventListener('click',e=>{const d=e.target.closest('.dd>a');if(d&&matchMedia('(max-width:900px)').matches){e.preventDefault();d.parentNode.classList.toggle('open');return}
+ if(B.contains('menu')&&(e.target.closest('nav a')||!e.target.closest('nav,#bg')))B.remove('menu');
+ const a=e.target.closest('[data-a]');if(a)ACT[a.dataset.a](a.dataset.i)});
+$('#bg').onclick=()=>B.toggle('menu');
+addEventListener('hashchange',render);
+(async()=>{try{const d=await fetch('/api/public/site').then(r=>r.json());S=d.settings;SV=d.services;apply()}catch{}
+ if(location.hash.startsWith('#verify=')){try{await api('/portal/verify',{m:'POST',b:{token:location.hash.slice(8)}});msg='Email verified. Our team will approve your account, then you can log in.'}catch(e){msg=e.message}lm='in';location.hash='login'}
+ await refresh();render()})();
+</script>
+</body>
+</html>

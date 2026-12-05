@@ -1,0 +1,31 @@
+{
+  "name": "alkabar-erp-api",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "db:schema": "node src/dbTask.js schema",
+    "db:seed": "node src/dbTask.js seed",
+    "db:test": "node src/dbTask.js test",
+    "create-admin": "node src/createAdmin.js",
+    "db:seed-site": "node src/dbTask.js seed-site",
+    "db:migrate:portal": "node src/dbTask.js migrate:portal",
+    "db:migrate:quotes": "node src/dbTask.js migrate:quotes",
+    "db:migrate:cloudinary": "node src/dbTask.js migrate:cloudinary"
+  },
+  "dependencies": {
+    "argon2": "^0.41.1",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "nodemailer": "^10.6.3",
+    "pg": "^8.13.1",
+    "zod": "^4.6.7"
+  }
+}

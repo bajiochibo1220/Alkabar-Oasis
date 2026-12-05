@@ -1,0 +1,31 @@
+import 'dotenv/config';
+import pg from 'pg';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const tasks = {
+  schema: 'db/schema.sql',
+  seed: 'db/seed.sql',
+  'seed-site': 'db/seed_site.sql',
+  test: 'db/test_isolation.sql',
+  'migrate:portal': 'db/migrations/001_portal_registration.sql',
+  'migrate:quotes': 'db/migrations/002_quotes.sql',
+  'migrate:cloudinary': 'db/migrations/003_cloudinary_documents.sql'
+};
+const task = process.argv[2];
+if (!tasks[task]) throw new Error(`Unknown database task: ${task || '(missing)'}`);
+if (!process.env.DATABASE_URL) throw new Error('Set DATABASE_URL in .env');
+
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+try {
+  const sql = await readFile(path.join(root, tasks[task]), 'utf8');
+  await pool.query(sql);
+  console.log(`Database task completed: ${task}`);
+} catch (error) {
+  console.error(`Database task failed (${task}): ${error.message}`);
+  process.exitCode = 1;
+} finally {
+  await pool.end();
+}
