@@ -124,6 +124,7 @@
       .dd:hover > div {
         display: block;
       }
+      .dd.open > div { display:block; }
       .dd > div a {
         display: block;
         padding: 11px 18px;
@@ -497,6 +498,83 @@
           text-align: left;
         }
       }
+      :root { color-scheme: light; --ok:#16834b; --bad:#c83c45; }
+      :root[data-theme="dark"] {
+        --bg:#0d1119;
+        --card:#171d28;
+        --tx:#f3f5f8;
+        --mu:#a7b0c0;
+        --bd:#2c3544;
+        --navy:#151b27 !important;
+        color-scheme:dark;
+      }
+      body { min-height:100vh; background:var(--bg); }
+      .top { min-height:68px; gap:10px; padding:0 clamp(14px,2.2vw,32px); box-shadow:0 5px 22px rgba(7,12,28,.16); }
+      .brand { gap:12px; font:700 18px/1.1 Georgia,serif; }
+      .brand img { height:42px; padding:2px; }
+      #nav { gap:4px; margin-left:12px; }
+      #nav>a,.dl { border-radius:9px; }
+      #nav>a { padding:13px 12px; white-space:nowrap; }
+      .dd { min-width:0; }
+      .dl { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; padding:13px 12px; border:0; background:transparent; color:#dfe3ff; font:600 13px/1.3 system-ui,sans-serif; text-align:left; cursor:pointer; white-space:nowrap; }
+      .dl>span { color:var(--ac); font-size:12px; transition:transform .18s; }
+      .dd.open>.dl>span { transform:rotate(180deg); }
+      .dd:hover>.dl,.dd:focus-within>.dl,#nav>a:hover { background:#ffffff12; color:#fff; }
+      .dd:focus-within>div { display:block; }
+      .dd>div { border-color:var(--bd); border-radius:12px; box-shadow:0 16px 40px rgba(0,0,0,.2); }
+      .ic { transition:background .18s,border-color .18s,transform .18s; }
+      .ic:hover { background:#ffffff18; border-color:var(--ac); transform:translateY(-1px); }
+      main { width:min(100%,1480px); padding:28px clamp(16px,2.6vw,38px) 126px; }
+      h1 { margin-bottom:10px; font-size:clamp(25px,2.2vw,32px); }
+      .c { border-radius:16px; box-shadow:0 5px 20px rgba(20,30,55,.045); padding:clamp(16px,2vw,24px); }
+      .cards { gap:14px; }
+      .cards .st { min-height:106px; display:flex; flex-direction:column; justify-content:center; }
+      .tabs { flex-wrap:nowrap; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:thin; padding:2px 1px 6px; }
+      .tabs>* { flex:0 0 auto; white-space:nowrap; }
+      .b,.ic,.tabs button { transition:filter .18s,transform .18s,border-color .18s; }
+      .b:hover,.tabs button:hover { filter:brightness(1.06); }
+      .bt { display:flex; position:fixed; z-index:50; left:50%; bottom:14px; transform:translateX(-50%); width:min(960px,calc(100vw - 40px)); gap:6px; padding:8px; border:1px solid var(--bd); border-radius:18px; background:color-mix(in srgb,var(--card) 94%,transparent); box-shadow:0 12px 36px rgba(8,14,30,.22); backdrop-filter:blur(16px); }
+      .bt a,.bt button { flex:1; display:flex; flex-direction:row; align-items:center; justify-content:center; gap:9px; min-height:50px; padding:8px 12px; border:0; border-radius:12px; background:transparent; color:var(--mu); font:600 13px/1.2 system-ui,sans-serif; cursor:pointer; white-space:nowrap; }
+      .bt span { font-size:19px; line-height:1; }
+      .bt .on { color:#fff; background:var(--navy); box-shadow:0 2px 8px #0002; }
+      .bt button:hover,.bt a:hover { background:rgba(242,106,27,.12); color:var(--ac); }
+      .scrim { display:none; }
+      body.open .top { z-index:60; }
+      @media(max-width:1040px) {
+        .top { min-height:64px; padding:0 12px; gap:8px; }
+        .brand { order:1; font-size:16px; }
+        #nav { order:6; }
+        .top>.sp { order:2; flex:1; }
+        #who { display:none; }
+        #theme-toggle { order:3; }
+        #logout-button { order:4; }
+        #nav-toggle { order:5; margin-left:0; }
+        .mb { display:grid; place-items:center; }
+        #nav { position:fixed; top:0; left:-12px; bottom:0; width:min(86vw,360px); padding:calc(76px + env(safe-area-inset-top,0px)) 16px calc(28px + env(safe-area-inset-bottom,0px)); border-right:1px solid var(--bd); box-shadow:16px 0 50px #0003; transform:translateX(-105%); transition:transform .25s ease; z-index:60; overflow-y:auto; }
+        body.open #nav { transform:translateX(0); }
+        body.open { overflow:hidden; }
+        .dl { padding:13px 10px; border-bottom:1px solid var(--bd); border-radius:0; color:var(--tx); }
+        .dd>div,.dd:hover>div { display:none; position:static; border:0; border-radius:0; padding:0 0 8px 10px; box-shadow:none; background:transparent; }
+        .dd.open>div { display:block; }
+        .dd>div a { padding:11px 10px; border-radius:8px; }
+        .bt { left:0; right:0; bottom:0; transform:none; width:100%; gap:2px; padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px)); border:0; border-top:1px solid var(--bd); border-radius:16px 16px 0 0; box-shadow:0 -8px 24px rgba(10,16,35,.18); }
+        .bt a,.bt button { flex-direction:column; gap:3px; min-width:0; min-height:52px; padding:5px 2px; font-size:10px; }
+        .bt span { font-size:18px; }
+        main { padding:20px 14px calc(100px + env(safe-area-inset-bottom,0px)); }
+        .scrim { display:none; }
+        body.open .scrim { display:block; position:fixed; inset:0; z-index:55; background:rgba(3,7,17,.62); backdrop-filter:blur(2px); }
+        .top .ic { z-index:65; }
+      }
+      @media(max-width:390px) { .bt a,.bt button { font-size:9px; } .bt span { font-size:17px; } }
+      @media(min-width:1041px) {
+        body.open { overflow:hidden; }
+        body.open #nav { position:fixed; top:calc(76px + env(safe-area-inset-top,0px)); right:20px; left:auto; width:min(390px,calc(100vw - 40px)); max-height:calc(100vh - 176px); overflow-y:auto; flex-direction:column; align-items:stretch; gap:4px; margin:0; padding:14px; border:1px solid var(--bd); border-radius:16px; background:var(--card); box-shadow:0 24px 70px #0004; z-index:60; }
+        body.open .scrim { display:block; position:fixed; inset:68px 0 88px; z-index:55; background:rgba(4,8,20,.38); backdrop-filter:blur(2px); }
+        body.open #nav>a,.dd>.dl { color:var(--tx); }
+        body.open .dd>div { position:static; min-width:0; border:0; border-radius:0; padding:0 0 6px 10px; box-shadow:none; background:transparent; }
+        body.open .dd:hover>div { display:none; }
+        body.open .dd.open>div,body.open .dd:focus-within>div { display:block; }
+      }
     </style>
   </head>
   <body>
@@ -526,22 +604,17 @@
     </div>
     <div id="shell" hidden>
       <header class="top">
-        <button
-          class="ic mb"
-          onclick="document.body.classList.toggle('open')"
-          aria-label="Menu"
-        >
-          ☰</button
-        ><a class="brand" href="#dash"
+        <a class="brand" href="#dash"
           ><img id="lg" alt="" hidden /><span id="bn"></span
         ></a>
         <nav id="nav"></nav>
         <span class="sp"></span
         ><span id="who" style="font-size: 12px; opacity: 0.8"></span
-        ><button class="ic" onclick="A.theme()" aria-label="Theme">◐</button
-        ><button class="ic" onclick="A.logout()" aria-label="Log out">⏻</button>
+        ><button class="ic" id="theme-toggle" onclick="A.theme()" aria-label="Toggle light and dark mode" title="Toggle light and dark mode">◐</button
+        ><button class="ic" id="logout-button" onclick="A.logout()" aria-label="Log out" title="Log out">⏻</button
+        ><button class="ic mb" id="nav-toggle" onclick="A.toggleNav()" aria-label="Open navigation menu" aria-controls="nav" aria-expanded="false">☰</button>
       </header>
-      <div class="scrim" onclick="document.body.classList.remove('open')"></div>
+      <div class="scrim" onclick="A.closeNav()"></div>
       <main id="m"></main>
       <nav class="bt" id="bt"></nav>
     </div>
@@ -620,6 +693,17 @@
         document.body.appendChild(t);
         setTimeout(() => t.remove(), 2600);
       }
+      function setErpTheme(theme, persist = true) {
+        const value = theme === "dark" ? "dark" : "light";
+        document.documentElement.dataset.theme = value;
+        const button = $("#theme-toggle");
+        button.textContent = value === "dark" ? "☀" : "☾";
+        button.setAttribute("aria-label", `Switch to ${value === "dark" ? "light" : "dark"} mode`);
+        button.setAttribute("aria-pressed", String(value === "dark"));
+        button.title = `Switch to ${value === "dark" ? "light" : "dark"} mode`;
+        if (persist) { try { localStorage.setItem("alkabar-erp-theme", value); } catch {} }
+      }
+      try { setErpTheme(localStorage.getItem("alkabar-erp-theme") || "light", false); } catch { setErpTheme("light", false); }
       const NAV = [
         ["Dashboard", "dash"],
         ["CRM", [["Commercial leads", "leads"], ["Customers & agents", "customers"], ["Quotations", "quotes"], ["Client portal approvals", "approvals"]]],
@@ -632,11 +716,12 @@
       function nav(h) {
         const on = (k) => h === k || (k === "files" && h.startsWith("file-"));
         const menu = NAV.map(([t, x]) => [t, Array.isArray(x) ? x.filter(([, k]) => k !== "staff" || U?.role === "admin") : x]).filter(([, x]) => typeof x === "string" || x.length);
-        $("#nav").innerHTML = menu.map(([t, x]) =>
-          typeof x === "string"
-            ? `<a href="#${x}" class="${on(x) ? "on" : ""}">${t}</a>`
-            : `<div class="dd"><span class="dl">${t} ▾</span><div>${x.map(([n, k]) => `<a href="#${k}" class="${on(k) ? "on" : ""}">${n}</a>`).join("")}</div></div>`,
-        ).join("");
+        $("#nav").innerHTML = menu.map(([t, x], i) => {
+          if (typeof x === "string") return `<a href="#${x}" class="${on(x) ? "on" : ""}">${t}</a>`;
+          const active = x.some(([, k]) => on(k));
+          const expanded = innerWidth <= 1040 && active;
+          return `<div class="dd ${expanded ? "open" : ""}"><button type="button" class="dl" aria-expanded="${expanded}" aria-controls="erp-submenu-${i}">${t}<span aria-hidden="true">⌄</span></button><div id="erp-submenu-${i}">${x.map(([n, k]) => `<a href="#${k}" class="${on(k) ? "on" : ""}">${n}</a>`).join("")}</div></div>`;
+        }).join("");
         $("#bt").innerHTML =
           [
             ["dash", "Home", "▦"],
@@ -649,7 +734,7 @@
                 `<a href="#${k}" class="${on(k) ? "on" : ""}"><span>${i}</span>${n}</a>`,
             )
             .join("") +
-          `<button onclick="document.body.classList.add('open')"><span>☰</span>More</button>`;
+          `<button onclick="A.toggleNav(true)" aria-label="Open all ERP sections"><span>☰</span>More</button>`;
       }
       const tbl = (h, rows) =>
         `<div class="c sc rs"><table><tr>${h.map((x) => `<th>${x}</th>`).join("")}</tr>${rows.join("") || `<tr><td colspan="${h.length}" class="mu">Nothing here yet.</td></tr>`}</table></div>`;
@@ -867,6 +952,7 @@ ${tbl(["Company / Booking Ref","Contact","Source","Est. value","Status","Assigne
         }
         nav(h);
         document.body.classList.remove("open");
+        $("#nav-toggle").setAttribute("aria-expanded", "false");
         const m = $("#m");
         m.innerHTML = '<p class="mu">Loading…</p>';
         try {
@@ -969,12 +1055,24 @@ ${tbl(["Company / Booking Ref","Contact","Source","Est. value","Status","Assigne
         logout() {
           T = null;
           sessionStorage.clear();
+          document.body.classList.remove("open");
           $("#shell").hidden = true;
           $("#login").hidden = false;
         },
+        toggleNav(force) {
+          const open = typeof force === "boolean" ? force : !document.body.classList.contains("open");
+          document.body.classList.toggle("open", open);
+          $("#nav-toggle").setAttribute("aria-expanded", String(open));
+          $("#nav-toggle").setAttribute("aria-label", open ? "Close navigation menu" : "Open navigation menu");
+          if (open) $("#nav").querySelector(".dl,.on")?.focus?.();
+        },
+        closeNav() {
+          document.body.classList.remove("open");
+          $("#nav-toggle").setAttribute("aria-expanded", "false");
+          $("#nav-toggle").setAttribute("aria-label", "Open navigation menu");
+        },
         theme() {
-          const r = document.documentElement;
-          r.dataset.theme = r.dataset.theme === "dark" ? "light" : "dark";
+          setErpTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
         },
         async run(p, ok, b, m = "POST") {
           try {
@@ -1195,6 +1293,23 @@ ${tbl(["Company / Booking Ref","Contact","Source","Est. value","Status","Assigne
         $("#who").textContent = U ? `${U.name} · ${U.role}` : "";
         render();
       }
+      document.addEventListener("click", (event) => {
+        const disclosure = event.target.closest(".dl");
+        if (disclosure) {
+          const group = disclosure.closest(".dd");
+          const open = group.classList.toggle("open");
+          disclosure.setAttribute("aria-expanded", String(open));
+          if (!open) disclosure.blur();
+          return;
+        }
+        if (event.target.closest("#nav a")) A.closeNav();
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && document.body.classList.contains("open")) {
+          A.closeNav();
+          $("#nav-toggle").focus();
+        }
+      });
       addEventListener("hashchange", () => T && render());
       (async () => {
         try {
