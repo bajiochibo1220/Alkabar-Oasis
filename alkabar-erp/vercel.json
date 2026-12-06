@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
+    { "source": "/assets/(.*)", "destination": "/site/assets/$1" },
     { "source": "/", "destination": "/site/index.html" },
     { "source": "/erp", "destination": "/erp/index.html" },
     { "source": "/erp/", "destination": "/erp/index.html" },
