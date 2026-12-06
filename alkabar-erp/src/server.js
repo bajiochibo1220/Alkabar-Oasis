@@ -750,7 +750,7 @@ app.use("/api/portal", portal);
 // customer accounts, and public website content.
 const staff = express.Router();
 staff.get("/setup-status", h(async (_req, res) => {
-  const r = await pool.query("SELECT EXISTS (SELECT 1 FROM staff_users) AS configured");
+  const r = await pool.query("SELECT EXISTS (SELECT 1 FROM staff_users WHERE role='admin') AS configured");
   res.json({ configured: r.rows[0].configured });
 }));
 staff.post("/setup-admin", limiter(5, 60), h(async (req, res) => {
@@ -764,17 +764,17 @@ staff.post("/setup-admin", limiter(5, 60), h(async (req, res) => {
   try {
     await client.query("BEGIN");
     await client.query("SELECT pg_advisory_xact_lock(72419031)");
-    const exists = await client.query("SELECT EXISTS (SELECT 1 FROM staff_users) AS configured");
+    const exists = await client.query("SELECT EXISTS (SELECT 1 FROM staff_users WHERE role='admin') AS configured");
     if (exists.rows[0].configured) {
       await client.query("ROLLBACK");
-      return res.status(409).json({ error: "Initial admin setup has already been completed." });
+      return res.status(409).json({ error: "Initial Super Admin setup has already been completed." });
     }
     await client.query(
       "INSERT INTO staff_users(email,name,password_hash,role) VALUES ($1,$2,$3,'admin')",
       [b.email, b.name, passwordHash],
     );
     await client.query("COMMIT");
-    res.status(201).json({ message: "Admin account created. Sign in with your email and password." });
+    res.status(201).json({ message: "Super Admin account created. Sign in with your email and password." });
   } catch (error) {
     await client.query("ROLLBACK");
     throw error;

@@ -510,14 +510,16 @@
           onkeydown="if (event.key === 'Enter') A.login();"
         /><button class="b" onclick="A.login()">Sign in</button>
         <p id="lm" class="neg"></p>
+        <button id="setup-admin-link" class="b l" style="width:100%;margin-top:10px" hidden onclick="A.openSetup()">Create account as Super Admin</button>
       </div>
       <div class="c" id="setupbox" hidden>
-        <h2>One-time first admin setup</h2>
-        <p class="mu">Create the first ERP admin account. This form closes after setup is complete.</p>
-        <label>Full name</label><input id="sa_name" autocomplete="name" />
-        <label>Email</label><input id="sa_email" type="email" autocomplete="email" />
-        <label>Password (at least 12 characters)</label><input id="sa_password" type="password" autocomplete="new-password" />
-        <button class="b" onclick="A.setupAdmin()">Create first admin account</button>
+        <h2>One-time Super Admin setup</h2>
+        <p class="mu">Create the first Super Admin account. This option disappears after setup is complete.</p>
+        <label>Full name</label><input id="sa_name" autocomplete="name" minlength="2" maxlength="120" />
+        <label>Email</label><input id="sa_email" type="email" autocomplete="email" maxlength="254" />
+        <label>Password (12–128 characters)</label><input id="sa_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" />
+        <button class="b" onclick="A.setupAdmin()">Create Super Admin account</button>
+        <button class="b l" style="margin-left:6px" onclick="A.closeSetup()">Back to sign in</button>
         <p id="sam" class="neg"></p>
       </div>
     </div>
@@ -628,7 +630,8 @@
       ];
       function nav(h) {
         const on = (k) => h === k || (k === "files" && h.startsWith("file-"));
-        $("#nav").innerHTML = NAV.map(([t, x]) =>
+        const menu = NAV.map(([t, x]) => [t, Array.isArray(x) ? x.filter(([, k]) => k !== "staff" || U?.role === "admin") : x]).filter(([, x]) => typeof x === "string" || x.length);
+        $("#nav").innerHTML = menu.map(([t, x]) =>
           typeof x === "string"
             ? `<a href="#${x}" class="${on(x) ? "on" : ""}">${t}</a>`
             : `<div class="dd"><span class="dl">${t} ▾</span><div>${x.map(([n, k]) => `<a href="#${k}" class="${on(k) ? "on" : ""}">${n}</a>`).join("")}</div></div>`,
@@ -660,7 +663,7 @@
       const V = {
         async staff() {
           const users = await api("/users");
-          return `<h1>Staff accounts</h1><p class="mu">Create staff sign-in credentials. Admin access remains limited to the first admin account.</p><div class="c"><h2>Create staff account</h2><div class="g2"><div><label>Full name</label><input id="st_name"></div><div><label>Email</label><input id="st_email" type="email"></div><div><label>Temporary password (12+ characters)</label><input id="st_password" type="password"></div><div><label>Role</label><select id="st_role"><option value="ops_manager">Operations manager</option><option value="clerk">Clerk</option><option value="finance">Finance</option></select></div></div><button class="b" onclick="A.createStaff()">Create staff account</button></div>${tbl(["Name","Email","Role","Status"],users.map(u=>`<tr>${td("Name",esc(u.name))}${td("Email",esc(u.email))}${td("Role",esc(u.role.replaceAll("_"," ")))}${td("Status",u.active?"Active":"Inactive")}</tr>`))}`;
+          return `<h1>Staff accounts</h1><p class="mu">Create staff sign-in credentials. Set a temporary password and give it to the staff member securely. The first Super Admin account is the only account with admin access.</p><div class="c"><h2>Create staff account</h2><div class="g2"><div><label>Full name</label><input id="st_name" autocomplete="name" minlength="2" maxlength="120" required></div><div><label>Email</label><input id="st_email" type="email" autocomplete="email" maxlength="254" required></div><div><label>Temporary password (12–128 characters)</label><input id="st_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></div><div><label>Role</label><select id="st_role"><option value="ops_manager">Operations manager</option><option value="clerk">Clerk</option><option value="finance">Finance</option></select></div></div><button class="b" onclick="A.createStaff()">Create staff account</button></div>${tbl(["Name","Email","Role","Status"],users.map(u=>`<tr>${td("Name",esc(u.name))}${td("Email",esc(u.email))}${td("Role",esc(u.role.replaceAll("_"," ")))}${td("Status",u.active?"Active":"Inactive")}</tr>`))}`;
         },
         async dash() {
           const d = await api("/dashboard"),
@@ -926,10 +929,12 @@ ${tbl(["Company","Contact","Source","Est. value","Status","Assigned to","Actions
           const msg = $("#sam"); msg.textContent = "";
           try {
             const r = await fetch("/api/staff/setup-admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: v("sa_name"), email: v("sa_email"), password: v("sa_password") }) });
-            const d = await r.json(); if (!r.ok) throw new Error(d.error || "Could not create admin account");
-            $("#setupbox").hidden = true; msg.textContent = d.message; $("#lm").textContent = d.message;
-          } catch (e) { msg.textContent = e.message; }
+            const d = await r.json(); if (!r.ok) { if (r.status === 409) { $("#setupbox").hidden = true; $("#setup-admin-link").hidden = true; } throw new Error(d.error || "Could not create Super Admin account"); }
+            $("#setupbox").hidden = true; $("#setup-admin-link").hidden = true; $("#sam").textContent = ""; $("#lm").textContent = d.message;
+          } catch (e) { msg.textContent = e.message; if ($("#setupbox").hidden) $("#lm").textContent = e.message; }
         },
+        openSetup() { $("#setup-admin-link").hidden = true; $("#setupbox").hidden = false; $("#sam").textContent = ""; },
+        closeSetup() { $("#setupbox").hidden = true; $("#setup-admin-link").hidden = false; },
         async createStaff() {
           try { await api("/users", { m: "POST", b: { name: v("st_name"), email: v("st_email"), password: v("st_password"), role: v("st_role") } }); toast("Staff account created"); render(); }
           catch (e) { toast(e.message, 1); }
@@ -1161,7 +1166,7 @@ ${tbl(["Company","Contact","Source","Est. value","Status","Assigned to","Actions
         } catch {}
         if (T) start(); else {
           $("#login").hidden = false;
-          try { const status = await fetch("/api/staff/setup-status").then(r => r.json()); $("#setupbox").hidden = status.configured; } catch {}
+          try { const status = await fetch("/api/staff/setup-status").then(r => r.json()); $("#setup-admin-link").hidden = status.configured; $("#setupbox").hidden = true; } catch {}
         }
       })();
     </script>

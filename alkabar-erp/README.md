@@ -37,6 +37,8 @@ Add these values in **Vercel → Project Settings → Environment Variables** fo
 
 Before opening the live site, create the schema and initial site settings using the database commands locally against the production Neon URL, then create the first staff admin with `npm run create-admin`. Do not run the development sample-data seed on the live database. Cookies use `secure` when `NODE_ENV=production`.
 
+The `/erp` sign-in page also offers **Create account as Super Admin** while no staff account has the `admin` role. This one-time public setup option disappears after the first Super Admin is created. Keep the deployment protected until that setup is complete, or create the Super Admin with the CLI before making the site public. The Super Admin can then use **Admin → Staff accounts** to create operations manager, clerk, and finance users. Set each staff member's initial password and deliver it to them privately; the app does not email passwords.
+
 | .env key                                                               | Needed for                                                                   |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | `DATABASE_URL`                                                         | PostgreSQL 14+                                                               |
