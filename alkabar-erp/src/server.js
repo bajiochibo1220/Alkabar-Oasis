@@ -65,6 +65,25 @@ function normalizeDatabaseSslMode(connectionString) {
 const pool = new pg.Pool({
   connectionString: normalizeDatabaseSslMode(DATABASE_URL),
 });
+const siteMediaSelect = "SELECT id,title,alt_text,slot,asset_type,secure_url,format,version,sort FROM site_media ORDER BY sort,created_at DESC";
+async function readSiteMedia() {
+  try {
+    return (await pool.query(siteMediaSelect)).rows;
+  } catch (error) {
+    // Keep the public site and website-content editor available while an
+    // existing production database is waiting for migration 009.
+    if (error.code === "42P01" && /site_media/.test(error.message)) return [];
+    throw error;
+  }
+}
+async function requireSiteMedia(res) {
+  const { rows } = await pool.query("SELECT to_regclass('site_media') AS table_name");
+  if (rows[0]?.table_name) return true;
+  res.status(503).json({
+    error: "Website media storage is not initialized. Run npm run db:migrate:site-media-security against the production database.",
+  });
+  return false;
+}
 pool.on("error", (e) =>
   console.error("Unexpected idle PostgreSQL connection error", e),
 );
@@ -321,7 +340,7 @@ pub.get(
         "SELECT id, title, summary, details FROM services WHERE active ORDER BY sort, title",
       ),
       pool.query("SELECT code, name FROM milestone_stages ORDER BY code"),
-      pool.query("SELECT id,title,alt_text,slot,asset_type,secure_url,format,version,sort FROM site_media ORDER BY sort,created_at DESC"),
+      readSiteMedia(),
     ]);
     res.set("Cache-Control", "no-cache").json({
       settings: Object.fromEntries(s.rows.map((r) => [r.key, r.value])),
@@ -1726,7 +1745,7 @@ const siteAll = async () => ({
   ),
   services: (await pool.query("SELECT * FROM services ORDER BY sort, title"))
     .rows,
-  media: (await pool.query("SELECT id,title,alt_text,slot,asset_type,secure_url,format,version,sort FROM site_media ORDER BY sort,created_at DESC")).rows,
+  media: await readSiteMedia(),
 });
 const SOCIAL_HOSTS = {
   social_facebook: ["facebook.com", "fb.com", "fb.me"],
@@ -1808,6 +1827,7 @@ staff.put(
 );
 const siteMediaFolder = () => `${CLOUDINARY_FOLDER.replace(/\/documents\/?$/, "").replace(/^\/+|\/+$/g, "")}/site-media`;
 staff.post("/site-media/upload-signature", limiter(30, 60), need("admin", "ops_manager"), h(async (req, res) => {
+  if (!(await requireSiteMedia(res))) return;
   if (!cloudReady()) return res.status(503).json({ error: "Configure Cloudinary before uploading website media." });
   const b = z.object({ filename:z.string().trim().min(1).max(180), asset_type:z.enum(["image","video"]) }).parse(req.body);
   const ext = b.filename.split(".").pop().toLowerCase();
@@ -1818,6 +1838,7 @@ staff.post("/site-media/upload-signature", limiter(30, 60), need("admin", "ops_m
   res.json({ api_key:CLOUDINARY_API_KEY, upload_url:`https://api.cloudinary.com/v1_1/${encodeURIComponent(CLOUDINARY_CLOUD_NAME)}/${b.asset_type}/upload`, params, signature:cloudSignature(params), public_id, asset_type:b.asset_type });
 }));
 staff.post("/site-media", limiter(30, 60), need("admin", "ops_manager"), h(async (req, res) => {
+  if (!(await requireSiteMedia(res))) return;
   if (!cloudReady()) return res.status(503).json({ error: "Cloudinary is not configured." });
   const b=z.object({title:z.string().trim().min(1).max(120),alt_text:z.string().trim().max(240).default(""),slot:z.string().trim().max(80).regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/).nullable().optional(),asset_type:z.enum(["image","video"]),public_id:z.string().min(1).max(500),secure_url:z.string().url().max(1000),version:z.number().int().positive(),format:z.string().trim().min(1).max(12),signature:z.string().regex(/^[a-f0-9]{40}$/i),sort:z.number().int().min(0).max(10000).default(0)}).parse(req.body);
   const expected=cloudSignature({public_id:b.public_id,version:b.version});
@@ -1838,6 +1859,7 @@ async function destroySiteMedia(publicId, assetType) {
   if(!response.ok||result.result!=="ok"&&result.result!=="not found") throw new Error("Cloudinary media deletion failed");
 }
 staff.delete("/site-media/:id", need("admin", "ops_manager"), h(async (req,res)=>{
+  if (!(await requireSiteMedia(res))) return;
   const id=uuid.parse(req.params.id), asset=(await pool.query("SELECT public_id,asset_type FROM site_media WHERE id=$1",[id])).rows[0];
   if(!asset)return res.status(404).json({error:"Website media not found"});
   await destroySiteMedia(asset.public_id,asset.asset_type);
