@@ -429,6 +429,9 @@
         .g2 {
           grid-template-columns: 1fr;
         }
+        .g2[style*="grid-template-columns"] {
+          grid-template-columns: minmax(0, 1fr) !important;
+        }
         #who {
           display: none;
         }
