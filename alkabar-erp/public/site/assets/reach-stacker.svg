@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" role="img" aria-label="Illustration of container handling equipment">
+  <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#71b8ed"/><stop offset="1" stop-color="#edf7ff"/></linearGradient><linearGradient id="yard" x2="0" y2="1"><stop stop-color="#818895"/><stop offset="1" stop-color="#343944"/></linearGradient></defs>
+  <rect width="1200" height="760" fill="url(#sky)"/><path d="M0 445h1200v315H0z" fill="url(#yard)"/>
+  <g stroke="#102f51" stroke-width="9"><path fill="#176c9f" d="M65 245h265v190H65z"/><path fill="#db7136" d="M345 195h260v240H345z"/><path fill="#155881" d="M620 270h285v165H620z"/></g>
+  <g stroke="#fff" stroke-opacity=".4" stroke-width="4"><path d="M100 245v190m42-190v190m42-190v190m42-190v190m42-190v190m42-190v190M380 195v240m44-240v240m44-240v240m44-240v240m44-240v240m44-240v240m-225-120h260M655 270v165m45-165v165m45-165v165m45-165v165m45-165v165"/></g>
+  <g fill="#f36b21" stroke="#243243" stroke-width="14"><path d="M680 590 790 252l42 16-96 322z"/><path d="m792 265 250-180 24 32-237 188z"/><path d="m1046 115 38-12 30 213-38 7z"/><path d="M760 575h335l-45 65H725z"/><circle cx="790" cy="641" r="48" fill="#202631"/><circle cx="1030" cy="641" r="48" fill="#202631"/><circle cx="790" cy="641" r="18" fill="#bdc7ce"/><circle cx="1030" cy="641" r="18" fill="#bdc7ce"/><path d="M820 570V462l90-58v166z" fill="#f7f8f8"/></g>
+  <path d="M0 695h1200" stroke="#f4b843" stroke-width="9" stroke-dasharray="48 34" opacity=".8"/>
+</svg>
