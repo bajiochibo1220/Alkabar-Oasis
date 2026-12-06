@@ -570,7 +570,7 @@
         body.open { overflow:hidden; }
         body.open #nav { position:fixed; top:calc(76px + env(safe-area-inset-top,0px)); right:20px; left:auto; width:min(390px,calc(100vw - 40px)); max-height:calc(100vh - 176px); overflow-y:auto; flex-direction:column; align-items:stretch; gap:4px; margin:0; padding:14px; border:1px solid var(--bd); border-radius:16px; background:var(--card); box-shadow:0 24px 70px #0004; z-index:60; }
         body.open .scrim { display:block; position:fixed; inset:68px 0 88px; z-index:55; background:rgba(4,8,20,.38); backdrop-filter:blur(2px); }
-        body.open #nav>a,.dd>.dl { color:var(--tx); }
+        body.open #nav>a,body.open .dd>.dl { color:var(--tx); }
         body.open .dd>div { position:static; min-width:0; border:0; border-radius:0; padding:0 0 6px 10px; box-shadow:none; background:transparent; }
         body.open .dd:hover>div { display:none; }
         body.open .dd.open>div,body.open .dd:focus-within>div { display:block; }
