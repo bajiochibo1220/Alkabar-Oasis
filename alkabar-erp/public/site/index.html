@@ -1167,6 +1167,9 @@
         renderedHash = null;
       const $ = (s) => document.querySelector(s),
         B = document.body.classList;
+      // A runtime error during optional website setup must not trap visitors
+      // behind the loading screen indefinitely.
+      setTimeout(() => $("#loader")?.classList.add("done"), 8000);
       const esc = (s) =>
         String(s ?? "").replace(
           /[&<>"']/g,
@@ -1285,14 +1288,19 @@
       }
       const form = (t) =>
         `<div class="wrap narrow"><h1>${t}</h1><label>Company</label><input id="f_company"><label>Contact name</label><input id="f_contact"><label>Email</label><input id="f_email" type="email"><label>Phone</label><input id="f_phone"><label>Message</label><textarea id="f_message" rows="4"></textarea><input id="f_website" style="display:none" tabindex="-1" autocomplete="off"><button class="btn or" data-a="lead">Send</button><div id="res"></div>${S.contact_phone || S.contact_email || S.contact_address ? `<div class="card" style="margin-top:20px">${[S.contact_phone, S.contact_email, S.contact_address].filter(Boolean).map(esc).join("<br>")}</div>` : ""}</div>`;
+      function updateThemeButtons() {
+        const light = document.documentElement.dataset.theme === "light";
+        document.querySelectorAll("[data-theme-toggle]").forEach((button) => {
+          button.innerHTML = `<span class="theme-icon" aria-hidden="true">${light ? "☾" : "☀"}</span><span class="theme-label">${light ? "Dark mode" : "Light mode"}</span>`;
+          button.setAttribute("aria-label", `Switch to ${light ? "dark" : "light"} mode`);
+          button.setAttribute("aria-pressed", String(light));
+          button.title = `Switch to ${light ? "dark" : "light"} mode`;
+        });
+      }
       function setTheme(theme, persist = true) {
         const light = theme === "light";
         document.documentElement.dataset.theme = light ? "light" : "dark";
-        const button = $("#th");
-        button.innerHTML = `<span class="theme-icon" aria-hidden="true">${light ? "☾" : "☀"}</span><span class="theme-label">${light ? "Dark" : "Light"}</span>`;
-        button.setAttribute("aria-label", `Switch to ${light ? "dark" : "light"} mode`);
-        button.setAttribute("aria-pressed", String(light));
-        button.title = `Switch to ${light ? "dark" : "light"} mode`;
+        updateThemeButtons();
         if (persist) { try { localStorage.setItem("alkabar-theme", light ? "light" : "dark"); } catch {} }
       }
       function apply() {
