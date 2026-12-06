@@ -503,10 +503,11 @@
     <div id="login" hidden>
       <div class="c">
         <h1 id="lt">Staff sign in</h1>
-        <label>Email</label><input id="le" type="email" /><label>Password</label
+        <label>Email</label><input id="le" type="email" autocomplete="username" /><label>Password</label
         ><input
           id="lp"
           type="password"
+          autocomplete="current-password"
           onkeydown="if (event.key === 'Enter') A.login();"
         /><button class="b" onclick="A.login()">Sign in</button>
         <p id="lm" class="neg"></p>
@@ -908,6 +909,11 @@ ${tbl(["Company","Contact","Source","Est. value","Status","Assigned to","Actions
           } catch(e) { toast(e.message,1); }
         },
         async login() {
+          if (!v("le").trim() || !v("lp")) {
+            $("#lm").textContent = "Enter your work email and password.";
+            return;
+          }
+          $("#lm").textContent = "";
           try {
             const r = await fetch("/api/staff/login", {
                 method: "POST",
@@ -1166,7 +1172,17 @@ ${tbl(["Company","Contact","Source","Est. value","Status","Assigned to","Actions
         } catch {}
         if (T) start(); else {
           $("#login").hidden = false;
-          try { const status = await fetch("/api/staff/setup-status").then(r => r.json()); $("#setup-admin-link").hidden = status.configured; $("#setupbox").hidden = true; } catch {}
+          try {
+            const response = await fetch("/api/staff/setup-status");
+            if (!response.ok) throw new Error("Setup status request failed");
+            const status = await response.json();
+            if (typeof status.configured !== "boolean") throw new Error("Invalid setup status response");
+            $("#setup-admin-link").hidden = status.configured;
+            $("#setupbox").hidden = true;
+          } catch {
+            $("#setup-admin-link").hidden = true;
+            $("#lm").textContent = "Could not verify first-time setup with the server. Refresh the page or contact support; setup is shown only when the server confirms no Super Admin exists.";
+          }
         }
       })();
     </script>
