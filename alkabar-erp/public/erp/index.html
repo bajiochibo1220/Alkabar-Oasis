@@ -791,10 +791,10 @@ ${tbl(["Name","Type","Contact","Portal access","Status","Actions"],l.map(x=>`<tr
           const [l, all, options] = await Promise.all([api("/leads?"+params.toString()),api("/leads"),api("/files/options")]);
           const open=all.filter(x=>!['Won','Lost'].includes(x.status)).length, won=all.filter(x=>x.status==='Won').length, pipeline=all.filter(x=>!['Won','Lost'].includes(x.status)).reduce((a,x)=>a+Number(x.estimated_value||0),0);
           const sources=["Website","Referral","Cold Call","Exhibition","Existing Customer","Other"], statuses=["New","Contacted","Qualified","Proposal Sent","Won","Lost"];
-          return `<div class="row"><div><h1>CRM: Commercial Leads</h1><p class="mu">Prospective importers, exporters, transit shippers, and freight inquiries.</p></div><button class="b" onclick="document.getElementById('newlead').scrollIntoView({behavior:'smooth'})">＋ New Lead</button></div>
+          return `<div class="row"><div><h1>CRM: Commercial Leads</h1><p class="mu">Website quote and booking requests, prospective customers, and freight inquiries.</p></div><button class="b" onclick="document.getElementById('newlead').scrollIntoView({behavior:'smooth'})">＋ New Lead</button></div>
 <div class="cards">${[[all.length,"Total leads"],[open,"Open leads"],[won,"Converted / won"],[money(pipeline),"Pipeline value"]].map(([n,t])=>`<div class="c st"><b>${n}</b><span class="mu">${t}</span></div>`).join("")}</div>
 <div class="c"><div class="g2" style="grid-template-columns:2fr 1fr 1fr"><div><label>Search company / contact / email</label><input id="lf_s" placeholder="Search by company or contact…" value="${esc(leadFilter.search)}" onkeydown="if(event.key==='Enter')A.filterLeads()"></div><div><label>Status</label><select id="lf_st"><option value="">All statuses</option>${statuses.map(s=>`<option ${leadFilter.status===s?'selected':''}>${s}</option>`).join("")}</select></div><div><label>Source</label><select id="lf_src"><option value="">All sources</option>${sources.map(s=>`<option ${leadFilter.source===s?'selected':''}>${s}</option>`).join("")}</select></div></div><div class="row" style="justify-content:flex-end"><button class="b" onclick="A.filterLeads()">Filter</button><button class="b s l" onclick="A.resetLeads()">Reset</button></div></div>
-${tbl(["Company","Contact","Source","Est. value","Status","Assigned to","Actions"],l.map(x=>`<tr>${td("Company",`<b>${esc(x.company||"—")}</b><div class="mu">${esc(x.email||"")}</div>`)}${td("Contact",`${esc(x.contact||"")}<div class="mu">${esc(x.phone||"")}</div>`)}${td("Source",esc(x.source))}${td("Est. value",`<input id="lv_${x.id}" type="number" min="0" step="0.01" value="${Number(x.estimated_value||0)}">`)}${td("Status",`<select id="ls_${x.id}">${statuses.map(s=>`<option ${x.status===s?'selected':''}>${s}</option>`).join("")}</select>`)}${td("Assigned to",`<select id="la_${x.id}"><option value="">Unassigned</option>${options.clerks.map(u=>`<option value="${u.id}" ${x.assigned_to===u.id?'selected':''}>${esc(u.name)}</option>`).join("")}</select>`)}${td("Actions",`<button class="b s" onclick="A.saveLead('${x.id}')">Save</button>`)}</tr>`))}
+${tbl(["Company / Booking Ref","Contact","Source","Est. value","Status","Assigned to","Actions"],l.map(x=>`<tr>${td("Company",`<b>${esc(x.company||"—")}</b>${x.public_ref?`<div class="pill o">${esc(x.public_ref)}</div>`:""}<div class="mu">${esc(x.email||"")}</div>`)}${td("Contact",`${esc(x.contact||"")}<div class="mu">${esc(x.phone||"")}</div>`)}${td("Source",esc(x.source))}${td("Est. value",`<input id="lv_${x.id}" type="number" min="0" step="0.01" value="${Number(x.estimated_value||0)}">`)}${td("Status",`<select id="ls_${x.id}">${statuses.map(s=>`<option ${x.status===s?'selected':''}>${s}</option>`).join("")}</select>`)}${td("Assigned to",`<select id="la_${x.id}"><option value="">Unassigned</option>${options.clerks.map(u=>`<option value="${u.id}" ${x.assigned_to===u.id?'selected':''}>${esc(u.name)}</option>`).join("")}</select>`)}${td("Actions",`<button class="b s" onclick="A.saveLead('${x.id}')">Save</button>`)}</tr>`))}
 <div class="c" id="newlead"><h2>New commercial lead</h2><div class="g2"><div><label>Company</label><input id="nl_company"><label>Contact</label><input id="nl_contact"><label>Email</label><input id="nl_email" type="email"><label>Phone</label><input id="nl_phone"></div><div><label>Source</label><select id="nl_source">${sources.map(s=>`<option>${s}</option>`).join("")}</select><label>Estimated value</label><input id="nl_value" type="number" min="0" step="0.01" value="0"><label>Assign to</label><select id="nl_assigned"><option value="">Unassigned</option>${options.clerks.map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join("")}</select><label>Inquiry details</label><textarea id="nl_message" rows="3"></textarea></div></div><button class="b" onclick="A.newLead()">Create lead</button></div>`;
         },
         async site() {
@@ -806,6 +806,19 @@ ${tbl(["Company","Contact","Source","Est. value","Status","Assigned to","Actions
               ["hero_eyebrow", "Home page small label"],
               ["hero_title", "Home page title"],
               ["hero_text", "Home page text", "a"],
+              ["home_about_heading", "Home: about section heading"],
+              ["home_about_text", "Home: about section text", "a"],
+              ["home_why_heading", "Home: why choose us heading"],
+              ["home_why_text", "Home: why choose us text", "a"],
+              ["journey_heading", "Home: shipment journey heading"],
+              ["journey_text", "Home: shipment journey introduction", "a"],
+              ["facility_heading", "Home: facility section heading"],
+              ["facility_text", "Home: facility section text", "a"],
+              ["partner_heading", "Partner page heading"],
+              ["partner_text", "Partner page introduction", "a"],
+              ["faq_1_question", "FAQ 1 question"], ["faq_1_answer", "FAQ 1 answer", "a"],
+              ["faq_2_question", "FAQ 2 question"], ["faq_2_answer", "FAQ 2 answer", "a"],
+              ["faq_3_question", "FAQ 3 question"], ["faq_3_answer", "FAQ 3 answer", "a"],
               ["vision_heading", "Vision heading"],
               ["vision_text", "Vision text", "a"],
               ["mission_heading", "Mission heading"],

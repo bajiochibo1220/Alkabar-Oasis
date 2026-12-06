@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <title>Alkabar Oasis</title>
+    <title>Alkabar Container Depot</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -916,9 +916,163 @@
           transform: none;
         }
       }
+      /* Alkabar depot presentation, based on the supplied BCD site brief. */
+      :root { --navy:#12102e; --ac:#f36b21; --bg:#12102e; --bg2:#12102e; --card:#1c193c; --bd:#393550; --tx:#f8f6fb; --mu:#bcb8cc; }
+      body { background:#12102e; color:#f8f6fb; }
+      .skip-link { position:fixed; z-index:120; top:-80px; left:16px; padding:12px 18px; color:#12102e; background:#fff; }
+      .skip-link:focus { top:12px; }
+      .loader { position:fixed; inset:0; z-index:110; display:grid; place-content:center; gap:18px; justify-items:center; background:#12102e; color:#fff; letter-spacing:.25em; font-size:12px; font-weight:800; transition:opacity .35s,visibility .35s; }
+      .loader img { max-width:110px; max-height:80px; object-fit:contain; background:#fff; padding:5px; }
+      .loader.done { opacity:0; visibility:hidden; pointer-events:none; }
+      .topbar { min-height:44px; padding:6px clamp(18px,3vw,52px); background:#0c0a20; color:#e8e4ef; }
+      .topbar-social { display:flex!important; visibility:visible!important; gap:18px; }
+      .topbar-social a { color:#e8e4ef; font-size:18px; }
+      header { min-height:88px; padding:10px clamp(18px,3vw,52px); background:#151331; }
+      header::before { background:#151331; border-bottom:1px solid rgba(255,255,255,.12); }
+      .brand { min-width:125px; letter-spacing:.04em; }
+      .brand img { width:88px; height:64px; }
+      .brand > span { display:none; }
+      header nav { gap:clamp(10px,1.5vw,25px); font-size:12px; letter-spacing:.1em; }
+      .nav-close { display:none; }
+      .nav-group { position:relative; }
+      .nav-group > a { display:inline-block; padding:12px 0; border-bottom:2px solid transparent; }
+      .nav-group > a::after { content:'⌄'; margin-left:6px; font-size:10px; }
+      .mega-menu { display:none; position:absolute; top:100%; left:0; width:min(920px,90vw); padding:26px; background:#1b1935; border:1px solid #393550; box-shadow:0 20px 60px #080717aa; color:#f8f6fb; z-index:50; grid-template-columns:repeat(3,minmax(140px,1fr)) minmax(180px,1.1fr); gap:24px; text-transform:none; letter-spacing:0; }
+      .nav-group:hover .mega-menu,.nav-group:focus-within .mega-menu,.nav-group.open .mega-menu { display:grid; }
+      .mega-menu h3 { font:700 11px Montserrat,system-ui,sans-serif; color:#f36b21; text-transform:uppercase; letter-spacing:.16em; }
+      .mega-menu a { display:block; padding:5px 0; color:#dedbe7; font-size:12px; font-weight:600; line-height:1.5; }
+      .mega-menu a:hover { color:#f36b21; }
+      .mega-promo { align-self:stretch; padding:18px; background:#292441; border-left:2px solid #f36b21; }
+      .mega-promo strong { display:block; font:italic 26px 'Playfair Display',Georgia,serif; line-height:1.1; margin:8px 0; }
+      .btn { min-height:48px; padding:13px 24px; border-radius:0; letter-spacing:.13em; font-size:12px; }
+      .btn.or { background:#f36b21; border-color:#f36b21; color:white; }
+      .btn:not(.or) { border-color:#8a8498; }
+      .hero { min-height:min(760px,calc(100vh - 132px)); background:#12102e; }
+      .hero::after { background:linear-gradient(90deg,rgba(18,16,46,.94),rgba(18,16,46,.62) 48%,rgba(18,16,46,.32)),linear-gradient(0deg,rgba(18,16,46,.3),transparent 50%); }
+      .hero-slides,.hero-slide { position:absolute; inset:0; }
+      .hero-slide { background-size:cover; background-position:center; opacity:0; transition:opacity 1s ease; }
+      .hero-slide.active { opacity:1; transform:none; }
+      .hero-layout { min-height:inherit; padding-top:86px; padding-bottom:120px; align-items:center; }
+      .hero .lab,.lab { color:#f0a774; font-size:12px; letter-spacing:.28em; font-weight:800; text-transform:uppercase; }
+      .hero h1 { max-width:820px; font-size:clamp(52px,7vw,92px); letter-spacing:-.035em; }
+      .hero h1 em { color:#f36b21; font-weight:600; }
+      .hero p { color:#d4d0dc; }
+      .hero-actions { display:flex; flex-wrap:wrap; gap:14px; margin-top:32px; }
+      .hero-indicators { position:absolute; right:5vw; bottom:70px; z-index:2; font:italic 700 32px 'Playfair Display',Georgia,serif; }
+      .hero-indicators small { font:700 12px Montserrat,sans-serif; letter-spacing:.2em; }
+      .scroll-cue { position:absolute; bottom:32px; left:5vw; z-index:2; color:#ddd8e5; font-size:10px; letter-spacing:.3em; }
+      .ticker { overflow:hidden; white-space:nowrap; padding:16px 0; color:#e4d9cf; background:#1a1735; border-block:1px solid #393550; font-size:11px; letter-spacing:.24em; font-weight:800; }
+      .ticker-track { width:max-content; display:flex; gap:36px; animation:ticker 28s linear infinite; }
+      .ticker-track span::after { content:'✦'; color:#f36b21; padding-left:36px; }
+      @keyframes ticker { to { transform:translateX(-50%); } }
+      .page-section { padding:clamp(64px,8vw,120px) clamp(20px,5vw,90px); }
+      .page-section.light { background:#fbfaf8; color:#27213c; }
+      .page-section.light .mu,.page-section.light .section-intro { color:#686375; }
+      .section-head { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(220px,.8fr); gap:30px; align-items:end; max-width:1280px; margin:0 auto 42px; padding-bottom:22px; border-bottom:1px solid #ffffff2a; }
+      .light .section-head { border-color:#dad6df; }
+      .section-head h2 { margin:8px 0 0; color:#f36b21; font-size:clamp(36px,5vw,64px); font-style:italic; font-weight:600; }
+      .section-intro { color:#c7c2d2; max-width:520px; }
+      .content-width { max-width:1280px; margin:0 auto; }
+      .stat-strip { display:grid; grid-template-columns:repeat(5,1fr); gap:0; text-align:center; background:#15132f; }
+      .stat { padding:30px 14px; border-right:1px solid #ffffff22; }
+      .stat strong { display:block; font:italic 60px/1 'Playfair Display',Georgia,serif; color:white; }
+      .stat span { display:block; margin-top:14px; color:#e3a77d; font-size:11px; letter-spacing:.18em; font-weight:800; text-transform:uppercase; }
+      .intro-grid { display:grid; grid-template-columns:1fr 1fr; gap:64px; align-items:center; max-width:1280px; margin:auto; }
+      .photo-collage { min-height:500px; position:relative; background:url('https://www.bilateralcontainerdepot.com/img/bcd-office2.jpg') center/cover; }
+      .photo-collage::before { content:''; position:absolute; width:58%; height:53%; right:-18px; bottom:-18px; border:8px solid #fbfaf8; background:url('https://www.bilateralcontainerdepot.com/img/reach-stacker.jpg') center/cover; }
+      .photo-badge { position:absolute; left:18px; bottom:18px; background:#f36b21; color:white; padding:16px 22px; font-weight:800; text-transform:uppercase; letter-spacing:.1em; }
+      .story-copy h2 { color:#f36b21; font-size:clamp(38px,5vw,60px); font-style:italic; }
+      .story-copy p { color:#6c6879; }
+      .quote-line { margin:28px 0; padding:12px 20px; border-left:2px solid #f36b21; color:#28223c; font:italic 24px 'Playfair Display',Georgia,serif; }
+      .tick-list { list-style:none; padding:0; color:#343045; }
+      .tick-list li { margin:12px 0; }
+      .tick-list li::before { content:'✓'; color:#f36b21; margin-right:12px; }
+      .number-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
+      .photo-card { min-height:360px; position:relative; display:flex; flex-direction:column; justify-content:end; padding:30px; overflow:hidden; isolation:isolate; background:#24213c center/cover; color:#fff; }
+      .photo-card::before { content:''; position:absolute; inset:0; z-index:-1; background:linear-gradient(0deg,#100e25ee,transparent 75%); transition:background .25s; }
+      .photo-card:hover::before { background:linear-gradient(0deg,#100e25f5,#100e2544); }
+      .photo-card .number { color:#f36b21; font:italic 30px 'Playfair Display',Georgia,serif; }
+      .photo-card h3 { margin:4px 0; font-size:24px; }
+      .photo-card p { margin:0 0 16px; color:#d2cede; }
+      .photo-card a { color:#e3a77d; font-size:11px; letter-spacing:.18em; font-weight:800; }
+      .journey { display:flex; min-height:360px; gap:8px; }
+      .journey-stage { flex:1; min-width:48px; position:relative; cursor:pointer; overflow:hidden; border-radius:8px; background-position:center; background-size:cover; transition:flex .35s; }
+      .journey-stage.active { flex:5; }
+      .journey-stage::before { content:''; position:absolute; inset:0; background:linear-gradient(0deg,#12102edd,transparent 75%); }
+      .journey-stage strong,.journey-stage span { position:absolute; left:18px; bottom:22px; color:white; }
+      .journey-stage strong { top:14px; bottom:auto; color:#f2ae81; font:italic 24px 'Playfair Display',serif; }
+      .journey-stage span { display:none; max-width:300px; }
+      .journey-stage.active span { display:block; }
+      .feature-grid { display:grid; grid-template-columns:repeat(3,1fr); border-top:1px solid #ffffff25; border-left:1px solid #ffffff25; }
+      .feature { min-height:180px; padding:28px; border-right:1px solid #ffffff25; border-bottom:1px solid #ffffff25; }
+      .feature .number { color:#f36b21; font:italic 32px 'Playfair Display',serif; }
+      .feature h3 { margin:10px 0; }
+      .offer-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; }
+      .offer { position:relative; min-height:330px; padding:32px; background:#fff; color:#29243d; border:1px solid #dedbe4; }
+      .offer.popular { border:2px solid #f36b21; transform:translateY(-10px); }
+      .offer .badge { position:absolute; top:0; right:0; padding:7px 12px; background:#f36b21; color:white; font-size:10px; letter-spacing:.12em; font-weight:800; }
+      .offer h3 { color:#211d36; font-size:28px; }
+      .offer li { padding:5px 0; color:#696576; }
+      .gallery-grid { display:grid; grid-template-columns:repeat(4,1fr); grid-auto-rows:190px; gap:10px; }
+      .gallery-grid img { width:100%; height:100%; object-fit:cover; cursor:zoom-in; }
+      .gallery-grid img:first-child { grid-column:span 2; grid-row:span 2; }
+      .why-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; }
+      .faq-tabs { display:flex; gap:8px; margin-bottom:20px; flex-wrap:wrap; }
+      .faq-tabs button { padding:10px 18px; color:inherit; background:transparent; border:1px solid #7f7a8e; cursor:pointer; }
+      .faq-tabs button.active { color:#fff; border-color:#f36b21; background:#f36b21; }
+      .faq-item { border-bottom:1px solid #ffffff2a; }
+      .faq-question { width:100%; display:flex; justify-content:space-between; gap:20px; padding:18px 0; border:0; background:transparent; color:inherit; text-align:left; font:700 16px Montserrat,sans-serif; cursor:pointer; }
+      .faq-answer { display:none; padding:0 40px 20px 0; color:#c7c2d2; }
+      .faq-item.open .faq-answer { display:block; }
+      .regional-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:12px; }
+      .country { padding:20px 12px; text-align:center; background:#201d3b; }
+      .country strong { display:block; color:#f36b21; font-size:12px; letter-spacing:.16em; }
+      .cta-band { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:24px; background:#f36b21; color:white; }
+      .cta-band h2 { max-width:700px; font-size:clamp(34px,5vw,58px); }
+      .footer-grid { max-width:1300px; margin:auto; }
+      .footer-bottom { max-width:1300px; margin:auto; }
+      .footer-legal { display:flex; gap:20px; flex-wrap:wrap; justify-content:center; padding:14px; border-top:1px solid #ffffff22; color:#aaa6bb; font-size:11px; }
+      .back-top { position:fixed; right:22px; bottom:22px; z-index:12; display:grid; place-items:center; width:50px; height:50px; border:1px solid #f36b21; background:#12102e; color:#f36b21; font-size:22px; }
+      .form-panel { background:#201d3b; border:1px solid #393550; padding:clamp(20px,4vw,42px); }
+      .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+      .form-grid label { display:block; margin-bottom:6px; color:#c7c2d2; font-size:12px; }
+      .form-grid input,.form-grid select,.form-grid textarea { width:100%; min-height:48px; padding:12px; border:1px solid #504c62; border-radius:0; background:#151331; color:#fff; font:inherit; }
+      .request-summary { position:sticky; top:140px; padding:24px; background:#f8f6fb; color:#27213c; }
+      .notice { padding:14px; margin-top:14px; border-left:3px solid #f36b21; background:#282440; color:#f5f2f8; }
+      .map-frame { width:100%; height:350px; border:0; }
+      @media(max-width:1050px) { .brand{min-width:70px}.brand img{width:72px}header nav{gap:10px;font-size:10px}.mega-menu{left:auto;right:0} }
+      @media(max-width:900px) { header nav{font-size:13px}.nav-close{display:grid}.nav-group{width:100%}.mega-menu{position:static;width:auto;grid-template-columns:1fr;background:#211e3c;padding:14px;box-shadow:none}.nav-group:hover .mega-menu{display:none}.nav-group.open .mega-menu{display:grid}.stat-strip{grid-template-columns:repeat(2,1fr)}.intro-grid{grid-template-columns:1fr;gap:38px}.number-grid,.feature-grid,.why-grid{grid-template-columns:repeat(2,1fr)}.offer-grid{grid-template-columns:1fr}.offer.popular{transform:none}.regional-grid{grid-template-columns:repeat(3,1fr)} }
+      @media(max-width:600px) { .section-head{grid-template-columns:1fr;gap:8px}.number-grid,.feature-grid,.why-grid{grid-template-columns:1fr}.journey{min-height:440px;flex-direction:column}.journey-stage{min-height:44px}.journey-stage.active{flex:5}.gallery-grid{grid-template-columns:repeat(2,1fr);grid-auto-rows:140px}.hero-actions{display:grid}.form-grid{grid-template-columns:1fr}.regional-grid{grid-template-columns:repeat(2,1fr)}.photo-collage{min-height:360px}.brand img{width:64px;height:54px} }
+      .hero-kicker { margin:6px 0 18px; padding-left:42px; font-size:12px!important; font-weight:800; letter-spacing:.24em; }
+      .hero-kicker::before { content:""; display:inline-block; width:34px; height:1px; margin:0 10px 4px -42px; background:#f36b21; }
+      .strategic { min-height:430px; display:flex; align-items:center; background:linear-gradient(90deg,#12102eee,#12102e88),url('https://www.bilateralcontainerdepot.com/img/yardview.jpg') center/cover; }
+      .strategic h2 { max-width:880px; margin:18px 0; font:italic 600 clamp(40px,6vw,72px)/1.05 'Playfair Display',Georgia,serif; }
+      .strategic p { color:#ddd9e6; font-size:18px; }
+      .photo-marquee { display:flex; gap:12px; overflow:hidden; height:175px; }
+      .photo-marquee img { width:24%; min-width:260px; height:100%; object-fit:cover; }
+      .transparency-banner { margin:30px auto 0; padding:28px; text-align:center; color:#fff; background:linear-gradient(90deg,#12102ecc,#12102ecc),url('https://www.bilateralcontainerdepot.com/img/yardview.jpg') center/cover; font-weight:800; letter-spacing:.18em; }
+      .about-photo { width:100%; max-height:520px; object-fit:cover; }
+      .timeline { display:grid; grid-template-columns:repeat(4,1fr); gap:18px; }
+      .timeline .feature { border-top:2px solid #f36b21; }
+      .subnav-pills { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:24px; }
+      .booking-layout { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(260px,.7fr); gap:26px; align-items:start; }
+      .contact-cards { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+      .contact-map-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+      .contact-map-grid img { width:100%; height:350px; object-fit:cover; }
+      .narrow { max-width:820px; margin:0 auto; }
+      .hero.sm { min-height:230px; background:#12102e; }
+      .hero.sm .art { opacity:.22; }
+      section[id] { scroll-margin-top:110px; }
+      .footer-social { display:flex; gap:12px; margin-top:18px; }
+      .footer-social a { display:inline-grid; place-items:center; width:34px; height:34px; border:1px solid #4a465f; }
+      @media(max-width:900px) { .timeline,.contact-cards{grid-template-columns:repeat(2,1fr)}.booking-layout,.contact-map-grid{grid-template-columns:1fr}.request-summary{position:static} }
+      @media(max-width:600px) { .timeline,.contact-cards{grid-template-columns:1fr}.photo-marquee{height:125px}.photo-marquee img{min-width:210px}.stat strong{font-size:38px}.hero-indicators{bottom:55px}.scroll-cue{bottom:22px} }
+      #th { display:none!important; }
     </style>
   </head>
   <body>
+    <a class="skip-link" href="#app">Skip to content</a>
+    <div class="loader" id="loader"><strong>ALKABAR</strong><span>LOADING ALKABAR...</span></div>
     <div class="topbar">
       <div class="topbar-social" id="top-social" aria-label="Social media links" hidden></div>
       <div class="topbar-contact">
@@ -927,7 +1081,7 @@
       </div>
     </div>
     <header>
-      <a href="#home" class="brand" id="brand"></a
+      <a href="#home" class="brand" id="brand" aria-label="Alkabar home"></a
       ><button class="burger" id="bg" aria-label="Menu">☰</button>
       <nav id="nav"></nav>
       <button class="btn theme-toggle" id="th" aria-label="Toggle light and dark mode" title="Toggle light and dark mode">☀</button>
@@ -935,10 +1089,11 @@
     <main id="app"></main>
     <footer id="ft"></footer>
     <div class="social-dock" id="social-dock" aria-label="Social media links" hidden></div>
+    <a href="#home" class="back-top" aria-label="Back to top">↑</a>
     <script>
       // Public copy and service cards are loaded from the database so staff
       // edits in the ERP appear on the website without a code deployment.
-      let S = { brand_name: "Alkabar Oasis", brand_tagline: "Investment Ltd" },
+      let S = { brand_name: "Alkabar", brand_tagline: "Container Depot" },
         SV = [],
         tok = null,
         tab = "ships",
@@ -963,13 +1118,18 @@
       const ART =
         '<svg class="art" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050a2e"/><stop offset=".65" stop-color="#18268a"/><stop offset="1" stop-color="#f26a1b" stop-opacity=".6"/></linearGradient></defs><rect width="1200" height="520" fill="url(#ag)"/><circle cx="900" cy="360" r="80" fill="#f26a1b" opacity=".45"/><g fill="#060b33"><path d="M0 430h1200v90H0z"/><path d="M90 430V250h12v180zM150 430V250h12v180zM60 250h150v12H60zM200 250l110-40v10l-110 50zM520 430V300h10v130zM470 300h110v9H470z"/><path d="M380 430l36-52h560l56-36v88z"/></g><g><rect x="430" y="346" width="64" height="32" fill="#f26a1b"/><rect x="498" y="346" width="64" height="32" fill="#3a52d6"/><rect x="566" y="346" width="64" height="32" fill="#e8ecff"/><rect x="634" y="346" width="64" height="32" fill="#f26a1b"/><rect x="702" y="346" width="64" height="32" fill="#2b3fb8"/><rect x="770" y="346" width="64" height="32" fill="#f26a1b"/><rect x="498" y="312" width="64" height="32" fill="#e8ecff"/><rect x="566" y="312" width="64" height="32" fill="#2b3fb8"/><rect x="702" y="312" width="64" height="32" fill="#f26a1b"/></g><path d="M0 450q60-12 120 0t120 0 120 0 120 0 120 0 120 0 120 0 120 0 120 0 120 0v70H0z" fill="#0a1048" opacity=".7"/></svg>';
       const BT = {
-        about: "About Us",
-        services: "Our Services",
+        about: "About Alkabar",
+        services: "Depot & Logistics Services",
+        facilities: "Our Facility",
+        partners: "Partner With Us",
+        book: "Request Depot Space",
+        booking: "Book a Service",
+        track: "Track Your Booking",
+        history: "My Booking History",
+        contact: "Contact Alkabar",
+        privacy: "Privacy Policy",
+        terms: "Terms & Conditions",
         service: "Service Details",
-        track: "Track Shipment",
-        partner: "Partner With Us",
-        contact: "Contact Us",
-        login: "Client Portal",
       };
       async function api(p, o = {}) {
         const r = await fetch("/api" + p, {
@@ -1039,12 +1199,11 @@
       }
       const heroTitleMarkup = (title) => esc(title).replace(/\b(delivered)\b/i, "<em>$1</em>");
       function renderFooter() {
-        const name = S.brand_name || "Alkabar Oasis";
+        const name = S.brand_name || "Alkabar";
         const digits = String(S.contact_whatsapp || "").replace(/\D/g, "");
         const links = [
-          ["Home", "#home"], ["About", "#about"], ["Services", "#services"],
-          ["Track shipment", "#track"], ["Partner with us", "#partner"],
-          ["Contact", "#contact"], ["Client portal", "/portal/"],
+          ["Home", "#home"], ["About", "#about"], ["Services", "#services"], ["Our Facility", "#facilities"],
+          ["Partner with Us", "#partners"], ["Contact", "#contact"],
         ];
         const contacts = [
           S.contact_phone ? `<li><a href="tel:${esc(S.contact_phone.replace(/[^+\d]/g, ""))}">${esc(S.contact_phone)}</a></li>` : "",
@@ -1052,12 +1211,13 @@
           /^[1-9]\d{7,14}$/.test(digits) ? `<li><a href="https://wa.me/${digits}" target="_blank" rel="noopener noreferrer">WhatsApp: ${esc(S.contact_whatsapp)}</a></li>` : "",
           S.contact_address ? `<li>${esc(S.contact_address)}</li>` : "",
         ].filter(Boolean).join("");
+        const services = ["Container Storage","Equipment Storage","Dedicated Client Blocks","Reefers & Open Tops","Clearing & Forwarding","Container Transportation"];
         $("#ft").innerHTML = `<div class="footer-grid">
-          <section class="footer-brand">${S.logo ? `<img src="${esc(S.logo)}" alt="${esc(name)} logo">` : ""}<strong>${esc(name)}</strong>${S.brand_tagline ? `<p>${esc(S.brand_tagline)}</p>` : ""}</section>
-          <section><h2>Explore</h2><nav class="footer-menu" aria-label="Footer navigation">${links.map(([label, href]) => `<a href="${href}">${label}</a>`).join("")}</nav></section>
-          <section><h2>Our services</h2><ul class="footer-services">${SV.map((service) => `<li><a href="#service-${encodeURIComponent(service.id)}">${esc(service.title)}</a></li>`).join("")}</ul></section>
-          <section><h2>Contact us</h2><ul class="footer-contact-list">${contacts || `<li>${esc(S.footer_text || "Contact details coming soon")}</li>`}</ul></section>
-        </div><div class="footer-bottom">${esc(S.footer_text || `© ${name}`)}</div>`;
+          <section class="footer-brand">${S.logo ? `<img src="${esc(S.logo)}" alt="${esc(name)} logo">` : ""}<strong>${esc(name)}</strong><p>Container storage, equipment storage and integrated logistics from Changamwe Industrial Area, Mombasa.</p><nav class="footer-social">${socialLinksMarkup("dock-social-link")}</nav></section>
+          <section><h2>Links</h2><nav class="footer-menu" aria-label="Footer navigation">${links.map(([label, href]) => `<a href="${href}">${label}</a>`).join("")}</nav></section>
+          <section><h2>Services</h2><ul class="footer-services">${services.map((service) => `<li><a href="#services">${esc(service)}</a></li>`).join("")}</ul></section>
+          <section><h2>Contact</h2><ul class="footer-contact-list">${contacts}</ul><nav class="footer-menu"><a href="#booking">Create a Booking</a><a href="#track">Track a Booking</a><a href="#track/history">My Booking History</a><a href="#portal">Shipping Line Portal</a><a href="#book">Request Quotation</a><a href="#contact">Contact Us</a></nav></section>
+        </div><div class="footer-legal"><a href="#privacy">Privacy Policy</a><a href="#terms">Terms & Conditions</a><span>Website built by Joint Dev Systems</span></div><div class="footer-bottom">© 2026 ${esc(name)} - Mombasa, Kenya</div>`;
       }
       const form = (t) =>
         `<div class="wrap narrow"><h1>${t}</h1><label>Company</label><input id="f_company"><label>Contact name</label><input id="f_contact"><label>Email</label><input id="f_email" type="email"><label>Phone</label><input id="f_phone"><label>Message</label><textarea id="f_message" rows="4"></textarea><input id="f_website" style="display:none" tabindex="-1" autocomplete="off"><button class="btn or" data-a="lead">Send</button><div id="res"></div>${S.contact_phone || S.contact_email || S.contact_address ? `<div class="card" style="margin-top:20px">${[S.contact_phone, S.contact_email, S.contact_address].filter(Boolean).map(esc).join("<br>")}</div>` : ""}</div>`;
@@ -1065,10 +1225,10 @@
         const r = document.documentElement.style;
         if (S.color_navy) r.setProperty("--navy", S.color_navy);
         if (S.color_orange) r.setProperty("--ac", S.color_orange);
-        document.title = S.brand_name || "Alkabar Oasis";
+        document.title = S.brand_name || "Alkabar";
         $("#brand").innerHTML =
           (S.logo ? `<img src="${esc(S.logo)}" alt="">` : "") +
-          `<span>${esc(S.brand_name || "Alkabar Oasis")}<small>${esc(S.brand_tagline || "Investment Ltd")}</small></span>`;
+          `<span>${esc(S.brand_name || "Alkabar")}<small>${esc(S.brand_tagline || "Container Depot")}</small></span>`;
         const phone = S.contact_phone || "";
         const email = S.contact_email || "";
         $("#top-phone").hidden = !phone;
@@ -1078,42 +1238,36 @@
         $("#top-email").textContent = email;
         $("#top-email").href = "mailto:" + email;
         $(".topbar-contact").hidden = !phone && !email;
-        $("#top-social").replaceChildren();
-        $("#top-social").hidden = true;
-        $(".topbar").hidden = $(".topbar-contact").hidden;
+        $("#top-social").innerHTML = `${socialLinksMarkup("top-social-link", false)}${whatsappLinkMarkup("top-social-link")}`;
+        $("#top-social").hidden = false;
+        $(".topbar").hidden = false;
         const networkLinks = socialLinksMarkup("dock-social-link", false);
         const whatsapp = whatsappLinkMarkup("dock-whatsapp");
         $("#social-dock").innerHTML = `${networkLinks ? `<div class="social-dock-links" aria-label="Other social media">${networkLinks}</div>` : ""}${whatsapp}`;
         $("#social-dock").hidden = !networkLinks && !whatsapp;
+        $("#loader").classList.add("done");
         renderFooter();
       }
       function nav(h) {
-        const L = [
-          ["home", "Home"],
-          ["about", "About"],
-          ["services", "Services"],
-          ["track", "Track Shipment"],
-          ["partner", "Partner With Us"],
-          ["contact", "Contact"],
+        const groups = [
+          ["Home", "home", [["Discover","Who We Are|#home/hi-about","Our Services|#home/hi-services","Follow a Container|#home/hi-journey","Why Alkabar|#home/hi-why"],["Explore","Photo Gallery|#home/hi-gallery","Regional Reach|#home/hi-regional","FAQ|#home/hi-faq","Request a Quote|#book"]],"WELCOME","Space. Capacity. Connectivity.","Start Here","#home"],
+          ["About", "about", [["Company","Company Overview|#about","Mission & Vision|#about/mission","Core Values|#about/values","Milestones|#about/milestones","Governance|#about/values"],["See It","Around the Depot|#about/gallery","Inside Alkabar|#about/gallery","Facility Gallery|#facilities/gallery"],["Group","Partner With Us|#partners","Contact|#contact"]],"EST. 2026","Mombasa's Strategic Depot","Our Story","#about"],
+          ["Services", "services", [["Depot & Storage","Container Storage|#services","Empty Container Storage|#services","Equipment Storage|#services","Dedicated Client Blocks|#services","Container Handling|#services"],["Capabilities","Inspection & Reporting|#services/capabilities","Workshop & Repairs|#services/capabilities","Special Equipment|#services/special","Reefer Handling & Plugs|#services/reefer","Open-Top Handling|#services/opentop","Washing & Preparation|#services/capabilities","Gate & Weighbridge|#services/capabilities","Truck Management|#services/capabilities"],["Logistics & Digital","Clearing & Forwarding|#services/logistics","Container Transportation|#services/logistics","Empty Container Returns|#services/logistics","Digital Visibility|#services/digital","How It Works|#services/how"]],"FEATURED","End-to-End Logistics","Request Service","#book"],
+          ["Request Space", "book", [["Request","Create a Booking|#booking","Track a Booking|#track","My Booking History|#track/history","Request Quotation|#book","Request Depot Space|#book","Dedicated Block Enquiry|#book","Transport Quote|#book"],["Visit & Talk","Book a Site Visit|#book/visit",`Call 24/7 ${S.contact_phone||"+254 786 330 334"}|tel:${(S.contact_phone||"+254 786 330 334").replace(/\s/g,"")}`,`Email Us|mailto:${S.contact_email||"info@bilateralcontainerdepot.com"}`,"Send a Message|#contact"]],"QUICK ACTION","Need Depot Space?","Get Quote","#book"],
+          ["Our Facility", "facilities", [["The Site","Primary Depot Site|#facilities","Expansion Land|#facilities/features","Rail Siding|#facilities/features","Weighbridge|#facilities/features","Facility Features|#facilities/features"],["Operations","Reach Stacker|#facilities/yard","Yard & Operations|#facilities/yard","Office & Administration|#facilities/yard"],["Find Us","Location|#facilities/location","Depot Gallery|#facilities/gallery","Directions|#contact"]],"CAPACITY","7,500+ TEU","Explore Facility","#facilities"],
+          ["Partner With Us", "partners", [["Partnership","Who We Work With|#partners","Partnership Options|#partners/options","Why Partner With Alkabar|#partners/options","Shipping Lines|#partners/shipping","Grow With Alkabar|#partners/options"],["Get Started","Partner Enquiry|#partners/enquire","Request Quotation|#book","Call Our Team|tel:+254786330334"]],"LET'S TALK","Partner with Alkabar","Enquire","#partners/enquire"],
+          ["Contact", "contact", [["Reach Us","Head Office|#contact","Phone & Email|#contact","Send a Message|#contact","FAQ|#contact/faq"],["Visit","Find the Depot|#facilities/location","Depot Location|#contact/map","Request a Quote|#book"]],"24/7 SUPPORT",S.contact_phone||"+254 786 330 334","Contact Us","#contact"],
         ];
-        $("#nav").innerHTML =
-          `<button class="nav-close" type="button" data-close-menu aria-label="Close menu" title="Close menu">×</button>` +
-          L.map(([k, t]) =>
-            k === "services"
-              ? `<span class="dd"><a href="#services" class="${h === k || h === "service" ? "on" : ""}">Services ▾</a><div>${SV.map((s) => `<a href="#service-${encodeURIComponent(s.id)}">${esc(s.title)}</a>`).join("")}</div></span>`
-              : `<a href="#${k}" class="${h === k ? "on" : ""}">${t}</a>`,
-          ).join("") +
-          `<a class="btn or" href="/portal/">${tok ? "My Portal" : "Client Portal"}</a><a class="btn" href="#contact">Request Quote</a>`;
-        $("#th").onclick = () => {
-          const r = document.documentElement;
-          r.dataset.theme = r.dataset.theme === "light" ? "dark" : "light";
-        };
+        const group = ([label,key,columns,promo,title,button,href]) => `<div class="nav-group"><a href="#${key}" class="${h===key?"on":""}">${label}</a><div class="mega-menu">${columns.map(([heading,...items])=>`<div><h3>${heading}</h3>${items.map(item=>{const [text,url]=item.split("|");return `<a href="${url}">${text}</a>`}).join("")}</div>`).join("")}<div class="mega-promo"><span class="lab">${promo}</span><strong>${title}</strong><a href="${href}">${button} →</a></div></div></div>`;
+        $("#nav").innerHTML = `<button class="nav-close" type="button" data-close-menu aria-label="Close menu">×</button>${groups.map(group).join("")}<a class="btn or" href="#portal">LINE PORTAL</a><a class="btn" href="#book">REQUEST QUOTE</a>`;
       }
       const V = {
         home: () =>
-          `<section class="hero"><div class="hero-slides" aria-hidden="true"><div class="hero-slide active"></div><div class="hero-slide"></div><div class="hero-slide"></div></div><div class="wrap hero-layout"><div><div class="lab">${esc(S.hero_eyebrow || "Port to doorstep")}</div><h1>${heroTitleMarkup(S.hero_title || "Cargo cleared at the port, delivered on time.")}</h1><p style="max-width:720px;font-size:20px">${esc(S.hero_text || "We prepare the documents, coordinate release and book the transport. You get a clear update at every stage.")}</p><p><a class="btn or" href="#track">Track a shipment</a> &nbsp;<a class="btn" href="#about">How it works</a></p></div></div></section><div class="wrap">${cards(SV)}</div>`,
+          `<section class="hero"><div class="hero-slides" aria-hidden="true"><div class="hero-slide active"></div><div class="hero-slide"></div><div class="hero-slide"></div></div><div class="wrap hero-layout"><div><div class="lab">${esc(S.hero_eyebrow || "Safe · Reliable · Efficient · Connected")}</div><h1>${heroTitleMarkup(S.hero_title || "Container handling built around confidence.")}</h1><p style="max-width:720px;font-size:20px">${esc(S.hero_text || "Secure container storage, dependable handling and clear inventory visibility at our Changamwe depot in Mombasa.")}</p><p><a class="btn or" href="#services">Explore our services</a> &nbsp;<a class="btn" href="#contact">Talk to our team</a></p></div></div></section><div class="wrap">${cards(SV)}</div>`,
         about: () =>
           `<section class="about-section">${two("Our Vision", S.vision_heading || "Building trusted global connections", S.vision_text || "To become a leading and trusted global investment and logistics company, connecting businesses, creating opportunities and driving sustainable economic growth through innovation, excellence and reliable service delivery.")}</section><section class="about-section">${two("Our Mission", S.mission_heading || "Connecting markets with reliable service", S.mission_text || "To provide reliable, efficient and innovative investment and logistics solutions that connect markets, empower businesses and create lasting value for our clients and partners. We are committed to professionalism, integrity, customer satisfaction and excellence while building sustainable partnerships and contributing to economic development.")}</section>`,
+        depot: () =>
+          `<div class="wrap"><div class="lab">Changamwe · Mombasa, Kenya</div><h1>Our Depot</h1><p class="service-detail-copy">Alkabar Container Depot supports container owners, shipping lines, freight forwarders and transport partners with secure storage and disciplined yard operations. The depot is located 2.6 km from the Port of Mombasa, with road access to major transport corridors.</p><div class="grid"><article class="card"><h3>Secure yard</h3><p class="mu">Controlled access and CCTV support safe container storage.</p></article><article class="card"><h3>Clear inventory</h3><p class="mu">Inventory visibility helps customers keep track of their equipment.</p></article><article class="card"><h3>Efficient handling</h3><p class="mu">Reach-stacker handling and an organized gate flow support dependable turnaround.</p></article><article class="card"><h3>Connected operations</h3><p class="mu">Customer portal visibility keeps depot information within reach.</p></article><article class="card"><h3>Capacity for growth</h3><p class="mu">An 8-acre operational yard, planned capacity of 7,500+ TEUs and 2.34 acres reserved for future expansion.</p></article><article class="card"><h3>Rail and road access</h3><p class="mu">A metre-gauge railway siding and access to Mombasa transport corridors.</p></article><article class="card"><h3>Modern facilities</h3><p class="mu">Weighbridge facilities and warehouse space support depot operations.</p></article></div><p style="margin-top:24px"><a class="btn or" href="#contact">Contact the depot team</a></p></div>`,
         services: () =>
           `<div class="wrap"><h1>Our Services</h1>${cards(SV)}</div>`,
         service: (id) => {
@@ -1121,10 +1275,7 @@
           if (!service) return `<div class="wrap"><h1>Service not found</h1><a class="btn" href="#services">View all services</a></div>`;
           return `<div class="wrap narrow"><a href="#services">← All services</a><h1 style="margin-top:24px">${esc(service.title)}</h1><p class="service-detail-copy">${esc(service.details || service.summary)}</p><p><a class="btn or" href="#contact">Ask us about this service</a></p></div>`;
         },
-        track: () =>
-          `<div class="wrap narrow"><h1>Track Shipment</h1><p class="mu">Enter your file reference, BL or container number.</p><label>Reference / BL / Container</label><input id="q" placeholder="e.g. AO-IM/2026/0001"><button class="btn or" data-a="track">Track</button><div id="res"></div></div>`,
-        partner: () => form("Partner With Us"),
-        contact: () => form("Contact / Request Quote"),
+        contact: () => form("Contact the Depot"),
         login: () =>
           `<div class="wrap narrow"><h1>Client Portal</h1><div class="tabs"><button data-a="lm" data-i="in" class="${lm === "in" ? "on" : ""}">Login</button><button data-a="lm" data-i="up" class="${lm === "up" ? "on" : ""}">Register</button></div>${msg ? `<div class="note">${esc(msg)}</div>` : ""}${lm === "in" ? `<label>Email</label><input id="l_e" type="email"><label>Password</label><input id="l_p" type="password"><button class="btn or" data-a="login">Log in</button>` : `<label>Your name</label><input id="r_n"><label>Company</label><input id="r_c"><label>Email</label><input id="r_e" type="email"><label>Phone</label><input id="r_p"><label>Password (10+ characters)</label><input id="r_w" type="password"><button class="btn or" data-a="reg">Register</button><p class="mu" style="font-size:13px">We will email you a link to verify, then our team approves your account.</p>`}<div id="res"></div></div>`,
         async portal() {
@@ -1147,10 +1298,35 @@
           return `<div class="pl"><aside class="side"><div class="who"><div class="lab" style="margin:0 0 6px">Client</div><b>${esc(me.company || me.name)}</b><p class="mu" style="font-size:12px;margin:4px 0 12px">${esc(me.email)}</p></div><button data-a="tab" data-i="ships" class="${tab === "ships" && !cur ? "on" : ""}">🚚 Shipments</button><button data-a="tab" data-i="inv" class="${tab === "inv" ? "on" : ""}">🧾 Invoices</button><button data-a="out">🚪 Log out</button></aside><div class="pcont">${main}</div></div>`;
         },
       };
+      const depotImage = (file) => `https://www.bilateralcontainerdepot.com/img/${file}`;
+      const sectionHead = (label,title,copy="") => `<div class="section-head"><div><div class="lab">✦ ${label}</div><h2>${title}</h2></div>${copy?`<p class="section-intro">${copy}</p>`:""}</div>`;
+      const ticker = (about=false) => `<div class="ticker"><div class="ticker-track">${Array.from({length:2},()=>`<span>2.6 KM FROM PORT</span><span>RAIL SIDING</span><span>WEIGHBRIDGE</span><span>${about?"DEDICATED CLIENT BLOCKS":"7,500+ TEU"}</span><span>REACH STACKER</span>`).join("")}</div></div>`;
+      const faqItems = [["Depot","Where is the depot located?","In Changamwe Industrial Area, Mombasa, about 2.6 km from the Port of Mombasa."],["Depot","What can I store?","Laden and empty containers, specialised equipment and project cargo, subject to confirmation."],["Depot","Can I get a dedicated area?","Dedicated client blocks can be arranged around your volumes and operating needs."],["Logistics","Do you offer clearing and transport?","Integrated clearing, forwarding, container transportation and empty-return support can be requested."],["Logistics","Is there rail access?","A metre-gauge railway siding runs behind the depot. Contact us to confirm current arrangements."],["Logistics","Do you handle reefers and open tops?","Reefer plug-in and monitoring, and open-top handling can be discussed with your specific requirements."],["Contact","How do I get a quotation?","Send your service, volume and start date. Our team will review your requirements."]];
+      const faqMarkup = (id="faq") => `<div class="content-width" id="${id}"><div class="faq-tabs">${["All","Depot","Logistics","Contact"].map(x=>`<button class="${x==="All"?"active":""}" data-a="faqFilter" data-i="${x}">${x}</button>`).join("")}</div>${faqItems.map(([cat,q,a],i)=>`<div class="faq-item" data-category="${cat}"><button class="faq-question" data-a="faqToggle" data-i="${i}">${q}<span>+</span></button><div class="faq-answer">${a}</div></div>`).join("")}</div>`;
+      const photoGallery = (id="gallery") => `<div class="gallery-grid" id="${id}">${["bcd-yard.jpg","bcd-entrance.jpg","bcd-yard1.jpg","bcd-office2.jpg","yardview.jpg","bcd-office3.jpg","bcd-exit.jpg","outside-gate.png"].map((f,i)=>`<img loading="lazy" src="${depotImage(f)}" alt="Alkabar depot photograph ${i+1}" data-gallery-image>`).join("")}</div>`;
+      const depotServices = [["01","Container Storage","Flexible storage for laden and empty containers, with dedicated client blocks.","bcd-yard.jpg","#book"],["02","Empty Container Storage","Reach-stacker handling and efficient stacking for operators.","bcd-yard1.jpg","#book/empty"],["03","Equipment Storage","Coordinated storage for specialised equipment and project cargo.","yardview.jpg","#book/special"],["04","Digital Visibility","Container inventory and movement visibility as systems are commissioned.","yardview.jpg","#book/digital"],["05","Clearing & Forwarding","Integrated customs and forwarding support.","bcd-entrance.jpg","#book/logistics"],["06","Transport & Returns","Container transportation and empty returns beyond the depot gate.","bcd-yard.jpg","#book/transport"]];
+      const depotServiceCards = () => `<div class="number-grid">${depotServices.map(([n,t,d,img,href])=>`<article class="photo-card" style="background-image:url('${depotImage(img)}')"><span class="number">${n}</span><h3>${t}</h3><p>${d}</p><a href="${href}">LEARN MORE →</a></article>`).join("")}</div>`;
+      const depotQuoteForm = (choices=["A quotation","Depot space","A dedicated client block","A transport quote","Reefer handling & plugs","Open-top handling","Other special equipment","A site visit"]) => `<div class="form-panel"><div class="form-grid"><div><label>Full Name *</label><input id="rq_contact"><label>Company</label><input id="rq_company"><label>Email *</label><input id="rq_email" type="email"><label>Phone / WhatsApp</label><input id="rq_phone"></div><div><label>I need *</label><select id="rq_type">${choices.map(x=>`<option>${esc(x)}</option>`).join("")}</select><label>Expected volume (TEU / month)</label><input id="rq_units" type="number"><label>Preferred start or visit date</label><input id="rq_date" type="date"><label>Preferred contact</label><select id="rq_preferred"><option>Email</option><option>Phone Call</option><option>WhatsApp</option></select></div><div style="grid-column:1/-1"><label>Details</label><textarea id="rq_message" rows="4"></textarea><input id="rq_website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px"><button class="btn or" data-a="lead" data-form="request">SEND REQUEST →</button><div id="res"></div></div></div></div>`;
+      Object.assign(V, {
+        home: () => { const slides=[["SPACE. CAPACITY. CONNECTIVITY.","Mombasa's Strategic|Container Depot & Logistics Hub","Secure storage. Efficient handling. Reliable container management.","REQUEST DEPOT SPACE","VIEW OUR CAPABILITIES","bcd-yard.jpg","#book","#home/hi-services"],["PROFESSIONALLY MANAGED","Changamwe Industrial Area - Mombasa","Your depot partner in Mombasa.","OUR STORY","VISIT US","bcd-entrance.jpg","#about","#contact"],["INTEGRATED LOGISTICS","Clearing - Transport - Returns","Integrated logistics support from depot to destination.","VIEW SERVICES","GET A QUOTE","bcd-yard1.jpg","#services","#book"],["NEW REACH STACKER","Empty Container Handling","Safe, efficient depot operations.","OUR FACILITY","PARTNER WITH US","yardview.jpg","#facilities","#partners"],["2.6 KM FROM THE PORT","7,500+ TEU Planned Capacity","Mombasa's strategic depot, with room to grow.","CONTACT US","OUR STORY","bcd-yard.jpg","#contact","#about"]]; return `<section class="hero"><div class="hero-slides">${slides.map(([lab,title,copy,a,b,img,ha,hb],i)=>`<div class="hero-slide ${i===0?"active":""}" style="background-image:url('${depotImage(img)}')"><div class="wrap hero-layout"><div><div class="lab">${lab}</div><p class="hero-kicker">CONTAINER DEPOT · MOMBASA</p><h1>${title.split("|").map((x,i)=>i?`<em>${x}</em>`:x).join("<br>")}</h1><p>${copy}</p><div class="hero-actions"><a class="btn or" href="${ha}">${a} →</a><a class="btn" href="${hb}">${b} →</a></div></div></div></div>`).join("")}</div><div class="hero-indicators"><span id="hero-index">01</span> <small>/ 05</small></div><div class="scroll-cue">—　 SCROLL</div></section>${ticker()}<section class="stat-strip">${[["8","Acres Developed"],["2.34","Acres for Expansion"],["10.34","Total Acres of Land"],["7,500+","Planned TEU Capacity"],["2.6 km","From Port of Mombasa"]].map(([n,t])=>`<div class="stat"><strong>${n}</strong><span>${t}</span></div>`).join("")}</section><section class="page-section light" id="hi-about"><div class="intro-grid"><div class="photo-collage"><div class="photo-badge">2.6 km from Port of Mombasa</div></div><div class="story-copy"><div class="lab">✦ WHO WE ARE</div><h2>A strategic depot for Mombasa</h2><p>Alkabar Container Depot is a professionally managed depot in Changamwe Industrial Area, approximately 2.6 km from the Port of Mombasa.</p><p>Developed on approximately 8 acres, with 2.34 acres for expansion, the depot provides storage, handling, specialised equipment support and integrated logistics. Planned capacity is 7,500+ TEUs, supported by dedicated blocks and a metre-gauge railway siding.</p><div class="quote-line">Your containers. Your equipment. Your visibility.<br>One integrated logistics partner.</div><ul class="tick-list"><li>Safety-minded operations</li><li>Reliable coordination and communication</li><li>Efficient customer-focused service</li></ul><a class="btn or" href="#about">LEARN OUR STORY →</a></div></div></section><section class="page-section" id="hi-services">${sectionHead("WHAT WE DO","Depot & Logistics Services","Complete container solutions - from gate-in to final delivery.")}<div class="content-width">${depotServiceCards()}</div></section><section class="page-section" id="hi-journey">${sectionHead("INSIDE THE DEPOT","Follow a Container Through Alkabar","Tap or hover a stage to open it.")}<div class="content-width journey">${[["Gate-in","Security gate, CCTV and controlled entry.","bcd-entrance.jpg"],["Yard","Paved, compacted operating yard.","bcd-yard.jpg"],["Storage","Laden and empty units in dedicated blocks.","bcd-yard1.jpg"],["Handling","Reach-stacker lifting and repositioning.","bcd-yard.jpg"],["Workshop","Repairs and welding coordination.","bcd-office3.jpg"],["Washing","Container cleaning and preparation.","bcd-yard1.jpg"],["Gate-out","Controlled exit and movement records.","bcd-exit.jpg"]].map(([t,d,img],i)=>`<button class="journey-stage ${i===0?"active":""}" data-a="journey" data-i="${i}" style="background-image:url('${depotImage(img)}')"><strong>${i+1}</strong><span><b>${t}</b><br>${d}</span></button>`).join("")}</div></section><section class="page-section strategic" id="hi-why"><div class="content-width"><div class="lab">✦ STRATEGIC ADVANTAGE</div><h2>Strategically Located. Built for Scale. Ready for Growth.</h2><p>10.34 acres of land, planned capacity of 7,500+ TEUs and reach-stacker handling.</p></div></section><section class="page-section">${sectionHead("THE SITE","A Purpose-Built Depot Site")}<div class="content-width feature-grid">${[["01","Controlled Gate","Security, CCTV and controlled gate-in and gate-out."],["02","Office & Administration","On-site offices beside the yard and truck routes."],["03","Paved Operating Yard","Compacted yard for stacking and reach-stacker operations."]].map(([n,t,d])=>`<article class="feature"><span class="number">${n}</span><h3>${t}</h3><p class="mu">${d}</p></article>`).join("")}</div></section><section class="page-section light">${sectionHead("FLEXIBLE OPTIONS","Storage and Logistics Options")}<div class="content-width offer-grid">${[["Container Storage","Laden and empty containers; handling; digital visibility.","REQUEST SPACE","#book"],["Dedicated Client Blocks","Reserved blocks; scalable volumes; tailored layout.","PARTNER WITH US","#partners"],["Full Logistics Package","Storage, forwarding, transport and returns.","VIEW SERVICES","#services"]].map(([t,d,c,h],i)=>`<article class="offer ${i===1?"popular":""}">${i===1?`<span class="badge">MOST POPULAR</span>`:""}<h3>${t}</h3><p>${d}</p><a class="btn or" href="${h}">${c} →</a></article>`).join("")}</div></section><section class="page-section">${sectionHead("FACILITY IN PHOTOS","Our Depot Gallery")}<div class="content-width">${photoGallery("hi-gallery")}</div></section><section class="page-section">${sectionHead("WHY ALKABAR","Why Businesses Choose Alkabar")}<div class="content-width feature-grid">${["Strategic Location","Room to Scale","Modern Equipment","Rail Connectivity","Digital Visibility","Customer First"].map((t,i)=>`<article class="feature"><span class="number">0${i+1}</span><h3>${t}</h3><p class="mu">${["2.6 km from the port.","Expansion land available.","Reach-stacker capability.","Metre-gauge siding.","Container inventory updates.","Responsive team and phone support."][i]}</p></article>`).join("")}</div><div class="transparency-banner">GREATER TRANSPARENCY · REDUCED DWELL TIME · IMPROVED EFFICIENCY</div></section><section class="page-section" id="hi-faq">${sectionHead("FAQ","Frequently Asked Questions")}${faqMarkup("home-faq")}</section><div class="photo-marquee">${["bcd-yard1.jpg","bcd-entrance.jpg","bcd-yard.jpg","bcd-office3.jpg","yardview.jpg"].map(f=>`<img loading="lazy" src="${depotImage(f)}" alt="Alkabar depot">`).join("")}</div>${ticker(true)}<section class="page-section" id="hi-regional">${sectionHead("CONNECTED MARKETS","Gateway to East & Central Africa")}<div class="content-width regional-grid">${[["KE","Kenya"],["UG","Uganda"],["RW","Rwanda"],["CD","DR Congo"],["SS","South Sudan"],["TZ","Tanzania & Burundi"]].map(([cc,c])=>`<article class="country"><strong>${cc}</strong><b>${c}</b><p class="mu">Northern Corridor</p></article>`).join("")}</div></section><section class="page-section cta-band"><div><div class="lab">READY WHEN YOU ARE</div><h2>Ready to Secure Depot Space?</h2><p>Tell us what you need and we will respond with a tailored quotation.</p></div><div><a class="btn" href="#book">REQUEST A QUOTATION →</a> <a class="btn" href="tel:+254786330334">CALL NOW</a></div></section>`; },
+        about: () => `<section class="page-section light">${sectionHead("OUR STORY","About Alkabar Container Depot","A strategic depot combining infrastructure with integrated logistics support.")}<div class="content-width intro-grid"><img class="about-photo" src="${depotImage("bcd-office2.jpg")}" alt="Alkabar depot office"><div class="story-copy"><h2>A depot for Mombasa's logistics network</h2><p>Alkabar serves shipping lines, container operators, logistics companies and transporters across Kenya and East and Central Africa. The depot is in Changamwe, approximately 2.6 km from the port, with 8 acres developed, 2.34 acres for expansion and planned capacity of 7,500+ TEUs.</p><div class="quote-line">Your containers. Your equipment. Your visibility.<br>One integrated logistics partner.</div></div></div><div class="content-width feature-grid" id="mission"><article class="feature"><div class="lab">OUR MISSION</div><h3>${esc(S.mission_heading||"Our Mission")}</h3><p>${esc(S.mission_text||"")}</p></article><article class="feature"><div class="lab">OUR VISION</div><h3>${esc(S.vision_heading||"Our Vision")}</h3><p>${esc(S.vision_text||"")}</p></article><article class="feature"><div class="lab">HEADQUARTERS</div><h3>Changamwe, Mombasa</h3><p>${esc(S.contact_address||"Changamwe Industrial Area, Mombasa, Kenya")}<br>${esc(S.contact_phone||"")}<br>${esc(S.contact_email||"")}</p></article></div></section><section class="page-section">${sectionHead("OUR COMMITMENTS","Safe | Reliable | Efficient | Connected")}<div class="content-width feature-grid">${["Safety","Reliability","Efficiency","Connectivity"].map((t,i)=>`<article class="feature"><span class="number">0${i+1}</span><h3>${t}</h3></article>`).join("")}</div></section><section class="page-section">${sectionHead("AROUND THE DEPOT","Inside Alkabar")}<div class="content-width">${photoGallery("about-gallery")}</div></section><section class="page-section light" id="values">${sectionHead("OUR VALUES","Building Trust Through Performance")}<div class="content-width feature-grid">${["Accountability","Financial Discipline","Safety & Security","Environment"].map((t,i)=>`<article class="feature"><span class="number">0${i+1}</span><h3>${t}</h3></article>`).join("")}</div></section><section class="page-section" id="milestones">${sectionHead("OUR JOURNEY","Company Milestones")}<div class="content-width feature-grid">${[["2026","Mobilisation"],["OCT 2026","Trial Operations"],["1 NOV 2026","Official Launch"],["NEXT","Phased Ramp-Up"]].map(([d,t])=>`<article class="feature"><strong>${d}</strong><h3>${t}</h3></article>`).join("")}</div></section><section class="page-section cta-band"><h2>Ready to Move Your Containers?</h2><a class="btn" href="#book">REQUEST A QUOTATION →</a></section>`,
+        services: () => `<section class="page-section">${sectionHead("WHAT WE DO","Depot & Logistics Services","Container storage, equipment handling and integrated logistics support.")}<div class="content-width">${depotServiceCards()}</div></section><section class="page-section light" id="services-capabilities">${sectionHead("BUILT AROUND OPERATORS","Depot Capabilities")}<div class="content-width feature-grid">${["Inspection & Reporting","Alkabar Workshop","Reefer Support","Washing & Preparation","Gate & Weighbridge","Truck Management"].map((t,i)=>`<article class="feature"><span class="number">${["🔎","🔧","❄️","🚿","⚖️","🚛"][i]}</span><h3>${t}</h3></article>`).join("")}</div></section><section class="page-section" id="services-special">${sectionHead("SPECIAL EQUIPMENT","Reefers, Open Tops & Specialised Units")}<div class="content-width subnav-pills">${[["Reefer","reefer"],["Open-Top","opentop"],["Other Units","other"],["Standards & Safety","safety"]].map(([x,id])=>`<a class="btn" href="#services/${id}">${x}</a>`).join("")}</div><div class="content-width feature-grid"><article class="feature" id="services-reefer"><h3>Reefer Handling - Cold Chain from Gate-In to Gate-Out</h3><p>Plug-in support, structured monitoring, alarm response and repair coordination. Power and plug capacity are confirmed per quotation.</p><a class="btn or" href="#book/reefer">REQUEST REEFER SPACE →</a></article><article class="feature" id="services-opentop"><h3>Open-Top Handling</h3><p>Declared dimensions, tarpaulin checks, lifting, route planning and condition records.</p><a class="btn or" href="#book/opentop">ENQUIRE ABOUT OPEN TOPS →</a></article><article class="feature" id="services-other"><h3>Flat Racks, Platforms & Specialised Boxes</h3><p>Project cargo is reviewed before arrival. Hazardous contents require prior written approval.</p><a class="btn or" href="#book/special">REQUEST SPECIAL-EQUIPMENT QUOTE →</a></article><article class="feature" id="services-safety"><h3>Safe Handling Is Not Optional</h3><p>Trained operators, written procedures, complete records and clear accountability.</p></article></div></section><section class="page-section light" id="services-digital">${sectionHead("DIGITAL DEPOT","Real-Time Visibility, Greater Control","Digital workflows are being prepared as depot systems are commissioned.")}<div class="content-width feature-grid">${["Live Tracking & Inventory","Gate & ETA Notifications","Reports & Analytics"].map((t,i)=>`<article class="feature"><span class="number">0${i+1}</span><h3>${t}</h3></article>`).join("")}</div><div class="content-width transparency-banner">GREATER TRANSPARENCY · REDUCED DWELL TIME · IMPROVED EFFICIENCY</div></section><section class="page-section" id="services-logistics">${sectionHead("BEYOND THE DEPOT GATE","One Partner from Port to Delivery")}<div class="content-width feature-grid">${["Clearing & Forwarding","Full Container Transportation","Empty Container Returns"].map((t,i)=>`<article class="feature"><span class="number">0${i+8}</span><h3>${t}</h3><a class="btn or" href="#book">REQUEST THIS SERVICE →</a></article>`).join("")}</div></section><section class="page-section light" id="services-how">${sectionHead("HOW IT WORKS","Four Steps to Depot Space")}<div class="content-width feature-grid">${["Request","Confirm","Gate-In & Store","Release & Deliver"].map((t,i)=>`<article class="feature"><span class="number">0${i+1}</span><h3>${t}</h3></article>`).join("")}</div></section>`,
+        facilities: () => `<section class="page-section">${sectionHead("THE DEPOT","10.34 Acres. 7,500+ TEU Planned Capacity.","Approximately 2.6 km from the Port of Mombasa.")}<div class="content-width intro-grid"><img class="about-photo" src="${depotImage("bcd-entrance.jpg")}" alt="Alkabar depot entrance"><div class="story-copy"><h2>A Controlled Operating Environment</h2><p>Container yard, controlled gate, weighbridge, warehouse, offices and metre-gauge rail connectivity.</p><div class="stat-strip">${[["8 Acres","Operational Site"],["~6 Acres","Compacted Yard"],["7,500+","TEU Potential"]].map(([n,t])=>`<div class="stat"><strong>${n}</strong><span>${t}</span></div>`).join("")}</div><p class="mu">Capacity depends on final yard configuration and operating utilisation.</p><a class="btn or" href="#contact">VISIT US →</a></div></div></section><section class="page-section light" id="facilities-features">${sectionHead("FACILITY FEATURES","Purpose-Built Depot Infrastructure")}<div class="content-width feature-grid">${["Primary Depot Site","Future Expansion Land","Rail Siding","Weighbridge","Warehouse Facility","Container Yard"].map((t,i)=>`<article class="feature"><span class="number">0${i+1}</span><h3>${t}</h3></article>`).join("")}</div></section><section class="page-section" id="facilities-yard">${sectionHead("YARD & OPERATIONS","Built for Safe, Efficient Handling")}<div class="content-width feature-grid">${["Dedicated client blocks","Gate processes","Reach-stacker areas","Inspection areas","Repairs and washing","Workshop","Gate, CCTV and perimeter security","Office and administration"].map((t,i)=>`<article class="feature"><span class="number">0${i+1}</span><h3>${t}</h3></article>`).join("")}</div></section><section class="page-section light" id="facilities-location">${sectionHead("FIND US","Why Changamwe?","Port proximity, rail connectivity and major road access.")}<div class="content-width regional-grid">${[["2.6 km","From Port"],["Rail","Connectivity"],["Road","Corridor Access"]].map(([a,b])=>`<article class="country"><strong>${a}</strong><b>${b}</b></article>`).join("")}</div><p class="content-width">Northern Corridor markets include Uganda, Rwanda, Burundi, South Sudan, Tanzania and DR Congo.</p><iframe class="map-frame" loading="lazy" title="Map of Changamwe, Mombasa" src="https://www.google.com/maps?q=Changamwe%20Industrial%20Area%20Mombasa&output=embed"></iframe></section><section class="page-section">${sectionHead("OUR FACILITY","Depot Photos")}<div class="content-width">${photoGallery("facilities-gallery")}</div></section>`,
+        partners: () => `<section class="page-section">${sectionHead("PARTNER WITH ALKABAR","A Depot That Acts as an Extension of Your Logistics Team.")}<div class="content-width feature-grid">${["Shipping Lines","Freight Forwarders","Importers & Exporters","Logistics Companies"].map((t,i)=>`<article class="feature"><span class="number">0${i+1}</span><h3>${t}</h3></article>`).join("")}</div></section><section class="page-section light" id="partners-options">${sectionHead("PARTNERSHIP OPTIONS","Grow With Alkabar")}<div class="content-width offer-grid">${[["Dedicated Client Blocks","Reserved areas tailored to your operation."],["Long-Term Storage","Storage planned around your volumes."],["Integrated Logistics","Depot, clearing and transport support."]].map(([t,d])=>`<article class="offer"><h3>${t}</h3><p>${d}</p><a class="btn or" href="#book">ENQUIRE →</a></article>`).join("")}</div></section><section class="page-section" id="partners-shipping">${sectionHead("SHIPPING-LINE PARTNERSHIP","A Depot Node for Your Empty-Equipment Network")}<div class="content-width"><ul class="tick-list">${["Dedicated blocks","Inventory visibility","Pre-advice","Inspection and reporting","Lifting","Washing and repair coordination","Truck dispatch","Operational reports","Scalable capacity"].map(x=>`<li>${x}</li>`).join("")}</ul><div class="quote-line">Allocate equipment. Define service levels. Establish reporting. Scale volumes with confidence.</div><div class="notice">Services and terms are confirmed in a written quotation.</div></div></section><section class="page-section light" id="partners-enquire">${sectionHead("BECOME A PARTNER","Tell Us About Your Operation")}<div class="content-width">${depotQuoteForm()}</div></section>`,
+        book: () => `<section class="page-section">${sectionHead("REQUEST SPACE","Tell Us What You Need.","Send your requirements and we will review them and prepare a proposal.")}<div class="content-width booking-layout"><div><h3>Three Steps to Depot Space</h3><ol><li>Send volumes and a start date.</li><li>We propose a layout, rates and handling plan.</li><li>Confirm and prepare for first gate-in.</li></ol><p>Need a full booking? <a href="#booking">Create a Booking →</a></p><p>${esc(S.contact_phone||"+254 786 330 334")}<br>${esc(S.contact_email||"info@bilateralcontainerdepot.com")}</p></div>${depotQuoteForm()}</div></section>`,
+        booking: () => `<section class="page-section">${sectionHead("BOOK A SERVICE","Create a Booking","Your request summary updates as you enter details.")}<div class="content-width booking-layout"><div class="form-panel"><h3>01 · Select Service & Movement</h3><div class="form-grid"><div><label>Service *</label><select id="bk_service" data-summary><option>Container Storage</option><option>Equipment Storage</option><option>Dedicated Client Block</option><option>Reefer Handling & Plugs</option><option>Open-Top / Special Equipment</option><option>Workshop & Repair</option><option>Washing & Preparation</option><option>Container Transport</option><option>Empty Container Return</option></select></div><div><label>Arriving From</label><select id="bk_origin" data-summary><option>Port of Mombasa (KPA)</option><option>APM Terminals Mombasa</option><option>Another depot / ICD</option><option>Client yard / factory</option><option>Alkabar Changamwe Depot</option><option>Other</option></select><input id="bk_origin_other" placeholder="Type arrival location" data-summary></div><div><label>Container Number</label><input id="bk_container" data-summary></div><div><label>Size</label><select id="bk_size"><option>20ft Standard</option><option>40ft Standard</option><option>40ft High Cube</option><option>45ft High Cube</option><option>20ft Reefer</option><option>40ft Reefer</option><option>Flat-Rack / Open Top</option><option>Other equipment</option></select></div><div><label>Shipping Line / Owner</label><select id="bk_line"><option>Maersk</option><option>MSC</option><option>CMA CGM</option><option>Evergreen</option><option>Hapag-Lloyd</option><option>ONE</option><option>Cosco</option><option>Other</option></select></div><div><label>Number of Units</label><input id="bk_units" type="number" min="1" value="1" data-summary></div><div><label>Requested Date</label><input id="bk_date" type="date" data-summary></div><div><label>Expected Duration (days)</label><input id="bk_duration" type="number" min="1"></div><div style="grid-column:1/-1"><label>Special Instructions</label><textarea id="bk_instructions" rows="3"></textarea></div></div><h3>02 · Contact Information</h3><div class="form-grid"><div><label>Full Name *</label><input id="bk_contact"></div><div><label>Company</label><input id="bk_company"></div><div><label>Email *</label><input id="bk_email" type="email"></div><div><label>Phone / WhatsApp</label><input id="bk_phone"></div></div><label><input type="checkbox" id="bk_terms"> I confirm these details are accurate.</label><input id="bk_website" tabindex="-1" style="position:absolute;left:-9999px"><button class="btn or" data-a="booking">SUBMIT BOOKING REQUEST →</button><div id="res"></div></div><aside class="request-summary"><div class="lab">YOUR REQUEST SUMMARY</div><h3>Booking details</h3><div id="booking-summary">Select a service and enter movement details.</div><hr><h3>What Happens Next?</h3><p>We generate a reference, review the request and contact you about rates and scheduling.</p></aside></div></section>`,
+        track: () => `<section class="page-section"><div class="content-width narrow"><div class="lab">LIVE STATUS</div><h1>Track Your Booking</h1><div class="form-panel"><label>Booking Reference or Container Number</label><input id="tr_reference"><label>Email or Phone Used for the Booking</label><input id="tr_contact"><p class="mu">A request is returned only when the contact detail matches.</p><button class="btn or" data-a="trackBooking">TRACK BOOKING →</button><div id="res"></div></div><p><a href="#track/history">VIEW ALL MY BOOKINGS →</a></p></div></section>`,
+        history: () => `<section class="page-section"><div class="content-width narrow"><div class="lab">YOUR REQUESTS</div><h1>My Booking History</h1><p>Requests made on this device are saved here. Enter the contact detail used when booking to check status.</p><label>Email or Phone</label><input id="history_contact"><button class="btn or" data-a="bookingHistory">VIEW MY BOOKINGS →</button><div id="res"></div></div></section>`,
+        contact: () => `<section class="page-section">${sectionHead("CONTACT ALKABAR","Our team is available by phone 24/7.","Call, email or visit our Changamwe depot.")}<div class="content-width contact-cards">${[["HEAD OFFICE",S.contact_address||"Changamwe Industrial Area, Mombasa, Kenya"],["PHONE",S.contact_phone||"+254 786 330 334"],["EMAIL",S.contact_email||"info@bilateralcontainerdepot.com"],["PORT PROXIMITY","Approximately 2.6 km from the Port"]].map(([t,d])=>`<article class="feature"><div class="lab">${t}</div><p>${t==="PHONE"?`<a href="tel:${esc(d.replace(/[^+\d]/g,""))}">${esc(d)}</a>`:t==="EMAIL"?`<a href="mailto:${esc(d)}">${esc(d)}</a>`:esc(d)}</p></article>`).join("")}</div></section><section class="page-section light" id="contact-map">${sectionHead("FIND US","Main Depot & Head Office")}<div class="content-width contact-map-grid"><img src="${depotImage("bcd-entrance.jpg")}" alt="Alkabar depot entrance"><iframe class="map-frame" loading="lazy" title="Map of Changamwe, Mombasa" src="https://www.google.com/maps?q=Changamwe%20Industrial%20Area%20Mombasa&output=embed"></iframe></div></section><section class="page-section">${sectionHead("SEND A MESSAGE","How Can We Help?")}<div class="content-width">${depotQuoteForm(["Depot Storage Enquiry","Equipment Storage","Clearing & Forwarding","Transport Quote","Partnership","General Enquiry"])}</div></section><section class="page-section light">${sectionHead("FAQ","Frequently Asked Questions")}${faqMarkup("contact-faq")}</section>`,
+        privacy: () => `<section class="page-section"><div class="content-width narrow"><div class="lab">ALKABAR</div><h1>Privacy Policy</h1><p>Last updated: December 2026</p><h3>What we collect</h3><p>Contact details and service requirements submitted through enquiry, quote and booking forms.</p><h3>How we use it</h3><p>To respond to requests, coordinate depot services and maintain customer records.</p><h3>Sharing</h3><p>Information is shared with service partners only when needed to handle a request or as required by law.</p><h3>Your rights</h3><p>You may request access or correction under applicable Kenyan data protection law by contacting us.</p></div></section>`,
+        terms: () => `<section class="page-section"><div class="content-width narrow"><div class="lab">ALKABAR</div><h1>Terms & Conditions</h1><p>Last updated: December 2026</p><h3>Services</h3><p>Rates and handling are confirmed in a written quotation or service agreement.</p><h3>Cargo and equipment</h3><p>Customers must provide accurate unit information, documents and special handling instructions.</p><h3>Liability</h3><p>Customers should maintain suitable insurance; applicable terms appear in the service agreement.</p><h3>Access and safety</h3><p>Visitors and operators must follow depot access controls and staff instructions.</p><h3>Enquiries</h3><p>Contact Alkabar about these terms or a service request.</p></div></section>`,
+      });
       async function render() {
         const rawHash = location.hash.slice(1);
         const serviceMatch = rawHash.match(/^service-([0-9a-f-]{36})$/i);
-        let h = serviceMatch ? "service" : rawHash || "home";
+        const parts = rawHash.split("/");
+        let h = serviceMatch ? "service" : parts[0] || "home";
+        if (h === "track" && parts[1] === "history") h = "history";
         if (h === "portal" || h === "login") {
           location.href = "/portal/";
           return;
@@ -1178,56 +1354,93 @@
         heroTimer = null;
         const slides = [...document.querySelectorAll(".hero-slide")];
         if (slides.length > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-          const heroImages = [
-            "https://images.unsplash.com/photo-1494412519320-aa613dfb7738?auto=format&fit=crop&w=1600&q=75",
-            "https://images.unsplash.com/photo-1519003722824-194d4455a60c?auto=format&fit=crop&w=1600&q=75",
-            "https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=1600&q=75",
-          ];
-          const preloadSlide = (i) => {
-            if (!slides[i] || slides[i].dataset.loaded) return;
-            const img = new Image();
-            img.onload = () => {
-              slides[i].style.backgroundImage = `url("${heroImages[i]}")`;
-              slides[i].dataset.loaded = "true";
-            };
-            img.src = heroImages[i];
-          };
-          let active = slides.findIndex((slide) => slide.classList.contains("active"));
-          slides.forEach((slide, i) => { if (i > 0) slide.style.backgroundImage = "none"; });
-          preloadSlide((active + 1) % slides.length);
+          let active = Math.max(0, slides.findIndex((slide) => slide.classList.contains("active")));
           heroTimer = setInterval(() => {
             slides[active].classList.remove("active");
             active = (active + 1) % slides.length;
             slides[active].classList.add("active");
-            preloadSlide((active + 1) % slides.length);
-          }, 3000);
+            const index = $("#hero-index");
+            if (index) index.textContent = String(active + 1).padStart(2,"0");
+          }, 6000);
         }
-        window.scrollTo(0, 0);
+        const anchor = parts[1] ? document.getElementById(`${parts[0]}-${parts[1]}`) || document.getElementById(parts[1]) : null;
+        if (anchor) anchor.scrollIntoView({behavior:"smooth",block:"start"});
+        else window.scrollTo(0, 0);
+        if (h === "book" && parts[1] && $("#rq_type")) {
+          const preset = {reefer:"Reefer handling & plugs",opentop:"Open-top handling",special:"Other special equipment",visit:"A site visit",empty:"Depot space",digital:"A quotation",transport:"A transport quote",logistics:"A quotation"}[parts[1]];
+          if (preset) $("#rq_type").value = preset;
+        }
+        if (h === "booking") updateBookingSummary();
       }
       const v = (id) => ($("#" + id) || {}).value || "",
         show = (t, ok) => {
           $("#res").innerHTML =
             `<p class="note" ${ok ? "" : 'style="border-color:#d64545"'}>${esc(t)}</p>`;
         };
+      function updateBookingSummary() {
+        const el = $("#booking-summary");
+        if (!el) return;
+        const fields = [["Service",v("bk_service")],["Arriving from",v("bk_origin_other")||v("bk_origin")],["Container",v("bk_container")],["Units",v("bk_units")],["Requested date",v("bk_date")]];
+        el.innerHTML = fields.map(([k,val])=>`<p><b>${k}:</b> ${esc(val||"—")}</p>`).join("");
+      }
       const ACT = {
-        async lead() {
+        async lead(_i, button) {
           try {
+            const request = button?.dataset.form === "request";
+            const company = request ? v("rq_company") : v("f_company");
+            const contact = request ? v("rq_contact") : v("f_contact");
+            const email = request ? v("rq_email") : v("f_email");
+            const phone = request ? v("rq_phone") : v("f_phone");
+            const details = request
+              ? [`Request: ${v("rq_type")}`,`Expected volume: ${v("rq_units")||"Not stated"}`,`Preferred date: ${v("rq_date")||"Not stated"}`,`Preferred contact: ${v("rq_preferred")}`,v("rq_message")].filter(Boolean).join("\n")
+              : v("f_message");
             await api("/public/leads", {
               m: "POST",
               b: {
-                company: v("f_company") || undefined,
-                contact: v("f_contact"),
-                email: v("f_email"),
-                phone: v("f_phone") || undefined,
-                message: v("f_message") || undefined,
-                website: v("f_website") || undefined,
+                company: company || undefined,
+                contact,
+                email,
+                phone: phone || undefined,
+                message: details || undefined,
+                website: request ? v("rq_website")||undefined : v("f_website") || undefined,
               },
             });
-            show("Thank you. We will be in touch shortly.", 1);
+            $("#res").innerHTML = `<div class="notice">Your request has been received. Our team will be in touch shortly.</div>`;
           } catch (e) {
             show(e.message);
           }
         },
+        async booking() {
+          try {
+            if (!v("bk_contact").trim() || !v("bk_email").trim()) throw new Error("Enter your name and email address.");
+            if (!$("#bk_terms").checked) throw new Error("Confirm the booking details before submitting.");
+            const d = await api("/public/bookings", {m:"POST",b:{contact:v("bk_contact"),company:v("bk_company")||undefined,email:v("bk_email"),phone:v("bk_phone")||undefined,request_type:"New Booking Request",service:v("bk_service"),origin:v("bk_origin_other")||v("bk_origin"),container_number:v("bk_container")||undefined,size:v("bk_size"),shipping_line:v("bk_line"),units:Number(v("bk_units")||1),requested_date:v("bk_date")||undefined,duration_days:Number(v("bk_duration"))||undefined,instructions:v("bk_instructions")||undefined,website:v("bk_website")||undefined}});
+            if (d.reference) { const refs=JSON.parse(localStorage.getItem("alkabar-bookings")||"[]"); refs.unshift(d.reference); localStorage.setItem("alkabar-bookings",JSON.stringify([...new Set(refs)].slice(0,20))); }
+            $("#res").innerHTML = `<div class="notice"><b>Booking request received.</b><p>Your request is now in the Alkabar depot system. Keep this reference to follow its progress:</p><h2>${esc(d.reference||"")}</h2><a class="btn or" href="#track">TRACK THIS BOOKING →</a> <a href="#track/history">View my booking history</a></div>`;
+          } catch(e) { show(e.message); }
+        },
+        async trackBooking() {
+          try {
+            const d=await api("/public/bookings/track",{m:"POST",b:{reference:v("tr_reference"),contact:v("tr_contact")}});
+            $("#res").innerHTML=`<article class="feature" style="margin-top:18px"><div class="lab">BOOKING STATUS</div><h2>${esc(d.reference)}</h2><p>Status: <b>${esc(d.status)}</b></p><p>Received: ${new Date(d.created_at).toLocaleString()}</p><p class="mu">Your request is being handled by our team. Contact us if you need an update.</p></article>`;
+          } catch(e) { show(e.message); }
+        },
+        async bookingHistory() {
+          const refs=JSON.parse(localStorage.getItem("alkabar-bookings")||"[]");
+          if(!refs.length) { show("No booking references have been saved on this device."); return; }
+          const results=await Promise.all(refs.map(async reference=>{try{return await api("/public/bookings/track",{m:"POST",b:{reference,contact:v("history_contact")}})}catch{return null}}));
+          const found=results.filter(Boolean);
+          $("#res").innerHTML=found.length?found.map(d=>`<article class="feature"><h3>${esc(d.reference)}</h3><p>Status: ${esc(d.status)}</p><p>${new Date(d.created_at).toLocaleDateString()}</p><a href="#track">View request</a></article>`).join(""):`<div class="notice">No requests matched this contact detail.</div>`;
+        },
+        faqFilter(category) {
+          document.querySelectorAll(".faq-item").forEach(item=>item.hidden=category!=="All"&&item.dataset.category!==category);
+          document.querySelectorAll(".faq-tabs button").forEach(button=>button.classList.toggle("active",button.dataset.i===category));
+        },
+        faqToggle(index) {
+          const item=document.querySelectorAll(".faq-item")[Number(index)];
+          if(item) { item.classList.toggle("open"); const symbol=item.querySelector(".faq-question span"); if(symbol) symbol.textContent=item.classList.contains("open")?"−":"+"; }
+        },
+        journey(index) { document.querySelectorAll(".journey-stage").forEach((stage,i)=>stage.classList.toggle("active",i===Number(index))); },
         async track() {
           try {
             const d = await api(
@@ -1299,7 +1512,7 @@
           B.remove("menu");
           return;
         }
-        const d = e.target.closest(".dd>a");
+        const d = e.target.closest(".nav-group>a");
         if (d && matchMedia("(max-width:900px)").matches) {
           e.preventDefault();
           d.parentNode.classList.toggle("open");
@@ -1311,8 +1524,10 @@
         )
           B.remove("menu");
         const a = e.target.closest("[data-a]");
-        if (a) ACT[a.dataset.a](a.dataset.i);
+        if (a && ACT[a.dataset.a]) ACT[a.dataset.a](a.dataset.i, a);
       });
+      document.addEventListener("input", (e) => { if(e.target.matches("[data-summary]")) updateBookingSummary(); });
+      document.addEventListener("change", (e) => { if(e.target.matches("[data-summary]")) updateBookingSummary(); });
       $("#bg").onclick = () => B.toggle("menu");
       addEventListener("hashchange", render);
       apply();

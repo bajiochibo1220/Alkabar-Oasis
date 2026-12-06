@@ -204,6 +204,7 @@ ALTER TABLE job_files ADD COLUMN quote_id uuid UNIQUE REFERENCES quotes(id);
 -- ---------- CRM + audit ----------
 CREATE TABLE leads (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  public_ref text UNIQUE,
   company text, contact text, email text, phone text, message text,
   estimated_value numeric(14,2) NOT NULL DEFAULT 0 CHECK (estimated_value >= 0),
   assigned_to uuid REFERENCES staff_users(id),

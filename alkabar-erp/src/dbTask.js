@@ -18,6 +18,8 @@ const tasks = {
   "migrate:erp": "db/migrations/004_erp_workflows.sql",
   "migrate:social-services": "db/migrations/005_social_service_details.sql",
   "migrate:homepage": "db/migrations/006_homepage_copy.sql",
+  "migrate:depot-site": "db/migrations/007_container_depot_site.sql",
+  "migrate:public-bookings": "db/migrations/008_public_booking_requests.sql",
 };
 const task = process.argv[2];
 if (!tasks[task])

@@ -233,6 +233,53 @@ pub.post(
     res.status(201).json({ ok: true });
   }),
 );
+pub.post("/bookings", limiter(8, 60), h(async (req, res) => {
+  const b = z.object({
+    company: z.string().trim().max(160).optional(),
+    contact: z.string().trim().min(2).max(120),
+    email: z.string().trim().email().max(200).transform((v) => v.toLowerCase()),
+    phone: z.string().trim().max(40).optional(),
+    request_type: z.string().trim().min(2).max(100),
+    service: z.string().trim().max(120).optional(),
+    origin: z.string().trim().max(160).optional(),
+    container_number: z.string().trim().max(40).optional(),
+    size: z.string().trim().max(60).optional(),
+    shipping_line: z.string().trim().max(100).optional(),
+    units: z.number().int().min(1).max(100000).optional(),
+    requested_date: z.string().max(20).optional(),
+    duration_days: z.number().int().min(1).max(3650).optional(),
+    instructions: z.string().trim().max(1500).optional(),
+    website: z.string().optional(),
+  }).parse(req.body);
+  if (b.website) return res.status(202).json({ ok: true });
+  const message = [
+    `Request type: ${b.request_type}`, `Service: ${b.service || "Not specified"}`,
+    `Arriving from: ${b.origin || "Not specified"}`, `Container: ${b.container_number || "Not specified"}`,
+    `Size: ${b.size || "Not specified"}`, `Shipping line / owner: ${b.shipping_line || "Not specified"}`,
+    `Units: ${b.units || "Not specified"}`, `Requested date: ${b.requested_date || "Not specified"}`,
+    `Expected duration (days): ${b.duration_days || "Not specified"}`, `Instructions: ${b.instructions || "None"}`,
+  ].join("\n");
+  const r = await pool.query(
+    `INSERT INTO leads(public_ref,company,contact,email,phone,message,source)
+     VALUES ('AK-'||to_char(current_date,'YY')||'-'||lpad(nextval('lead_ref_seq')::text,6,'0'),$1,$2,$3,$4,$5,'Website')
+     RETURNING public_ref`,
+    [b.company || null, b.contact, b.email, b.phone || null, message],
+  );
+  const reference = r.rows[0].public_ref;
+  if (NOTIFY_EMAIL) mail(NOTIFY_EMAIL, `Website booking request ${reference}: ${b.contact}`, `${b.company || ""}\n${b.email} ${b.phone || ""}\n\n${message}`).catch(console.error);
+  res.status(201).json({ ok: true, reference });
+}));
+pub.post("/bookings/track", limiter(20, 60), h(async (req, res) => {
+  const b = z.object({ reference: z.string().trim().min(5).max(32), contact: z.string().trim().min(5).max(200) }).parse(req.body);
+  const isEmail = b.contact.includes("@");
+  const { rows } = await pool.query(
+    `SELECT public_ref AS reference,status,created_at FROM leads
+     WHERE (public_ref=$1 OR (source='Website' AND upper(split_part(split_part(message,'Container: ',2),E'\\n',1))=upper($1)))
+       AND (( $2::boolean AND lower(email)=lower($3)) OR (NOT $2::boolean AND regexp_replace(coalesce(phone,''),'\\D','','g')=regexp_replace($3,'\\D','','g'))) LIMIT 1`,
+    [b.reference.toUpperCase(), isEmail, b.contact],
+  );
+  rows[0] ? res.json(rows[0]) : res.status(404).json({ error: "We could not find a request with that reference and contact detail." });
+}));
 pub.get(
   "/site",
   h(async (req, res) => {
@@ -1555,6 +1602,10 @@ const SITE_KEYS = [
   "hero_eyebrow",
   "hero_title",
   "hero_text",
+  "home_about_heading", "home_about_text", "home_why_heading", "home_why_text",
+  "journey_heading", "journey_text", "facility_heading", "facility_text",
+  "partner_heading", "partner_text", "faq_1_question", "faq_1_answer",
+  "faq_2_question", "faq_2_answer", "faq_3_question", "faq_3_answer",
   "vision_heading",
   "vision_text",
   "mission_heading",
