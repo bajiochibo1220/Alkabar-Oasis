@@ -89,7 +89,7 @@
         position: absolute;
         inset: 0;
         z-index: 0;
-        background: color-mix(in srgb, var(--bg2) 15%, transparent);
+        background: color-mix(in srgb, var(--bg2) 94%, transparent);
         -webkit-backdrop-filter: blur(16px) saturate(160%);
         backdrop-filter: blur(16px) saturate(160%);
         border-bottom: 1px solid rgba(255, 255, 255, 0.12);
@@ -111,6 +111,7 @@
         font-size: 14px;
         font-weight: 600;
       }
+      .topbar[hidden] { display: none; }
       .topbar-social,
       .topbar-contact {
         display: flex;
@@ -595,12 +596,15 @@
       }
       .social-dock {
         position: fixed;
+        left: 18px;
         right: 18px;
         bottom: calc(18px + env(safe-area-inset-bottom, 0px));
         display: flex;
         align-items: center;
         gap: 8px;
+        justify-content: flex-start;
         z-index: 60;
+        pointer-events: none;
       }
       .social-dock a {
         width: 46px;
@@ -614,8 +618,10 @@
         box-shadow: 0 4px 16px #0005;
         font-weight: 800;
         font-size: 14px;
+        pointer-events: auto;
       }
       .social-dock a[data-social="whatsapp"] {
+        margin-left: auto;
         background: #25d366;
         color: white;
         border-color: #25d366;
@@ -875,6 +881,7 @@
       }
       @media (max-width: 520px) {
         .social-dock {
+          left: 10px;
           right: 10px;
           bottom: calc(10px + env(safe-area-inset-bottom, 0px));
           gap: 5px;
@@ -1056,6 +1063,7 @@
         $(".topbar-contact").hidden = !phone && !email;
         $("#top-social").innerHTML = socialLinksMarkup("top-social-link");
         $("#top-social").hidden = !$("#top-social").childElementCount;
+        $(".topbar").hidden = $(".topbar-contact").hidden && $("#top-social").hidden;
         renderFooter();
         renderSocialDock();
       }

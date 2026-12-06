@@ -749,6 +749,37 @@ app.use("/api/portal", portal);
 // Staff routes use role checks for writes that affect operations, finance,
 // customer accounts, and public website content.
 const staff = express.Router();
+staff.get("/setup-status", h(async (_req, res) => {
+  const r = await pool.query("SELECT EXISTS (SELECT 1 FROM staff_users) AS configured");
+  res.json({ configured: r.rows[0].configured });
+}));
+staff.post("/setup-admin", limiter(5, 60), h(async (req, res) => {
+  const b = z.object({
+    name: z.string().trim().min(2).max(120),
+    email: z.string().trim().email().max(254),
+    password: z.string().min(12).max(128),
+  }).parse(req.body);
+  const passwordHash = await argon2.hash(b.password);
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(72419031)");
+    const exists = await client.query("SELECT EXISTS (SELECT 1 FROM staff_users) AS configured");
+    if (exists.rows[0].configured) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "Initial admin setup has already been completed." });
+    }
+    await client.query(
+      "INSERT INTO staff_users(email,name,password_hash,role) VALUES ($1,$2,$3,'admin')",
+      [b.email, b.name, passwordHash],
+    );
+    await client.query("COMMIT");
+    res.status(201).json({ message: "Admin account created. Sign in with your email and password." });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally { client.release(); }
+}));
 staff.post(
   "/login",
   limiter(10, 15),
@@ -791,7 +822,20 @@ const need =
       res.status(401).json({ error: "Not signed in" });
     }
   };
-
+staff.get("/users", need("admin"), h(async (_req, res) => {
+  res.json((await pool.query("SELECT id,email,name,role,active,created_at FROM staff_users ORDER BY created_at")).rows);
+}));
+staff.post("/users", need("admin"), h(async (req, res) => {
+  const b = z.object({
+    name: z.string().trim().min(2).max(120),
+    email: z.string().trim().email().max(254),
+    password: z.string().min(12).max(128),
+    role: z.enum(["ops_manager", "clerk", "finance"]),
+  }).parse(req.body);
+  const hash = await argon2.hash(b.password);
+  await pool.query("INSERT INTO staff_users(email,name,password_hash,role) VALUES ($1,$2,$3,$4)", [b.email,b.name,hash,b.role]);
+  res.status(201).json({ message: "Staff account created." });
+}));
 staff.get(
   "/portal-users",
   need("admin", "ops_manager"),

@@ -511,6 +511,15 @@
         /><button class="b" onclick="A.login()">Sign in</button>
         <p id="lm" class="neg"></p>
       </div>
+      <div class="c" id="setupbox" hidden>
+        <h2>One-time first admin setup</h2>
+        <p class="mu">Create the first ERP admin account. This form closes after setup is complete.</p>
+        <label>Full name</label><input id="sa_name" autocomplete="name" />
+        <label>Email</label><input id="sa_email" type="email" autocomplete="email" />
+        <label>Password (at least 12 characters)</label><input id="sa_password" type="password" autocomplete="new-password" />
+        <button class="b" onclick="A.setupAdmin()">Create first admin account</button>
+        <p id="sam" class="neg"></p>
+      </div>
     </div>
     <div id="shell" hidden>
       <header class="top">
@@ -615,7 +624,7 @@
         ["Finance", [["Job costing", "files"]]],
         ["Reports", [["Job status", "report-status"]]],
         ["System", [["Entity management", "entities"]]],
-        ["Admin", [["Website content", "site"]]],
+        ["Admin", [["Website content", "site"], ["Staff accounts", "staff"]]],
       ];
       function nav(h) {
         const on = (k) => h === k || (k === "files" && h.startsWith("file-"));
@@ -649,6 +658,10 @@
           )
           .join("");
       const V = {
+        async staff() {
+          const users = await api("/users");
+          return `<h1>Staff accounts</h1><p class="mu">Create staff sign-in credentials. Admin access remains limited to the first admin account.</p><div class="c"><h2>Create staff account</h2><div class="g2"><div><label>Full name</label><input id="st_name"></div><div><label>Email</label><input id="st_email" type="email"></div><div><label>Temporary password (12+ characters)</label><input id="st_password" type="password"></div><div><label>Role</label><select id="st_role"><option value="ops_manager">Operations manager</option><option value="clerk">Clerk</option><option value="finance">Finance</option></select></div></div><button class="b" onclick="A.createStaff()">Create staff account</button></div>${tbl(["Name","Email","Role","Status"],users.map(u=>`<tr>${td("Name",esc(u.name))}${td("Email",esc(u.email))}${td("Role",esc(u.role.replaceAll("_"," ")))}${td("Status",u.active?"Active":"Inactive")}</tr>`))}`;
+        },
         async dash() {
           const d = await api("/dashboard"),
             c = (n, t, k) =>
@@ -909,6 +922,18 @@ ${tbl(["Company","Contact","Source","Est. value","Status","Assigned to","Actions
             $("#lm").textContent = e.message;
           }
         },
+        async setupAdmin() {
+          const msg = $("#sam"); msg.textContent = "";
+          try {
+            const r = await fetch("/api/staff/setup-admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: v("sa_name"), email: v("sa_email"), password: v("sa_password") }) });
+            const d = await r.json(); if (!r.ok) throw new Error(d.error || "Could not create admin account");
+            $("#setupbox").hidden = true; msg.textContent = d.message; $("#lm").textContent = d.message;
+          } catch (e) { msg.textContent = e.message; }
+        },
+        async createStaff() {
+          try { await api("/users", { m: "POST", b: { name: v("st_name"), email: v("st_email"), password: v("st_password"), role: v("st_role") } }); toast("Staff account created"); render(); }
+          catch (e) { toast(e.message, 1); }
+        },
         logout() {
           T = null;
           sessionStorage.clear();
@@ -1134,7 +1159,10 @@ ${tbl(["Company","Contact","Source","Est. value","Status","Assigned to","Actions
             $("#lg").hidden = false;
           }
         } catch {}
-        T ? start() : ($("#login").hidden = false);
+        if (T) start(); else {
+          $("#login").hidden = false;
+          try { const status = await fetch("/api/staff/setup-status").then(r => r.json()); $("#setupbox").hidden = status.configured; } catch {}
+        }
       })();
     </script>
   </body>
