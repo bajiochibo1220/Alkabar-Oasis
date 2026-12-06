@@ -594,46 +594,9 @@
       .pcont {
         min-width: 0;
       }
-      .social-dock {
-        position: fixed;
-        left: 18px;
-        right: 18px;
-        bottom: calc(18px + env(safe-area-inset-bottom, 0px));
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        justify-content: flex-start;
-        z-index: 60;
-        pointer-events: none;
-      }
-      .social-dock a {
-        width: 46px;
-        height: 46px;
-        display: grid;
-        place-items: center;
-        border-radius: 50%;
-        background: var(--bg2);
-        color: var(--tx);
-        border: 1px solid var(--bd);
-        box-shadow: 0 4px 16px #0005;
-        font-weight: 800;
-        font-size: 14px;
-        pointer-events: auto;
-      }
-      .social-dock a[data-social="whatsapp"] {
-        margin-left: auto;
-        background: #25d366;
-        color: white;
-        border-color: #25d366;
-        font-size: 12px;
-      }
-      .social-dock a:focus-visible {
-        outline: 3px solid var(--ac);
-        outline-offset: 2px;
-      }
       footer {
         border-top: 1px solid var(--bd);
-        padding: 48px max(20px, calc((100vw - 1200px) / 2)) 96px;
+        padding: 48px max(20px, calc((100vw - 1200px) / 2)) 28px;
         color: var(--mu);
         font-size: 13px;
         background: color-mix(in srgb, var(--bg2) 72%, var(--bg));
@@ -703,6 +666,11 @@
         background: #25d366;
         font-size: 11px;
       }
+      .footer-social-empty {
+        margin: 0;
+        font-size: 12px;
+        line-height: 1.6;
+      }
       .footer-bottom {
         max-width: 1200px;
         margin: 32px auto 0;
@@ -714,7 +682,7 @@
         .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       }
       @media (max-width: 520px) {
-        footer { padding: 36px 20px 96px; }
+        footer { padding: 36px 20px 24px; }
         .footer-grid { grid-template-columns: 1fr; gap: 26px; }
       }
       @media (max-width: 900px) {
@@ -880,16 +848,6 @@
         }
       }
       @media (max-width: 520px) {
-        .social-dock {
-          left: 10px;
-          right: 10px;
-          bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-          gap: 5px;
-        }
-        .social-dock a {
-          width: 40px;
-          height: 40px;
-        }
         .hero h1 {
           font-size: clamp(42px, 12vw, 58px);
         }
@@ -921,7 +879,6 @@
     </header>
     <main id="app"></main>
     <footer id="ft"></footer>
-    <div id="social-dock" class="social-dock" aria-label="Contact and social links"></div>
     <script>
       // Public copy and service cards are loaded from the database so staff
       // edits in the ERP appear on the website without a code deployment.
@@ -1017,9 +974,6 @@
           links.push(`<a class="${className}" href="https://wa.me/${digits}" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" title="WhatsApp" data-social="whatsapp">WA</a>`);
         return links.join("");
       }
-      function renderSocialDock() {
-        $("#social-dock").innerHTML = socialLinksMarkup("social-link");
-      }
       const heroTitleMarkup = (title) => esc(title).replace(/\b(delivered)\b/i, "<em>$1</em>");
       function renderFooter() {
         const name = S.brand_name || "Alkabar Oasis";
@@ -1035,11 +989,12 @@
           /^[1-9]\d{7,14}$/.test(digits) ? `<li><a href="https://wa.me/${digits}" target="_blank" rel="noopener noreferrer">WhatsApp: ${esc(S.contact_whatsapp)}</a></li>` : "",
           S.contact_address ? `<li>${esc(S.contact_address)}</li>` : "",
         ].filter(Boolean).join("");
+        const footerSocials = socialLinksMarkup("footer-social-link");
         $("#ft").innerHTML = `<div class="footer-grid">
           <section class="footer-brand">${S.logo ? `<img src="${esc(S.logo)}" alt="${esc(name)} logo">` : ""}<strong>${esc(name)}</strong>${S.brand_tagline ? `<p>${esc(S.brand_tagline)}</p>` : ""}</section>
           <section><h2>Explore</h2><nav class="footer-menu" aria-label="Footer navigation">${links.map(([label, href]) => `<a href="${href}">${label}</a>`).join("")}</nav></section>
           <section><h2>Our services</h2><ul class="footer-services">${SV.map((service) => `<li><a href="#service-${encodeURIComponent(service.id)}">${esc(service.title)}</a></li>`).join("")}</ul></section>
-          <section><h2>Contact us</h2><ul class="footer-contact-list">${contacts || `<li>${esc(S.footer_text || "Contact details coming soon")}</li>`}</ul><h2 style="margin-top:20px">Follow us</h2><div class="footer-social-links" aria-label="Social media">${socialLinksMarkup("footer-social-link")}</div></section>
+          <section><h2>Contact us</h2><ul class="footer-contact-list">${contacts || `<li>${esc(S.footer_text || "Contact details coming soon")}</li>`}</ul><h2 style="margin-top:20px">Follow us</h2><div class="footer-social-links" aria-label="Social media">${footerSocials || `<p class="footer-social-empty">Add social profile URLs and a WhatsApp number under ERP → Admin → Website content to show these links.</p>`}</div></section>
         </div><div class="footer-bottom">${esc(S.footer_text || `© ${name}`)}</div>`;
       }
       const form = (t) =>
@@ -1065,7 +1020,6 @@
         $("#top-social").hidden = !$("#top-social").childElementCount;
         $(".topbar").hidden = $(".topbar-contact").hidden && $("#top-social").hidden;
         renderFooter();
-        renderSocialDock();
       }
       function nav(h) {
         const L = [
