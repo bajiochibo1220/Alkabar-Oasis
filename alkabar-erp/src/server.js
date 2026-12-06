@@ -808,20 +808,29 @@ staff.post(
 );
 const need =
   (...roles) =>
-  (req, res, next) => {
+  h(async (req, res, next) => {
+    let p;
     try {
-      const p = jwt.verify(
+      p = jwt.verify(
         (req.headers.authorization || "").replace(/^Bearer /, ""),
         STAFF_JWT_SECRET,
       );
-      if (p.typ !== "staff" || (roles.length && !roles.includes(p.role)))
-        return res.status(403).json({ error: "Forbidden" });
-      req.staff = p;
-      next();
     } catch {
-      res.status(401).json({ error: "Not signed in" });
+      return res.status(401).json({ error: "Not signed in" });
     }
-  };
+    if (p.typ !== "staff")
+      return res.status(403).json({ error: "Forbidden" });
+    const result = await pool.query(
+      "SELECT role, active FROM staff_users WHERE id=$1",
+      [p.sub],
+    );
+    const user = result.rows[0];
+    if (!user?.active) return res.status(401).json({ error: "Not signed in" });
+    if (roles.length && !roles.includes(user.role))
+      return res.status(403).json({ error: "Forbidden" });
+    req.staff = { ...p, role: user.role };
+    next();
+  });
 staff.get("/users", need("admin"), h(async (_req, res) => {
   res.json((await pool.query("SELECT id,email,name,role,active,created_at FROM staff_users ORDER BY created_at")).rows);
 }));
