@@ -772,16 +772,18 @@
           right: 0;
           bottom: 0;
           width: min(82vw, 320px);
+          max-width: 100vw;
           background: var(--bg2);
           flex-direction: column;
           align-items: stretch;
           gap: 0;
-          padding: calc(70px + env(safe-area-inset-top, 0px)) 20px 20px;
+          padding: calc(70px + env(safe-area-inset-top, 0px)) 20px calc(20px + env(safe-area-inset-bottom, 0px));
           transform: translateX(100%);
           transition: transform 0.25s;
           z-index: 40;
           margin: 0;
           overflow-y: auto;
+          overscroll-behavior: contain;
           border-left: 1px solid var(--bd);
         }
         .nav-close {
@@ -802,6 +804,9 @@
         }
         body.menu header nav {
           transform: none;
+        }
+        body.menu {
+          overflow: hidden;
         }
         body.menu #bg {
           visibility: hidden;
@@ -1043,8 +1048,17 @@
       .request-summary { position:sticky; top:140px; padding:24px; background:#f8f6fb; color:#27213c; }
       .notice { padding:14px; margin-top:14px; border-left:3px solid #f36b21; background:#282440; color:#f5f2f8; }
       .map-frame { width:100%; height:350px; border:0; }
-      @media(max-width:1050px) { .brand{min-width:70px}.brand img{width:72px}header nav{gap:10px;font-size:10px}.mega-menu{left:auto;right:0} }
-      @media(max-width:900px) { header nav{font-size:13px}.nav-close{display:grid}.nav-group{width:100%}.mega-menu{position:static;width:auto;grid-template-columns:1fr;background:#211e3c;padding:14px;box-shadow:none}.nav-group:hover .mega-menu{display:none}.nav-group.open .mega-menu{display:grid}.stat-strip{grid-template-columns:repeat(2,1fr)}.intro-grid{grid-template-columns:1fr;gap:38px}.number-grid,.feature-grid,.why-grid{grid-template-columns:repeat(2,1fr)}.offer-grid{grid-template-columns:1fr}.offer.popular{transform:none}.regional-grid{grid-template-columns:repeat(3,1fr)} }
+      @media(max-width:1050px) {
+        .burger{display:block}
+        header nav{position:fixed;top:0;right:0;bottom:0;width:min(82vw,360px);max-width:100vw;background:var(--bg2);flex-direction:column;align-items:stretch;gap:0;padding:calc(70px + env(safe-area-inset-top,0px)) 20px calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(100%);transition:transform .25s;z-index:40;margin:0;overflow-y:auto;overscroll-behavior:contain;border-left:1px solid var(--bd);font-size:13px}
+        .nav-close{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:14px;width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--bd);border-radius:50%;background:var(--card);color:var(--tx);font:28px/1 Montserrat,system-ui,sans-serif;cursor:pointer;z-index:45}
+        body.menu header nav{transform:none}body.menu{overflow:hidden}
+        header nav>.nav-group>a,header nav>.btn{display:block;width:100%;padding:16px 4px;text-align:left;border-bottom:1px solid var(--bd)}
+        header nav>.btn{margin-top:12px;text-align:center}
+        .nav-group>a::after{content:none!important}
+        .mega-menu,.nav-group:hover .mega-menu,.nav-group:focus-within .mega-menu,.nav-group.open .mega-menu{display:none!important}
+      }
+      @media(max-width:900px) { header nav{font-size:13px}.nav-close{display:grid}.nav-group{width:100%}.nav-group>a{width:100%;padding:16px 4px!important}.nav-group>a::after{content:none!important}.mega-menu,.nav-group:hover .mega-menu,.nav-group:focus-within .mega-menu,.nav-group.open .mega-menu{display:none!important}.stat-strip{grid-template-columns:repeat(2,1fr)}.intro-grid{grid-template-columns:1fr;gap:38px}.number-grid,.feature-grid,.why-grid{grid-template-columns:repeat(2,1fr)}.offer-grid{grid-template-columns:1fr}.offer.popular{transform:none}.regional-grid{grid-template-columns:repeat(3,1fr)} }
       @media(max-width:600px) { .section-head{grid-template-columns:1fr;gap:8px}.number-grid,.feature-grid,.why-grid{grid-template-columns:1fr}.journey{min-height:440px;flex-direction:column}.journey-stage{min-height:44px}.journey-stage.active{flex:5}.gallery-grid{grid-template-columns:repeat(2,1fr);grid-auto-rows:140px}.hero-actions{display:grid}.form-grid{grid-template-columns:1fr}.regional-grid{grid-template-columns:repeat(2,1fr)}.photo-collage{min-height:360px}.brand img{width:64px;height:54px} }
       .hero-kicker { margin:6px 0 18px; padding-left:42px; font-size:12px!important; font-weight:800; letter-spacing:.24em; }
       .hero-kicker::before { content:""; display:inline-block; width:34px; height:1px; margin:0 10px 4px -42px; background:#f36b21; }
@@ -1085,8 +1099,8 @@
     </div>
     <header>
       <a href="#home" class="brand" id="brand" aria-label="Alkabar home"></a
-      ><button class="burger" id="bg" aria-label="Menu">☰</button>
-      <nav id="nav"></nav>
+      ><button class="burger" id="bg" type="button" aria-label="Open navigation menu" aria-controls="nav" aria-expanded="false">☰</button>
+      <nav id="nav" aria-label="Main navigation"></nav>
       <button class="btn theme-toggle" id="th" aria-label="Toggle light and dark mode" title="Toggle light and dark mode">☀</button>
     </header>
     <main id="app"></main>
@@ -1267,6 +1281,12 @@
         const safeHref=(url)=>/^(#[a-zA-Z0-9\/_-]+|tel:\+?[0-9 -]{7,25}|mailto:[^\s@]+@[^\s@]+\.[^\s@]+|https:\/\/[^\s"'<>]+)$/.test(url||"")?url:"#home";
         const group = ([label,key,columns,promo,title,button,href]) => `<div class="nav-group"><a href="#${esc(key)}" class="${h===key?"on":""}">${esc(label)}</a><div class="mega-menu">${columns.map(([heading,...items])=>`<div><h3>${esc(heading)}</h3>${items.map(item=>{const [text,...rest]=item.split("|");return `<a href="${esc(safeHref(rest.join("|")))}">${esc(text)}</a>`}).join("")}</div>`).join("")}<div class="mega-promo"><span class="lab">${esc(promo)}</span><strong>${esc(title)}</strong><a href="${esc(safeHref(href))}">${esc(button)} →</a></div></div></div>`;
         $("#nav").innerHTML = `<button class="nav-close" type="button" data-close-menu aria-label="Close menu">×</button>${menu.map(group).join("")}<a class="btn or" href="#portal">${esc(S.nav_portal_label||"LINE PORTAL")}</a><a class="btn" href="#book">${esc(S.nav_quote_label||"REQUEST QUOTE")}</a>`;
+      }
+      function setMenuOpen(open, restoreFocus = false) {
+        B.toggle("menu", open);
+        $("#bg").setAttribute("aria-expanded", String(open));
+        if (open) $("#nav .nav-close")?.focus();
+        else if (restoreFocus) $("#bg").focus();
       }
       const V = {
         home: () =>
@@ -1521,26 +1541,30 @@
       };
       document.addEventListener("click", (e) => {
         if (e.target.closest("[data-close-menu]")) {
-          B.remove("menu");
+          setMenuOpen(false, true);
           return;
         }
-        const d = e.target.closest(".nav-group>a");
-        if (d && matchMedia("(max-width:900px)").matches) {
-          e.preventDefault();
-          d.parentNode.classList.toggle("open");
-          return;
-        }
-        if (
-          B.contains("menu") &&
-          (e.target.closest("nav a") || !e.target.closest("nav,#bg"))
-        )
-          B.remove("menu");
+        if (B.contains("menu") && (e.target.closest("nav a") || !e.target.closest("nav,#bg"))) setMenuOpen(false);
         const a = e.target.closest("[data-a]");
         if (a && ACT[a.dataset.a]) ACT[a.dataset.a](a.dataset.i, a);
       });
+      document.addEventListener("keydown", (e) => {
+        if (!B.contains("menu")) return;
+        if (e.key === "Escape") {
+          e.preventDefault();
+          setMenuOpen(false, true);
+          return;
+        }
+        if (e.key !== "Tab") return;
+        const items = [...$("#nav").querySelectorAll('a[href],button:not([disabled])')].filter((item) => item.getClientRects().length);
+        const first = items[0], last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      });
       document.addEventListener("input", (e) => { if(e.target.matches("[data-summary]")) updateBookingSummary(); });
       document.addEventListener("change", (e) => { if(e.target.matches("[data-summary]")) updateBookingSummary(); });
-      $("#bg").onclick = () => B.toggle("menu");
+      $("#bg").onclick = () => setMenuOpen(!B.contains("menu"));
+      addEventListener("resize", () => { if (innerWidth > 1050 && B.contains("menu")) setMenuOpen(false); });
       addEventListener("hashchange", render);
       apply();
       render();
