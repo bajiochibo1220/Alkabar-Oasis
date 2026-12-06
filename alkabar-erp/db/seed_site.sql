@@ -42,3 +42,27 @@ INSERT INTO services(title,summary,sort) SELECT * FROM (VALUES
 ('Clearing & Forwarding','Integrated customs and forwarding support.',5),
 ('Transport & Returns','Container transportation and empty returns beyond the depot gate.',6)
 ) AS v(title,summary,sort) WHERE NOT EXISTS (SELECT 1 FROM services);
+INSERT INTO site_settings(key,value) VALUES
+('home_about_heading','A strategic depot for Mombasa'),
+('home_about_text','Alkabar Container Depot is a professionally managed depot in Changamwe Industrial Area, approximately 2.6 km from the Port of Mombasa. Developed on approximately 8 acres, with 2.34 acres for expansion, it provides storage, handling, specialised equipment support and integrated logistics. Planned capacity is 7,500+ TEUs, supported by dedicated blocks and a metre-gauge railway siding.'),
+('home_why_heading','Strategically Located. Built for Scale. Ready for Growth.'),
+('home_why_text','10.34 acres of land, planned capacity of 7,500+ TEUs and reach-stacker handling.'),
+('services_heading','Depot & Logistics Services'),('services_intro','Complete container solutions - from gate-in to final delivery.'),
+('journey_heading','Follow a Container Through Alkabar'),('journey_text','Tap or hover a stage to open it.'),
+('facility_heading','A Purpose-Built Depot Site'),('facility_text','Controlled access, on-site administration and a paved operating yard.'),
+('options_heading','Storage and Logistics Options'),('options_intro','Choose storage, dedicated space or integrated logistics support.'),
+('partner_heading','A Depot That Acts as an Extension of Your Logistics Team.'),('partner_text','Tell us about your operation and how we can support it.'),
+('regional_heading','Gateway to East & Central Africa'),('regional_intro','Connected to the Northern Corridor and regional markets.'),
+('home_quote_heading','Ready to Secure Depot Space?'),('home_quote_text','Tell us what you need and we will respond with a tailored quotation.'),
+('contact_heading','Our team is available by phone 24/7.'),('contact_intro','Call, email or visit our Changamwe depot.'),
+('hero_1_cta1_label','REQUEST DEPOT SPACE'),('hero_1_cta1_href','#book'),('hero_1_cta2_label','VIEW OUR CAPABILITIES'),('hero_1_cta2_href','#home/hi-services'),
+('hero_2_eyebrow','PROFESSIONALLY MANAGED'),('hero_2_title','Changamwe Industrial Area - Mombasa'),('hero_2_text','Your depot partner in Mombasa.'),('hero_2_cta1_label','OUR STORY'),('hero_2_cta1_href','#about'),('hero_2_cta2_label','VISIT US'),('hero_2_cta2_href','#contact'),
+('hero_3_eyebrow','INTEGRATED LOGISTICS'),('hero_3_title','Clearing - Transport - Returns'),('hero_3_text','Integrated logistics support from depot to destination.'),('hero_3_cta1_label','VIEW SERVICES'),('hero_3_cta1_href','#services'),('hero_3_cta2_label','GET A QUOTE'),('hero_3_cta2_href','#book'),
+('hero_4_eyebrow','NEW REACH STACKER'),('hero_4_title','Empty Container Handling'),('hero_4_text','Safe, efficient depot operations.'),('hero_4_cta1_label','OUR FACILITY'),('hero_4_cta1_href','#facilities'),('hero_4_cta2_label','PARTNER WITH US'),('hero_4_cta2_href','#partners'),
+('hero_5_eyebrow','2.6 KM FROM THE PORT'),('hero_5_title','7,500+ TEU Planned Capacity'),('hero_5_text','Mombasa''s strategic depot, with room to grow.'),('hero_5_cta1_label','CONTACT US'),('hero_5_cta1_href','#contact'),('hero_5_cta2_label','OUR STORY'),('hero_5_cta2_href','#about'),
+('faq_4_question','Do you offer clearing and transport?'),('faq_4_answer','Integrated clearing, forwarding, container transportation and empty-return support can be requested.'),
+('faq_5_question','Is there rail access?'),('faq_5_answer','A metre-gauge railway siding runs behind the depot. Contact us to confirm current arrangements.'),
+('faq_6_question','Do you handle reefers and open tops?'),('faq_6_answer','Reefer plug-in and monitoring, and open-top handling can be discussed with your specific requirements.'),
+('faq_7_question','How do I get a quotation?'),('faq_7_answer','Send your service, volume and start date. Our team will review your requirements.'),
+('nav_menu_json',''),('nav_portal_label','LINE PORTAL'),('nav_quote_label','REQUEST QUOTE')
+ON CONFLICT (key) DO NOTHING;

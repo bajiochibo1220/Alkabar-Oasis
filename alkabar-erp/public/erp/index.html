@@ -780,11 +780,13 @@ ${tbl(["Name","Type","Contact","Portal access","Status","Actions"],l.map(x=>`<tr
 <div class="c"><div class="row"><h2>Work orders by workflow & current milestone event</h2><span class="p">${data.count} row(s)</span></div>${tbl(["WO #","Container no","Job / T/D number","Customer","Last event recorded","Next action","Event timestamp","Status"],rows.map(x=>`<tr>${td("WO #",esc(x.wo_no||"—"))}${td("Container no",esc(x.container_no||"—"))}${td("Job / T/D number",`${esc(x.job_ref)}<div class="mu">${esc(x.workflow)}</div>`)}${td("Customer",esc(x.customer))}${td("Last event recorded",esc(x.last_event))}${td("Next action",esc(x.next_action))}${td("Event timestamp",x.event_at?new Date(x.event_at).toLocaleString():"—")}${td("Status",`<span class="p ${x.status==='active'?'g':''}">${esc(x.status)}</span>`)}</tr>`))}</div>`;
         },
         async approvals() {
-          const [l, cs] = await Promise.all([
+          const [l, cs, delivery] = await Promise.all([
             api("/portal-users?status=" + pu),
             api("/entities?role=customer"),
+            api("/system-status"),
           ]);
-          return `<h1>Portal approvals</h1><p class="mu">Link each website sign-up to a customer so they only see that customer's data.</p><div class="tabs">${["pending", "active", "suspended"].map((s) => `<button class="${pu === s ? "on" : ""}" onclick="pu='${s}';render()">${s}</button>`).join("")}</div>${l.map((u) => `<div class="c"><div class="row"><div><b>${esc(u.name)}</b> <span class="p ${u.email_verified_at ? "g" : ""}">${u.email_verified_at ? "email verified" : "email not verified"}</span><div class="mu">${esc(u.email)} · ${esc(u.phone || "")} · ${esc(u.client_type_requested || "Client")} · asked for: ${esc(u.company_requested || "")}</div></div><div style="min-width:240px">${pu === "active" ? `<button class="b s d" onclick="A.run('/portal-users/${u.id}/suspend','Suspended')">Suspend</button>` : `<select id="u_${u.id}">${opt(cs, "id", "name")}</select><button class="b s" onclick="A.approve('${u.id}')">Approve and link</button>`}</div></div></div>`).join("") || '<div class="c mu">None.</div>'}`;
+          const check = (ok, label) => `<span class="p ${ok ? "g" : "o"}">${ok ? "✓" : "!"} ${label}: ${ok ? "ready" : "not configured"}</span>`;
+          return `<h1>Portal approvals</h1><p class="mu">Review both verification checks, then link the account to a customer. Verification codes and tokens are never shown in ERP.</p><div class="c"><b>Delivery and security readiness</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${check(delivery.emailVerification,"Email verification (SMTP)")}${check(delivery.smsVerification,"SMS verification (Twilio)")}${check(delivery.secureSiteUrl,"HTTPS website URL")}</div></div><div class="tabs">${["pending", "active", "suspended"].map((s) => `<button class="${pu === s ? "on" : ""}" onclick="pu='${s}';render()">${s}</button>`).join("")}</div>${l.map((u) => { const verified=Boolean(u.email_verified_at&&u.phone_verified_at); return `<div class="c"><div class="row"><div><b>${esc(u.name)}</b> <span class="p ${u.email_verified_at ? "g" : "o"}">${u.email_verified_at ? "email verified" : "email pending"}</span> <span class="p ${u.phone_verified_at ? "g" : "o"}">${u.phone_verified_at ? "phone verified" : "SMS pending"}</span><div class="mu">${esc(u.email)} · ${esc(u.phone || "")} · ${esc(u.client_type_requested || "Client")} · asked for: ${esc(u.company_requested || "")}</div><div class="mu">Applied ${new Date(u.created_at).toLocaleString()}</div></div><div style="min-width:240px">${pu === "active" ? `<button class="b s d" onclick="A.run('/portal-users/${u.id}/suspend','Suspended')">Suspend</button>` : `${!verified ? `<button class="b s" onclick="A.run('/portal-users/${u.id}/resend-verification','Verification resent')">Resend missing checks</button>` : ""}<select id="u_${u.id}">${opt(cs, "id", "name")}</select><button class="b s" ${verified?"":"disabled title=\"Both email and phone must be verified first\""} onclick="A.approve('${u.id}')">Approve and link</button>`}</div></div></div>`; }).join("") || '<div class="c mu">None.</div>'}`;
         },
         async leads() {
           const params = new URLSearchParams(Object.fromEntries(Object.entries(leadFilter).filter(([,x])=>x)));
@@ -806,19 +808,25 @@ ${tbl(["Company / Booking Ref","Contact","Source","Est. value","Status","Assigne
               ["hero_eyebrow", "Home page small label"],
               ["hero_title", "Home page title"],
               ["hero_text", "Home page text", "a"],
+              ["nav_menu_json", "Full navigation mega-menu (JSON)", "j"],
+              ["nav_portal_label", "Client portal button label"], ["nav_quote_label", "Request quote button label"],
+              ...Array.from({length:5},(_,i)=>{const n=i+1;return [[`hero_${n}_eyebrow`,`Hero slide ${n}: label`],[`hero_${n}_title`,`Hero slide ${n}: heading`],[`hero_${n}_text`,`Hero slide ${n}: description`,`a`],[`hero_${n}_cta1_label`,`Hero slide ${n}: primary button`],[`hero_${n}_cta1_href`,`Hero slide ${n}: primary link`],[`hero_${n}_cta2_label`,`Hero slide ${n}: secondary button`],[`hero_${n}_cta2_href`,`Hero slide ${n}: secondary link`]]}).flat(),
               ["home_about_heading", "Home: about section heading"],
               ["home_about_text", "Home: about section text", "a"],
               ["home_why_heading", "Home: why choose us heading"],
               ["home_why_text", "Home: why choose us text", "a"],
+              ["services_heading", "Home: services heading"], ["services_intro", "Home: services introduction", "a"],
+              ["options_heading", "Home: options heading"], ["options_intro", "Home: options introduction", "a"],
+              ["regional_heading", "Home: regional markets heading"], ["regional_intro", "Home: regional markets introduction", "a"],
+              ["home_quote_heading", "Home: closing request heading"], ["home_quote_text", "Home: closing request text", "a"],
+              ["contact_heading", "Contact page heading"], ["contact_intro", "Contact page introduction", "a"],
               ["journey_heading", "Home: shipment journey heading"],
               ["journey_text", "Home: shipment journey introduction", "a"],
               ["facility_heading", "Home: facility section heading"],
               ["facility_text", "Home: facility section text", "a"],
               ["partner_heading", "Partner page heading"],
               ["partner_text", "Partner page introduction", "a"],
-              ["faq_1_question", "FAQ 1 question"], ["faq_1_answer", "FAQ 1 answer", "a"],
-              ["faq_2_question", "FAQ 2 question"], ["faq_2_answer", "FAQ 2 answer", "a"],
-              ["faq_3_question", "FAQ 3 question"], ["faq_3_answer", "FAQ 3 answer", "a"],
+              ...Array.from({length:7},(_,i)=>[[`faq_${i+1}_question`,`FAQ ${i+1} question`],[`faq_${i+1}_answer`,`FAQ ${i+1} answer`,`a`]]).flat(),
               ["vision_heading", "Vision heading"],
               ["vision_text", "Vision text", "a"],
               ["mission_heading", "Mission heading"],
@@ -847,8 +855,8 @@ ${tbl(["Company / Booking Ref","Contact","Source","Est. value","Status","Assigne
               ["color_navy", "Main colour", "c"],
               ["color_orange", "Accent colour", "c"],
             ];
-          return `<h1>Website content</h1><p class="mu">Everything here appears on the public website. Nothing on the site is hardcoded.</p><div class="c"><div class="g2">${F.map(([k, t, y]) => `<div><label>${t}</label>${y === "a" ? `<textarea id="s_${k}" rows="4">${esc(s[k] || "")}</textarea>` : `<input id="s_${k}" ${y === "c" ? 'type="color"' : ""} value="${esc(s[k] || (y === "c" ? "#000000" : ""))}">`}</div>`).join("")}<div><label>Logo (PNG, JPG or WebP, under 300 KB)</label><input type="file" accept="image/png,image/jpeg,image/webp" onchange="A.logo(this)">${s.logo ? `<img id="s_logoimg" src="${esc(s.logo)}" style="height:60px;background:#fff;border-radius:8px">` : ""}<input id="s_logo" type="hidden" value="${esc(s.logo || "")}"></div></div><button class="b" onclick="A.saveSite('${F.map((x) => x[0]).join(",")}')">Save website content</button></div>
- <div class="c"><h2>Services (menu and cards)</h2><p class="mu">The detail text appears after a visitor opens a service card.</p>${d.services.map((x) => `<div class="g2" style="border-bottom:1px solid var(--bd);margin-bottom:8px"><div><label>Service name</label><input id="v_t${x.id}" value="${esc(x.title)}"><label>Card summary</label><textarea id="v_s${x.id}" rows="2">${esc(x.summary)}</textarea><label>Service detail text</label><textarea id="v_d${x.id}" rows="5">${esc(x.details||"")}</textarea></div><div><label>Display order</label><input id="v_o${x.id}" type="number" value="${x.sort}"><label><input type="checkbox" id="v_a${x.id}" ${x.active ? "checked" : ""}>Show on website</label><br><button class="b s" onclick="A.svc('${x.id}')">Save</button> <button class="b s d" onclick="if(confirm('Delete this service?'))A.run('/services/${x.id}','Deleted',null,'DELETE')">Delete</button></div></div>`).join("")}<h2>Add service</h2><input id="v_t" placeholder="Title"><textarea id="v_s" rows="2" placeholder="Short description"></textarea><label>Service detail text</label><textarea id="v_d" rows="5" placeholder="What customers should know about this service"></textarea><button class="b" onclick="A.svc()">Add service</button></div>`;
+          return `<h1>Website content</h1><p class="mu">Edit the page copy, five hero slides, contact details, navigation, portal text and colour scheme here. Use the Website media library below for photos and videos. Navigation JSON groups use: [label,key,columns,promo,title,button,href], with column entries [heading,"Link label|#page/section"].</p><div class="c"><div class="g2">${F.map(([k, t, y]) => `<div><label>${t}</label>${y === "a"||y==="j" ? `<textarea id="s_${k}" rows="${y==="j"?14:4}" ${y==="j"?'placeholder=\'[["Home","home",[["Explore","About|#about"]],"WELCOME","Welcome","Start here","#home"]]\'' : ""}>${esc(s[k] || "")}</textarea>` : `<input id="s_${k}" ${y === "c" ? 'type="color"' : ""} value="${esc(s[k] || (y === "c" ? "#000000" : ""))}">`}</div>`).join("")}<div><label>Logo (PNG, JPG or WebP, under 300 KB)</label><input type="file" accept="image/png,image/jpeg,image/webp" onchange="A.logo(this)">${s.logo ? `<img id="s_logoimg" src="${esc(s.logo)}" style="height:60px;background:#fff;border-radius:8px">` : ""}<input id="s_logo" type="hidden" value="${esc(s.logo || "")}"></div></div><button class="b" onclick="A.saveSite('${F.map((x) => x[0]).join(",")}')">Save website content</button></div>
+ <div class="c"><h2>Services (menu and cards)</h2><p class="mu">The detail text appears after a visitor opens a service card.</p>${d.services.map((x) => `<div class="g2" style="border-bottom:1px solid var(--bd);margin-bottom:8px"><div><label>Service name</label><input id="v_t${x.id}" value="${esc(x.title)}"><label>Card summary</label><textarea id="v_s${x.id}" rows="2">${esc(x.summary)}</textarea><label>Service detail text</label><textarea id="v_d${x.id}" rows="5">${esc(x.details||"")}</textarea></div><div><label>Display order</label><input id="v_o${x.id}" type="number" value="${x.sort}"><label><input type="checkbox" id="v_a${x.id}" ${x.active ? "checked" : ""}>Show on website</label><br><button class="b s" onclick="A.svc('${x.id}')">Save</button> <button class="b s d" onclick="if(confirm('Delete this service?'))A.run('/services/${x.id}','Deleted',null,'DELETE')">Delete</button></div></div>`).join("")}<h2>Add service</h2><input id="v_t" placeholder="Title"><textarea id="v_s" rows="2" placeholder="Short description"></textarea><label>Service detail text</label><textarea id="v_d" rows="5" placeholder="What customers should know about this service"></textarea><button class="b" onclick="A.svc()">Add service</button></div><div class="c"><h2>Website media library</h2><p class="mu">Upload public website photos or videos. Use slot <code>hero_1</code> through <code>hero_5</code> to replace a hero slide, or match an existing photo filename such as <code>bcd-yard.jpg</code> to replace that photo across the site. Unslotted assets appear in the gallery. Uploads replace the existing asset in the same slot.</p><div class="g2"><div><label>Photo or video</label><input id="sm_file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime"><label>Asset title</label><input id="sm_title"><label>Alt text / video description</label><input id="sm_alt"></div><div><label>Slot (optional)</label><input id="sm_slot" placeholder="hero_1 or bcd-yard.jpg"><label>Display order</label><input id="sm_sort" type="number" value="0"><p class="mu">Image limit: 20 MB. Video limit: 100 MB. Accepted formats are PNG, JPG, WebP, GIF, MP4, WebM and MOV.</p><button class="b" onclick="A.uploadSiteMedia()">Upload media</button></div></div>${(d.media||[]).map(x=>`<div class="row" style="gap:14px;border-top:1px solid var(--bd);padding:12px 0"><div style="width:120px;flex:none">${x.asset_type==="video"?`<video controls preload="metadata" style="width:100%;max-height:76px"><source src="${esc(x.secure_url)}" type="video/${esc(x.format)}"></video>`:`<img src="${esc(x.secure_url)}" alt="${esc(x.alt_text)}" style="width:100%;max-height:76px;object-fit:cover">`}</div><div style="flex:1"><b>${esc(x.title)}</b><div class="mu">${esc(x.asset_type)} · slot ${esc(x.slot||"(gallery)")} · ${esc(x.alt_text||"")}</div><a href="${esc(x.secure_url)}" target="_blank" rel="noopener">Open asset</a></div><button class="b s d" onclick="A.deleteSiteMedia('${x.id}')">Delete</button></div>`).join("")||'<p class="mu">No custom media yet. The reference photos are currently used as fallbacks.</p>'}</div>`;
         },
       };
       async function render() {
@@ -1020,6 +1028,26 @@ ${tbl(["Company / Booking Ref","Contact","Source","Est. value","Status","Assigne
           } catch (e) {
             toast(e.message, 1);
           }
+        },
+        async uploadSiteMedia() {
+          const file=$("#sm_file")?.files?.[0],title=v("sm_title").trim();
+          if(!file||!title)return toast("Choose a media file and enter a title",1);
+          const isVideo=file.type.startsWith("video/"),limit=(isVideo?100:20)*1024*1024;
+          if(!file.type.startsWith("image/")&&!isVideo)return toast("Choose an image or video file",1);
+          if(file.size>limit)return toast(`This file exceeds the ${isVideo?"100 MB":"20 MB"} limit`,1);
+          try{
+            const sign=await api("/site-media/upload-signature",{m:"POST",b:{filename:file.name,asset_type:isVideo?"video":"image"}}),form=new FormData();
+            form.append("file",file);form.append("api_key",sign.api_key);form.append("signature",sign.signature);
+            for(const [k,val] of Object.entries(sign.params))form.append(k,String(val));
+            const upload=await fetch(sign.upload_url,{method:"POST",body:form}),asset=await upload.json().catch(()=>({}));
+            if(!upload.ok)throw new Error(asset.error?.message||"Media upload failed");
+            await api("/site-media",{m:"POST",b:{title,alt_text:v("sm_alt"),slot:v("sm_slot").trim()||undefined,asset_type:sign.asset_type,public_id:asset.public_id,secure_url:asset.secure_url,version:asset.version,format:asset.format,signature:asset.signature,sort:Number(v("sm_sort")||0)}});
+            toast("Website media saved. It is now available on the public site.");render();
+          }catch(e){toast(e.message,1)}
+        },
+        async deleteSiteMedia(id) {
+          if(!confirm("Delete this website image or video?"))return;
+          try{await api(`/site-media/${id}`,{m:"DELETE"});toast("Website media deleted");render()}catch(e){toast(e.message,1)}
         },
         async newFile() {
           try {

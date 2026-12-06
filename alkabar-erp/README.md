@@ -25,17 +25,17 @@ npm start                # website: http://localhost:4000   ERP: http://localhos
 
 `npm run db:seed` inserts development sample shipments only. Do not run it against the live company database.
 
-For an existing database, run `npm run db:migrate:portal`, `npm run db:migrate:quotes`, `npm run db:migrate:cloudinary`, `npm run db:migrate:erp`, `npm run db:migrate:social-services`, `npm run db:migrate:homepage`, `npm run db:migrate:depot-site`, and `npm run db:migrate:public-bookings` before using the portal, quotation workflow, Cloudinary documents, expanded operations and CRM screens, social links, service detail text, and the updated depot website content and booking-reference tracking. Neon must use its **direct** (non-pooler) connection URL for this release because portal row security scopes requests with transaction-local PostgreSQL roles and settings. Portal welcome copy, terms text, client types, social links, WhatsApp number, each service’s detail text, and homepage copy are editable under **ERP > Admin > Website content**.
+For an existing database, run migrations `portal`, `quotes`, `cloudinary`, `erp`, `social-services`, `homepage`, `depot-site`, `public-bookings`, `site-media-security`, and `editable-site` in that order. These add website booking references, editable carousel/page copy and media, and required phone verification. Neon must use its **direct** (non-pooler) connection URL for this release because portal row security scopes requests with transaction-local PostgreSQL roles and settings. Website copy, hero slide text and links, navigation JSON, FAQ, contact details, colours, logo, media and service cards are editable under **ERP > Admin > Website content**.
 
 The public Alkabar depot website reads company content and service cards from the same ERP-managed database. Quote and booking requests appear under ERP > CRM > Commercial Leads; booking references are displayed there and can be checked by customers using the matching email or phone. New installations receive website defaults through `npm run db:seed-site`.
 
-Portal registration sends a single-use email confirmation link. The client must open the link and click **Confirm email**; loading the link alone does not consume it. Configure `SMTP_URL`, `MAIL_FROM`, and the production `SITE_URL` to deliver links to clients. The ERP still requires a staff member to approve and link a verified account before the client can sign in.
+Portal registration sends a single-use email confirmation link and a Twilio Verify SMS code. Clients must verify both their email and phone; the admin approval queue shows each status and only enables approval after both pass. Configure working `SMTP_URL`/`MAIL_FROM` and `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID`, plus the production `SITE_URL`, before enabling registration. Production startup fails closed if email or SMS verification is not configured. Media uploads require the Cloudinary credentials below.
 
 ## Vercel deployment
 
 Import this GitHub repository as a Vercel project. Vercel detects the Express app exported from `src/server.js` and serves static files from `public/`; `vercel.json` maps `/`, `/erp`, and `/portal` to their entry pages. The web app and API run in the same deployment.
 
-Add these values in **Vercel → Project Settings → Environment Variables** for Production (and Preview only if you intend to use preview deployments with a separate database): `DATABASE_URL`, `JWT_SECRET`, `STAFF_JWT_SECRET`, `SITE_URL`, `ALLOWED_ORIGINS`, `SMTP_URL`, `MAIL_FROM`, `NOTIFY_EMAIL`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`. Use a Neon direct connection URL. `CLOUDINARY_FOLDER` is optional. Do not upload `.env` to GitHub. After changing Vercel environment variables, redeploy.
+Add these values in **Vercel → Project Settings → Environment Variables** for Production (and Preview only if you intend to use preview deployments with a separate database): `DATABASE_URL`, `JWT_SECRET`, `STAFF_JWT_SECRET`, `SITE_URL`, `ALLOWED_ORIGINS`, `SMTP_URL`, `MAIL_FROM`, `NOTIFY_EMAIL`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_VERIFY_SERVICE_SID`. Use a Neon direct connection URL. `CLOUDINARY_FOLDER` is optional. Do not upload `.env` to GitHub. After changing Vercel environment variables, redeploy.
 
 Before opening the live site, create the schema and initial site settings using the database commands locally against the production Neon URL, then create the first staff admin with `npm run create-admin`. Do not run the development sample-data seed on the live database. Cookies use `secure` when `NODE_ENV=production`.
 
@@ -45,12 +45,13 @@ The `/erp` sign-in page also offers **Create account as Super Admin** while no s
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | `DATABASE_URL`                                                         | PostgreSQL 14+                                                               |
 | `JWT_SECRET`, `STAFF_JWT_SECRET`                                       | Two different long random strings                                            |
-| `SMTP_URL`                                                             | Verification, approval emails (prints to console if empty)                   |
+| `SMTP_URL`                                                             | Email verification, account approval, and password recovery                  |
 | `MAIL_FROM`                                                            | Verified sender address for outbound mail                                    |
 | `NOTIFY_EMAIL`                                                         | Where new website leads are emailed                                          |
 | `SITE_URL`                                                             | Public address used in email links                                           |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Private document storage and expiring download links                         |
 | `CLOUDINARY_FOLDER`                                                    | Cloudinary folder prefix for job documents                                   |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` | SMS verification codes for portal registration                               |
 | `DEEPSEEK_BASE_URL`, `DEEPSEEK_API_KEY`, `DEEPSEEK_MODEL`              | Reserved configuration; AI stays disabled until an operational use is agreed |
 
 ## What works in Release 1

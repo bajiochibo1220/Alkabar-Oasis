@@ -53,6 +53,7 @@ CREATE TABLE portal_users (           -- website clients; entity_id is set only 
   entity_id uuid REFERENCES entities(id),
   status portal_status NOT NULL DEFAULT 'pending',
   email_verified_at timestamptz,
+  phone_verified_at timestamptz,
   failed_logins int NOT NULL DEFAULT 0,
   locked_until timestamptz,
   approved_by uuid REFERENCES staff_users(id),
@@ -186,6 +187,20 @@ CREATE SEQUENCE entity_seq;
 -- ---------- Website content (edited in the ERP, served to the site) ----------
 CREATE TABLE site_settings (key text PRIMARY KEY, value text NOT NULL DEFAULT '', updated_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE services (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), title text NOT NULL, summary text NOT NULL DEFAULT '', details text NOT NULL DEFAULT '', sort int NOT NULL DEFAULT 0, active boolean NOT NULL DEFAULT true);
+CREATE TABLE site_media (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  title text NOT NULL,
+  alt_text text NOT NULL DEFAULT '',
+  slot text UNIQUE,
+  asset_type text NOT NULL CHECK (asset_type IN ('image','video')),
+  public_id text UNIQUE NOT NULL,
+  secure_url text NOT NULL,
+  format text NOT NULL,
+  version bigint NOT NULL,
+  sort int NOT NULL DEFAULT 0,
+  uploaded_by uuid REFERENCES staff_users(id),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
 CREATE SEQUENCE quote_seq;
 CREATE TABLE quotes (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

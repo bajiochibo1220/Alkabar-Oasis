@@ -25,6 +25,9 @@ const {
   CLOUDINARY_FOLDER = "alkabar-oasis/documents",
   NOTIFY_EMAIL,
   SMTP_URL,
+  TWILIO_ACCOUNT_SID,
+  TWILIO_AUTH_TOKEN,
+  TWILIO_VERIFY_SERVICE_SID,
   MAIL_FROM = "Alkabar Oasis <no-reply@alkabaroasis.com>",
   PORT = 4000,
   NODE_ENV,
@@ -35,6 +38,8 @@ if (NODE_ENV === "production" && !SMTP_URL)
   throw new Error(
     "Set SMTP_URL in production so account verification and password recovery emails can be delivered",
   );
+if (NODE_ENV === "production" && !(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_VERIFY_SERVICE_SID))
+  throw new Error("Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_VERIFY_SERVICE_SID in production to enable required client phone verification");
 if (NODE_ENV === "production") {
   let publicUrl;
   try {
@@ -64,13 +69,36 @@ pool.on("error", (e) =>
   console.error("Unexpected idle PostgreSQL connection error", e),
 );
 const mailer = SMTP_URL ? nodemailer.createTransport(SMTP_URL) : null;
-const mail = async (to, subject, text) =>
-  mailer
-    ? mailer.sendMail({ from: MAIL_FROM, to, subject, text })
-    : console.log(`[mail:dev] to=${to} | ${subject}\n${text}`);
+const mail = async (to, subject, text) => {
+  if (!mailer) throw new Error("Email delivery is not configured");
+  return mailer.sendMail({ from: MAIL_FROM, to, subject, text });
+};
+const smsReady = () => Boolean(TWILIO_ACCOUNT_SID && TWILIO_AUTH_TOKEN && TWILIO_VERIFY_SERVICE_SID);
+async function twilioVerify(resource, values) {
+  if (!smsReady()) throw new Error("SMS verification is not configured");
+  const url = `https://verify.twilio.com/v2/Services/${encodeURIComponent(TWILIO_VERIFY_SERVICE_SID)}/${resource}`;
+  const credentials = Buffer.from(`${TWILIO_ACCOUNT_SID}:${TWILIO_AUTH_TOKEN}`).toString("base64");
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${credentials}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: new URLSearchParams(values),
+    signal: AbortSignal.timeout(10000),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    console.error("Twilio Verify request failed", response.status, result.code || "provider error");
+    throw new Error("SMS verification could not be completed");
+  }
+  return result;
+}
+const sendSmsCode = (phone) => twilioVerify("Verifications", { To: phone, Channel: "sms" });
 const sha = (s) => crypto.createHash("sha256").update(s).digest("hex");
 const rand = () => crypto.randomBytes(32).toString("base64url");
 async function sendVerificationEmail(userId, email) {
+  if (!mailer) throw new Error("Email delivery is not configured");
   const token = rand();
   const client = await pool.connect();
   try {
@@ -91,15 +119,16 @@ async function sendVerificationEmail(userId, email) {
   } finally {
     client.release();
   }
+  const base = SITE_URL.replace(/\/+$/, "");
   try {
-    const base = SITE_URL.replace(/\/+$/, "");
     await mail(
       email,
-      "Verify your Alkabar Oasis account",
-      `Open this link and click Confirm email to verify your address: ${base}/portal/#verify=${token}\n\nOur team will then review and approve your account. This link expires in 24 hours.`,
+      "Verify your Alkabar Container Depot account",
+      `Open this link, then click Confirm email to verify your address: ${base}/portal/#verify=${token}\n\nOur team will then review your account. This link expires in 24 hours.`,
     );
   } catch (error) {
-    console.error("Verification email delivery failed:", error.message);
+    await pool.query("UPDATE email_tokens SET used_at=now() WHERE token_hash=$1 AND used_at IS NULL", [sha(token)]).catch(() => {});
+    throw error;
   }
 }
 const h = (fn) => (req, res, next) => fn(req, res, next).catch(next);
@@ -141,8 +170,10 @@ app.use(
         scriptSrcAttr: ["'unsafe-inline'"],
         styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
         fontSrc: ["https://fonts.gstatic.com"],
-        imgSrc: ["'self'", "data:", "https://images.unsplash.com"],
-        connectSrc: ["'self'", "https://api.cloudinary.com"],
+        imgSrc: ["'self'", "data:", "https://images.unsplash.com", "https://bilateralcontainerdepot.com", "https://www.bilateralcontainerdepot.com", "https://res.cloudinary.com"],
+        mediaSrc: ["'self'", "https://bilateralcontainerdepot.com", "https://www.bilateralcontainerdepot.com", "https://res.cloudinary.com"],
+        frameSrc: ["'self'", "https://www.google.com", "https://maps.google.com"],
+        connectSrc: ["'self'", "https://api.cloudinary.com", "https://verify.twilio.com"],
         upgradeInsecureRequests: null,
       },
     },
@@ -214,7 +245,7 @@ pub.post(
         company: z.string().max(120).optional(),
         contact: z.string().min(2).max(120),
         email: z.string().trim().email().max(200).transform((v) => v.toLowerCase()),
-        phone: z.string().max(40).optional(),
+        phone: z.string().regex(/^\+[1-9]\d{7,14}$/, "Enter a phone number in international format, for example +254700000000"),
         message: z.string().max(2000).optional(),
         website: z.string().optional(),
       })
@@ -284,17 +315,19 @@ pub.get(
   "/site",
   h(async (req, res) => {
     // everything the website shows comes from here
-    const [s, v, st] = await Promise.all([
+    const [s, v, st, media] = await Promise.all([
       pool.query("SELECT key, value FROM site_settings"),
       pool.query(
         "SELECT id, title, summary, details FROM services WHERE active ORDER BY sort, title",
       ),
       pool.query("SELECT code, name FROM milestone_stages ORDER BY code"),
+      pool.query("SELECT id,title,alt_text,slot,asset_type,secure_url,format,version,sort FROM site_media ORDER BY sort,created_at DESC"),
     ]);
     res.set("Cache-Control", "no-cache").json({
       settings: Object.fromEntries(s.rows.map((r) => [r.key, r.value])),
       services: v.rows,
       stages: st.rows,
+      media: media.rows,
     });
   }),
 );
@@ -337,6 +370,8 @@ portal.post(
         password: z.string().min(10).max(128),
       })
       .parse(req.body);
+    if (!mailer || !smsReady())
+      return res.status(503).json({ error: "Client registration verification is unavailable. Contact Alkabar support." });
     const hash = await argon2.hash(b.password);
     const r = await pool.query(
       `INSERT INTO portal_users(email,name,phone,company_requested,client_type_requested,terms_accepted_at,password_hash)
@@ -344,17 +379,20 @@ portal.post(
       [b.email, b.name, b.phone, b.company, b.client_type, hash],
     );
     if (r.rows[0]) {
-      await sendVerificationEmail(r.rows[0].id, b.email).catch((e) =>
-        console.error("Verification token creation failed:", e.message),
-      );
+      try {
+        await sendVerificationEmail(r.rows[0].id, b.email);
+        await sendSmsCode(b.phone);
+      } catch (error) {
+        console.error("Registration verification delivery failed:", error.message);
+        return res.status(503).json({ error: "Your account was created but verification could not be sent. Use the resend options or contact support." });
+      }
       await audit("portal", r.rows[0].id, "register", b.email).catch((e) =>
         console.error("Registration audit write failed:", e.message),
       );
     }
     res.status(202).json({
       ok: true,
-      message:
-        "Check your email to verify. Your account will then await approval.",
+      message: "Enter the code sent to your phone and confirm your email. Admin approval follows both checks.",
     }); // same reply either way
   }),
 );
@@ -381,6 +419,28 @@ portal.post(
     });
   }),
 );
+
+portal.post("/resend-phone-code", limiter(3, 60), h(async (req, res) => {
+  const { email } = z.object({ email: z.string().trim().email().max(200).transform((v) => v.toLowerCase()) }).parse(req.body);
+  const user = (await pool.query("SELECT phone,phone_verified_at FROM portal_users WHERE email=$1", [email])).rows[0];
+  if (user && !user.phone_verified_at) await sendSmsCode(user.phone);
+  res.status(202).json({ ok: true, message: "If that account needs phone verification, a new code has been sent." });
+}));
+
+portal.post("/verify-phone", limiter(10, 15), h(async (req, res) => {
+  const b = z.object({
+    email: z.string().trim().email().max(200).transform((v) => v.toLowerCase()),
+    code: z.string().trim().regex(/^\d{4,10}$/),
+  }).parse(req.body);
+  const user = (await pool.query("SELECT id,phone,phone_verified_at FROM portal_users WHERE email=$1", [b.email])).rows[0];
+  if (!user) return res.status(400).json({ error: "The code is invalid or expired." });
+  if (user.phone_verified_at) return res.json({ ok: true, message: "Phone number already verified." });
+  const result = await twilioVerify("VerificationCheck", { To: user.phone, Code: b.code });
+  if (result.status !== "approved") return res.status(400).json({ error: "The code is invalid or expired." });
+  await pool.query("UPDATE portal_users SET phone_verified_at=coalesce(phone_verified_at,now()) WHERE id=$1", [user.id]);
+  await audit("portal", user.id, "phone.verify", b.email).catch(() => {});
+  res.json({ ok: true, message: "Phone verified. Confirm your email and wait for admin approval." });
+}));
 
 portal.post(
   "/verify",
@@ -881,6 +941,9 @@ const need =
 staff.get("/users", need("admin"), h(async (_req, res) => {
   res.json((await pool.query("SELECT id,email,name,role,active,created_at FROM staff_users ORDER BY created_at")).rows);
 }));
+staff.get("/system-status", need("admin", "ops_manager"), h(async (_req, res) => {
+  res.json({ emailVerification: Boolean(mailer), smsVerification: smsReady(), mediaStorage: cloudReady(), secureSiteUrl: SITE_URL.startsWith("https://") });
+}));
 staff.post("/users", need("admin"), h(async (req, res) => {
   const b = z.object({
     name: z.string().trim().min(2).max(120),
@@ -903,13 +966,23 @@ staff.get(
     res.json(
       (
         await pool.query(
-          "SELECT id,name,email,phone,company_requested,client_type_requested,terms_accepted_at,status,email_verified_at,created_at FROM portal_users WHERE status=$1 ORDER BY created_at",
+          "SELECT id,name,email,phone,company_requested,client_type_requested,terms_accepted_at,status,email_verified_at,phone_verified_at,created_at FROM portal_users WHERE status=$1 ORDER BY created_at",
           [s],
         )
       ).rows,
     );
   }),
 );
+staff.post("/portal-users/:id/resend-verification", need("admin", "ops_manager"), h(async (req, res) => {
+  const id = uuid.parse(req.params.id);
+  const user = (await pool.query("SELECT id,email,phone,email_verified_at,phone_verified_at FROM portal_users WHERE id=$1", [id])).rows[0];
+  if (!user) return res.status(404).json({ error: "Portal account not found" });
+  const sent = [];
+  if (!user.email_verified_at) { await sendVerificationEmail(user.id, user.email); sent.push("email"); }
+  if (!user.phone_verified_at) { await sendSmsCode(user.phone); sent.push("SMS"); }
+  await audit("staff", req.staff.sub, "portal_user.verification_resend", id, { sent });
+  res.json({ ok: true, message: sent.length ? `Verification resent by ${sent.join(" and ")}.` : "Both verification checks are complete." });
+}));
 staff.post(
   "/portal-users/:id/approve",
   need("admin", "ops_manager"),
@@ -919,14 +992,14 @@ staff.post(
         .object({ entity_id: z.string().uuid() })
         .parse(req.body);
     const r = await pool.query(
-      `UPDATE portal_users SET status='active', entity_id=$2, approved_by=$3 WHERE id=$1 AND email_verified_at IS NOT NULL
+      `UPDATE portal_users SET status='active', entity_id=$2, approved_by=$3 WHERE id=$1 AND email_verified_at IS NOT NULL AND phone_verified_at IS NOT NULL
     AND EXISTS (SELECT 1 FROM entities e WHERE e.id=$2 AND e.role='customer' AND e.active) RETURNING email`,
       [id, entity_id, req.staff.sub],
     );
     if (!r.rows[0])
       return res
         .status(400)
-        .json({ error: "User not found or email not verified" });
+        .json({ error: "Verify the email and phone number before approving this account." });
     await audit("staff", req.staff.sub, "portal_user.approve", id, {
       entity_id,
     });
@@ -1602,10 +1675,22 @@ const SITE_KEYS = [
   "hero_eyebrow",
   "hero_title",
   "hero_text",
+  "nav_menu_json",
+  "nav_portal_label", "nav_quote_label",
+  ...Array.from({ length: 5 }, (_, i) => [
+    `hero_${i + 1}_eyebrow`, `hero_${i + 1}_title`, `hero_${i + 1}_text`,
+    `hero_${i + 1}_cta1_label`, `hero_${i + 1}_cta1_href`,
+    `hero_${i + 1}_cta2_label`, `hero_${i + 1}_cta2_href`,
+  ]).flat(),
   "home_about_heading", "home_about_text", "home_why_heading", "home_why_text",
   "journey_heading", "journey_text", "facility_heading", "facility_text",
-  "partner_heading", "partner_text", "faq_1_question", "faq_1_answer",
-  "faq_2_question", "faq_2_answer", "faq_3_question", "faq_3_answer",
+  "partner_heading", "partner_text", "services_heading", "services_intro",
+  "options_heading", "options_intro", "regional_heading", "regional_intro",
+  "home_quote_heading", "home_quote_text", "contact_heading", "contact_intro",
+  "faq_1_question", "faq_1_answer", "faq_2_question", "faq_2_answer",
+  "faq_3_question", "faq_3_answer", "faq_4_question", "faq_4_answer",
+  "faq_5_question", "faq_5_answer", "faq_6_question", "faq_6_answer",
+  "faq_7_question", "faq_7_answer",
   "vision_heading",
   "vision_text",
   "mission_heading",
@@ -1641,6 +1726,7 @@ const siteAll = async () => ({
   ),
   services: (await pool.query("SELECT * FROM services ORDER BY sort, title"))
     .rows,
+  media: (await pool.query("SELECT id,title,alt_text,slot,asset_type,secure_url,format,version,sort FROM site_media ORDER BY sort,created_at DESC")).rows,
 });
 const SOCIAL_HOSTS = {
   social_facebook: ["facebook.com", "fb.com", "fb.me"],
@@ -1677,17 +1763,27 @@ staff.put(
     const b = z.record(z.string(), z.string().max(400000)).parse(req.body);
     const keys = Object.keys(b).filter((k) => SITE_KEYS.includes(k));
     for (const k of keys) {
+      if (k === "nav_menu_json" && b[k]) {
+        let menu;
+        try { menu=JSON.parse(b[k]); } catch { return res.status(400).json({error:"Navigation must be valid JSON."}); }
+        const hrefOk=(href)=>typeof href==="string"&&/^(#[a-zA-Z0-9\/_-]+|tel:\+?[0-9 -]{7,25}|mailto:[^\s@]+@[^\s@]+\.[^\s@]+|https:\/\/[^\s"'<>]+)$/.test(href);
+        const textOk=(v,max=100)=>typeof v==="string"&&v.trim().length>0&&v.length<=max&&!/[<>]/.test(v);
+        const valid=Array.isArray(menu)&&menu.length>=1&&menu.length<=10&&menu.every(g=>Array.isArray(g)&&g.length===7&&textOk(g[0],50)&&/^[a-z0-9_-]+$/.test(g[1])&&Array.isArray(g[2])&&g[2].length<=4&&textOk(g[3],80)&&textOk(g[4],120)&&textOk(g[5],50)&&hrefOk(g[6])&&g[2].every(col=>Array.isArray(col)&&col.length>=2&&col.length<=12&&textOk(col[0],70)&&col.slice(1).every(item=>{if(typeof item!=="string")return false;const p=item.split("|");return p.length===2&&textOk(p[0],100)&&hrefOk(p[1])}))) ;
+        if(!valid)return res.status(400).json({error:"Navigation entries need seven group values and safe label|URL links."});
+      }
       if (k.startsWith("color_") && !/^#[0-9a-fA-F]{6}$/.test(b[k]))
         return res.status(400).json({ error: `Invalid colour: ${k}` });
       if (SOCIAL_HOSTS[k] && !validSocialUrl(k, b[k]))
         return res.status(400).json({ error: `Invalid social media URL: ${k}` });
+      if (/_cta[12]_href$/.test(k) && b[k] && !/^(#[a-zA-Z0-9/_-]+|tel:\+?[0-9 -]{7,25}|mailto:[^\s@]+@[^\s@]+\.[^\s@]+)$/.test(b[k]))
+        return res.status(400).json({ error: `Invalid website link: ${k}` });
       if (k === "contact_whatsapp" && b[k] && !/^\+?[1-9]\d{7,14}$/.test(b[k]))
         return res.status(400).json({ error: "WhatsApp must include a country code and contain 8 to 15 digits" });
       if (
         k === "logo"
           ? b[k] &&
             !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(b[k])
-          : b[k].length > 2000
+          : b[k].length > (k === "nav_menu_json" ? 30000 : 2000)
       )
         return res.status(400).json({ error: `Invalid value: ${k}` });
     }
@@ -1710,6 +1806,45 @@ staff.put(
     res.json({ ok: true, saved: keys.length });
   }),
 );
+const siteMediaFolder = () => `${CLOUDINARY_FOLDER.replace(/\/documents\/?$/, "").replace(/^\/+|\/+$/g, "")}/site-media`;
+staff.post("/site-media/upload-signature", limiter(30, 60), need("admin", "ops_manager"), h(async (req, res) => {
+  if (!cloudReady()) return res.status(503).json({ error: "Configure Cloudinary before uploading website media." });
+  const b = z.object({ filename:z.string().trim().min(1).max(180), asset_type:z.enum(["image","video"]) }).parse(req.body);
+  const ext = b.filename.split(".").pop().toLowerCase();
+  const allowed = b.asset_type === "image" ? ["png","jpg","jpeg","webp","gif"] : ["mp4","webm","mov"];
+  if (!allowed.includes(ext)) return res.status(400).json({ error: `Allowed ${b.asset_type} formats: ${allowed.join(", ")}` });
+  const public_id = `${siteMediaFolder()}/${crypto.randomUUID()}`;
+  const params = { timestamp:Math.floor(Date.now()/1000), public_id, overwrite:"false", allowed_formats:allowed.join(",") };
+  res.json({ api_key:CLOUDINARY_API_KEY, upload_url:`https://api.cloudinary.com/v1_1/${encodeURIComponent(CLOUDINARY_CLOUD_NAME)}/${b.asset_type}/upload`, params, signature:cloudSignature(params), public_id, asset_type:b.asset_type });
+}));
+staff.post("/site-media", limiter(30, 60), need("admin", "ops_manager"), h(async (req, res) => {
+  if (!cloudReady()) return res.status(503).json({ error: "Cloudinary is not configured." });
+  const b=z.object({title:z.string().trim().min(1).max(120),alt_text:z.string().trim().max(240).default(""),slot:z.string().trim().max(80).regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/).nullable().optional(),asset_type:z.enum(["image","video"]),public_id:z.string().min(1).max(500),secure_url:z.string().url().max(1000),version:z.number().int().positive(),format:z.string().trim().min(1).max(12),signature:z.string().regex(/^[a-f0-9]{40}$/i),sort:z.number().int().min(0).max(10000).default(0)}).parse(req.body);
+  const expected=cloudSignature({public_id:b.public_id,version:b.version});
+  const prefix=`${siteMediaFolder()}/`;
+  const validUrl=new URL(b.secure_url);
+  if(!b.public_id.startsWith(prefix)||validUrl.protocol!=="https:"||validUrl.hostname!=="res.cloudinary.com"||!validUrl.pathname.startsWith(`/${CLOUDINARY_CLOUD_NAME}/`)||!crypto.timingSafeEqual(Buffer.from(b.signature.toLowerCase()),Buffer.from(expected))) return res.status(400).json({error:"Uploaded asset could not be verified."});
+  const previous=b.slot?(await pool.query("SELECT public_id,asset_type FROM site_media WHERE slot=$1",[b.slot])).rows[0]:null;
+  const r=await pool.query(`INSERT INTO site_media(title,alt_text,slot,asset_type,public_id,secure_url,format,version,sort,uploaded_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT(slot) DO UPDATE SET title=EXCLUDED.title,alt_text=EXCLUDED.alt_text,asset_type=EXCLUDED.asset_type,public_id=EXCLUDED.public_id,secure_url=EXCLUDED.secure_url,format=EXCLUDED.format,version=EXCLUDED.version,sort=EXCLUDED.sort,uploaded_by=EXCLUDED.uploaded_by RETURNING id,title,alt_text,slot,asset_type,secure_url,format,version,sort`,[b.title,b.alt_text,b.slot||null,b.asset_type,b.public_id,b.secure_url,b.format,b.version,b.sort,req.staff.sub]);
+  if(previous&&previous.public_id!==b.public_id) await destroySiteMedia(previous.public_id,previous.asset_type).catch(e=>console.error("Old website media cleanup failed",e.message));
+  await audit("staff",req.staff.sub,"site_media.upload",r.rows[0].id,{asset_type:b.asset_type,slot:b.slot||null});
+  res.status(201).json(r.rows[0]);
+}));
+async function destroySiteMedia(publicId, assetType) {
+  const timestamp=Math.floor(Date.now()/1000), params={public_id:publicId,timestamp};
+  const body=new URLSearchParams({...params,api_key:CLOUDINARY_API_KEY,signature:cloudSignature(params)});
+  const response=await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(CLOUDINARY_CLOUD_NAME)}/${assetType}/destroy`,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body,signal:AbortSignal.timeout(10000)});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok||result.result!=="ok"&&result.result!=="not found") throw new Error("Cloudinary media deletion failed");
+}
+staff.delete("/site-media/:id", need("admin", "ops_manager"), h(async (req,res)=>{
+  const id=uuid.parse(req.params.id), asset=(await pool.query("SELECT public_id,asset_type FROM site_media WHERE id=$1",[id])).rows[0];
+  if(!asset)return res.status(404).json({error:"Website media not found"});
+  await destroySiteMedia(asset.public_id,asset.asset_type);
+  await pool.query("DELETE FROM site_media WHERE id=$1",[id]);
+  await audit("staff",req.staff.sub,"site_media.delete",id);
+  res.json({ok:true});
+}));
 const svc = z.object({
   title: z.string().min(2).max(80),
   summary: z.string().max(400).default(""),

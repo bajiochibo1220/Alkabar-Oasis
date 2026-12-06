@@ -20,6 +20,8 @@ const tasks = {
   "migrate:homepage": "db/migrations/006_homepage_copy.sql",
   "migrate:depot-site": "db/migrations/007_container_depot_site.sql",
   "migrate:public-bookings": "db/migrations/008_public_booking_requests.sql",
+  "migrate:site-media-security": "db/migrations/009_phone_verification_and_site_media.sql",
+  "migrate:editable-site": "db/migrations/010_editable_site_defaults.sql",
 };
 const task = process.argv[2];
 if (!tasks[task])

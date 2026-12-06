@@ -18,7 +18,9 @@
     "db:migrate:social-services": "node src/dbTask.js migrate:social-services",
     "db:migrate:homepage": "node src/dbTask.js migrate:homepage",
     "db:migrate:depot-site": "node src/dbTask.js migrate:depot-site",
-    "db:migrate:public-bookings": "node src/dbTask.js migrate:public-bookings"
+    "db:migrate:public-bookings": "node src/dbTask.js migrate:public-bookings",
+    "db:migrate:site-media-security": "node src/dbTask.js migrate:site-media-security",
+    "db:migrate:editable-site": "node src/dbTask.js migrate:editable-site"
   },
   "dependencies": {
     "argon2": "^0.41.1",
