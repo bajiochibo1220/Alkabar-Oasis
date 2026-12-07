@@ -1694,6 +1694,7 @@ const SITE_KEYS = [
   "hero_eyebrow",
   "hero_title",
   "hero_text",
+  "company_intro",
   "nav_menu_json",
   "nav_portal_label", "nav_quote_label",
   ...Array.from({ length: 5 }, (_, i) => [
@@ -1955,6 +1956,29 @@ staff.get(
     });
   }),
 );
+staff.get("/charges/:accountName", need(), h(async (req, res) => {
+  const accountName = z.enum([
+    "KPA port charges",
+    "Clearing agent",
+    "KPA storage",
+    "Shipping Line demurrage rent",
+    "KRA f147",
+    "Transport charger-Road/Railway/Air",
+  ]).parse(req.params.accountName);
+  const r = await pool.query(
+    `SELECT cl.id,cl.kind,cl.account_type,cl.account_name,cl.rate,cl.qty,
+            cl.approved,(cl.rate*cl.qty)::float AS amount,
+            f.id AS file_id,f.ref AS job_ref,f.workflow,f.status,
+            e.name AS customer
+       FROM cost_lines cl
+       JOIN job_files f ON f.id=cl.file_id
+       JOIN entities e ON e.id=f.customer_id
+      WHERE cl.account_name=$1
+      ORDER BY f.ref,cl.kind,cl.account_type`,
+    [accountName],
+  );
+  res.json({ rows: r.rows, count: r.rowCount });
+}));
 staff.get("/reports/job-status", need(), h(async (req, res) => {
   const workflow = z.string().trim().max(80).optional().parse(req.query.workflow);
   const customer = z.string().uuid().optional().parse(req.query.customer);
@@ -1966,7 +1990,7 @@ staff.get("/reports/job-status", need(), h(async (req, res) => {
        coalesce(ev.name,'No event recorded') AS last_event,
        coalesce(w.next_action,'—') AS next_action,ev.occurred_at AS event_at,f.status
      FROM job_files f JOIN entities e ON e.id=f.customer_id
-     JOIN work_orders w ON w.file_id=f.id
+     LEFT JOIN work_orders w ON w.file_id=f.id
      LEFT JOIN LATERAL (
        SELECT st.name,t.occurred_at FROM tracking_events t
        JOIN milestone_stages st ON st.code=t.stage

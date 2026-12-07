@@ -715,7 +715,7 @@
       try { setErpTheme(localStorage.getItem("alkabar-erp-theme") || "light", false); } catch { setErpTheme("light", false); }
       const NAV = [
         ["Dashboard", "dash"],
-        ["CRM", [["KPA port charges", "leads"], ["Clearing agent", "customers"], ["KPA storage", "quotes"], ["Shipping Line demurrage rent", "approvals"], ["KRA f147", "leads"], ["Transport charger-Road/Railway/Air", "files"]]],
+        ["CRM", [["KPA port charges", "kpa-port-charges"], ["Clearing agent", "clearing-agent"], ["KPA storage", "kpa-storage"], ["Shipping Line demurrage rent", "shipping-line-demurrage-rent"], ["KRA f147", "kra-f147"], ["Transport charger-Road/Railway/Air", "transport-charger"]]],
         ["Operations", [["Files & transport documents", "files"]]],
         ["Finance", [["Job costing", "files"]]],
         ["Reports", [["Job status", "report-status"]]],
@@ -756,6 +756,30 @@
           )
           .join("");
       const V = {
+        async clearingAgent() {
+          const [l, all] = await Promise.all([api("/entities?role=clearing_agent&active=true"), api("/entities")]);
+          const roleEntities = all.filter(x => x.role === "clearing_agent");
+          return `<div class="row"><div><h1>Clearing agent</h1><p class="mu">Clearing agents and their active ERP profiles.</p></div></div>
+<div class="cards">${[[roleEntities.length,"Registered agents"],[roleEntities.filter(x=>x.active).length,"Active"],[roleEntities.filter(x=>!x.active).length,"Closed"]].map(([n,t])=>`<div class="c st"><b>${n}</b><span class="mu">${t}</span></div>`).join("")}</div>
+${tbl(["Name","Contact","Country","TIN / PIN","Portal","Status","Actions"],l.map(x=>`<tr>${td("Name",`<b>${esc(x.name)}</b><div class="mu">${esc(x.code)}</div>`)}${td("Contact",`${esc(x.contact_name||"—")}<div class="mu">${esc(x.email||"")} ${esc(x.phone||"")}</div>`)}${td("Country",esc(x.country||"—"))}${td("TIN / PIN",esc(x.tin||"—"))}${td("Portal",x.portal_access?' <span class="p g">Portal on</span>':'<span class="p">Portal off</span>')}${td("Status",x.active?' <span class="p g">Active</span>':'<span class="p">Closed</span>')}${td("Actions",`<a class="b s l" href="#entity-${x.id}">Manage</a>`)}</tr>`))}
+${l.length?'':'<div class="c mu">No clearing agent profiles found.</div>'}`;
+        },
+        async charge(accountName) {
+          const d = await api("/charges/" + encodeURIComponent(accountName));
+          const estimate=d.rows.filter(x=>x.kind === "estimate");
+          const actual=d.rows.filter(x=>x.kind === "actual");
+          const sum=(rows,type)=>rows.filter(x=>!type||x.account_type===type).reduce((n,x)=>n+Number(x.amount||0),0);
+          return `<div class="row"><div><h1>${esc(accountName)}</h1><p class="mu">Cost and margin lines recorded under this charge account.</p></div></div>
+<div class="cards">${[[d.rows.length,"Total lines"],[estimate.length,"Estimate lines"],[actual.length,"Actual lines"],[money(sum(actual),"KES")+" actual","Actual amount"]].map(([n,t])=>`<div class="c st"><b>${n}</b><span class="mu">${t}</span></div>`).join("")}</div>
+${tbl(["Job / File","Customer","List","Type","Qty","Rate","Amount","Status"],d.rows.map(x=>`<tr>${td("Job / File",`<a href="#file-${x.file_id}"><b>${esc(x.job_ref)}</b></a><div class="mu">${esc(x.workflow)}</div>`)}${td("Customer",esc(x.customer))}${td("List",esc(x.kind))}${td("Type",esc(x.account_type))}${td("Qty",esc(x.qty))}${td("Rate",money(x.rate,x.currency||"KES"))}${td("Amount",money(x.amount,x.currency||"KES"))}${td("Status",`<span class="p ${x.approved?'g':'o'}">${x.approved?'Approved':'Pending'}</span>`)}</tr>`))}
+${d.rows.length?'':'<div class="c mu">No cost lines have been recorded under ${esc(accountName)} yet.</div>'}`;
+        },
+        "kpa-port-charges": function() { return V.charge("KPA port charges"); },
+        "kpa-storage": function() { return V.charge("KPA storage"); },
+        "shipping-line-demurrage-rent": function() { return V.charge("Shipping Line demurrage rent"); },
+        "kra-f147": function() { return V.charge("KRA f147"); },
+        "transport-charger": function() { return V.charge("Transport charger-Road/Railway/Air"); },
+        "clearing-agent": function() { return V.clearingAgent(); },
         async staff() {
           const users = await api("/users");
           return `<h1>Staff accounts</h1><p class="mu">Create staff sign-in credentials. Set a temporary password and give it to the staff member securely. The first Super Admin account is the only account with admin access.</p><div class="c"><h2>Create staff account</h2><div class="g2"><div><label>Full name</label><input id="st_name" autocomplete="name" minlength="2" maxlength="120" required></div><div><label>Email</label><input id="st_email" type="email" autocomplete="email" maxlength="254" required></div><div><label>Temporary password (12–128 characters)</label><input id="st_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></div><div><label>Role</label><select id="st_role"><option value="ops_manager">Operations manager</option><option value="clerk">Clerk</option><option value="finance">Finance</option></select></div></div><button class="b" onclick="A.createStaff()">Create staff account</button></div>${tbl(["Name","Email","Role","Status"],users.map(u=>`<tr>${td("Name",esc(u.name))}${td("Email",esc(u.email))}${td("Role",esc(u.role.replaceAll("_"," ")))}${td("Status",u.active?"Active":"Closed")}</tr>`))}`;
