@@ -7,7 +7,7 @@ INSERT INTO site_settings(key,value) VALUES
 ('color_orange','#f36b21'),
 ('hero_eyebrow','Connecting Opportunities. Delivering Excellence.'),
 ('hero_title','Welcome to AlKabar Oasis Investment & Logistics Company'),
-('hero_text','We are committed to creating value through innovative investment solutions and reliable logistics services. We bridge opportunities, connect markets and provide efficient business solutions that support growth, progress and lasting partnerships. With a strong focus on professionalism, integrity and customer satisfaction, we aim to deliver excellence in every endeavour.'),
+('hero_text','Welcome to AlKabar Oasis Investment & Logistics Company. Connecting Opportunities. Delivering Excellence. Building Tomorrow. At AlKabar Oasis Investment & Logistics Company, we are committed to creating value through innovative investment solutions and reliable logistics services. We strive to bridge opportunities, connect markets and provide efficient business solutions that support growth, progress and lasting partnerships. With a strong focus on professionalism, integrity and customer satisfaction, we aim to deliver excellence in every endeavour.'),
 ('vision_heading','Building trusted global connections'),
 ('vision_text','To become a leading and trusted global investment and logistics company, connecting businesses, creating opportunities and driving sustainable economic growth through innovation, excellence and reliable service delivery.'),
 ('mission_heading','Connecting markets with reliable service'),
