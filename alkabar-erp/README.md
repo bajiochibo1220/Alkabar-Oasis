@@ -33,6 +33,8 @@ The public Alkabar depot website reads company content and service cards from th
 
 Portal registration sends a single-use email confirmation link and a Twilio Verify SMS code. Clients must verify both their email and phone; the admin approval queue shows each status and only enables approval after both pass. Configure working `SMTP_URL`/`MAIL_FROM` and `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID`, plus the production `SITE_URL`, before enabling registration. Production startup fails closed if email or SMS verification is not configured. Media uploads require the Cloudinary credentials below.
 
+Portal and staff sign-in attempts, phone/email verification, and password recovery events are available to admins and operations managers under **ERP > System > Security login activity**. The log shows the detected device class, browser/platform, and approximate city/region/country when Vercel supplies edge location headers; location may be unknown in other environments. Raw IP addresses are not stored. Password recovery keeps the same public response whether or not an account exists to prevent account enumeration; failed email delivery invalidates the reset link and is recorded for staff.
+
 ## Vercel deployment
 
 Import this GitHub repository as a Vercel project. Vercel detects the Express app exported from `src/server.js` and serves static files from `public/`; `vercel.json` maps `/`, `/erp`, and `/portal` to their entry pages. The web app and API run in the same deployment.

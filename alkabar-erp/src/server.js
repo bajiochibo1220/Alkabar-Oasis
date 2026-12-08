@@ -146,7 +146,9 @@ async function sendVerificationEmail(userId, email) {
       `Open this link, then click Confirm email to verify your address: ${base}/portal/#verify=${token}\n\nOur team will then review your account. This link expires in 24 hours.`,
     );
   } catch (error) {
-    await pool.query("UPDATE email_tokens SET used_at=now() WHERE token_hash=$1 AND used_at IS NULL", [sha(token)]).catch(() => {});
+    await pool.query("UPDATE email_tokens SET used_at=now() WHERE token_hash=$1 AND used_at IS NULL", [sha(token)]).catch((cleanupError) =>
+      console.error("Failed to invalidate undelivered verification token:", cleanupError.message),
+    );
     throw error;
   }
 }
@@ -157,6 +159,71 @@ const audit = (actorType, actorId, action, target, meta = {}) =>
     "INSERT INTO audit_logs(actor_type,actor_id,action,target,meta) VALUES ($1,$2,$3,$4,$5)",
     [actorType, actorId, action, target, meta],
   );
+function requestSecurityContext(req) {
+  const userAgent = req.get("user-agent") || "";
+  const deviceType = /iPad|Tablet/i.test(userAgent)
+    ? "Tablet"
+    : /Mobi|Android|iPhone|iPod/i.test(userAgent)
+      ? "Mobile"
+      : userAgent
+        ? "Desktop"
+        : "Unknown";
+  const browser = /Edg\//i.test(userAgent)
+    ? "Edge"
+    : /OPR\//i.test(userAgent)
+      ? "Opera"
+      : /CriOS\//i.test(userAgent)
+        ? "Chrome (iOS)"
+        : /Chrome\//i.test(userAgent)
+          ? "Chrome"
+          : /Firefox\//i.test(userAgent)
+            ? "Firefox"
+            : /Safari\//i.test(userAgent)
+              ? "Safari"
+              : "Unknown";
+  const platform = /Android/i.test(userAgent)
+    ? "Android"
+    : /iPhone|iPad|iPod/i.test(userAgent)
+      ? "iOS"
+      : /Windows/i.test(userAgent)
+        ? "Windows"
+        : /Macintosh|Mac OS/i.test(userAgent)
+          ? "macOS"
+          : /Linux/i.test(userAgent)
+            ? "Linux"
+            : "Unknown";
+  const locationPart = (value) => {
+    if (!value) return "";
+    let decoded = String(value);
+    try {
+      decoded = decodeURIComponent(decoded);
+    } catch {
+      decoded = String(value);
+    }
+    return decoded.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 100);
+  };
+  const city = locationPart(req.get("x-vercel-ip-city"));
+  const region = locationPart(req.get("x-vercel-ip-country-region"));
+  const countryCode = String(req.get("x-vercel-ip-country") || "")
+    .trim()
+    .toUpperCase();
+  const country = /^[A-Z]{2}$/.test(countryCode) ? countryCode : "";
+  return {
+    location: [city, region, country].filter(Boolean).join(", ") || "Unknown",
+    location_precision: "approximate",
+    device_type: deviceType,
+    browser,
+    platform,
+  };
+}
+function recordLogin(req, actorType, actorId, email, outcome) {
+  return audit(actorType, actorId, "auth.login", email, {
+    ...requestSecurityContext(req),
+    outcome,
+  }).catch((error) =>
+    console.error("Authentication audit write failed:", error.message),
+  );
+}
 
 // Keep portal reads inside one transaction: SET LOCAL ROLE and the customer
 // scope must never leak to another request that reuses this pooled connection.
@@ -382,7 +449,7 @@ portal.post(
       .object({
         name: z.string().min(2).max(120),
         email: z.string().trim().email().max(200).transform((v) => v.toLowerCase()),
-        phone: z.string().max(40).optional(),
+        phone: z.string().trim().regex(/^\+[1-9]\d{7,14}$/),
         company: z.string().min(2).max(160),
         client_type: z.string().min(2).max(80),
         terms_accepted: z.literal(true),
@@ -394,24 +461,50 @@ portal.post(
     const hash = await argon2.hash(b.password);
     const r = await pool.query(
       `INSERT INTO portal_users(email,name,phone,company_requested,client_type_requested,terms_accepted_at,password_hash)
-     VALUES ($1,$2,$3,$4,$5,now(),$6) ON CONFLICT (email) DO NOTHING RETURNING id`,
+     VALUES ($1,$2,$3,$4,$5,now(),$6) ON CONFLICT (email) DO NOTHING
+     RETURNING id,phone,email_verified_at,phone_verified_at,status`,
       [b.email, b.name, b.phone, b.company, b.client_type, hash],
     );
-    if (r.rows[0]) {
-      try {
-        await sendVerificationEmail(r.rows[0].id, b.email);
-        await sendSmsCode(b.phone);
-      } catch (error) {
-        console.error("Registration verification delivery failed:", error.message);
-        return res.status(503).json({ error: "Your account was created but verification could not be sent. Use the resend options or contact support." });
+    const user = r.rows[0] || (
+      await pool.query(
+        "SELECT id,phone,email_verified_at,phone_verified_at,status FROM portal_users WHERE email=$1",
+        [b.email],
+      )
+    ).rows[0];
+    if (user?.status === "pending") {
+      const deliveries = [];
+      if (!user.email_verified_at)
+        deliveries.push(["email", () => sendVerificationEmail(user.id, b.email)]);
+      if (!user.phone_verified_at)
+        deliveries.push(["SMS", () => sendSmsCode(user.phone)]);
+      const results = await Promise.allSettled(deliveries.map(([, send]) => send()));
+      const failed = results
+        .map((result, index) => ({ result, channel: deliveries[index][0] }))
+        .filter(({ result }) => result.status === "rejected");
+      if (failed.length) {
+        console.error(
+          "Registration verification delivery failed:",
+          failed.map(({ channel, result }) => `${channel}: ${result.reason.message}`).join("; "),
+        );
+        await audit("portal", user.id, "auth.registration_delivery_failed", b.email, {
+          ...requestSecurityContext(req),
+          outcome: "delivery_failed",
+          channels: failed.map(({ channel }) => channel),
+        }).catch((error) =>
+          console.error("Registration audit write failed:", error.message),
+        );
+        return res.status(503).json({
+          error: "Your account is saved, but one or more verification messages could not be sent. Use the resend options or contact support.",
+        });
       }
-      await audit("portal", r.rows[0].id, "register", b.email).catch((e) =>
-        console.error("Registration audit write failed:", e.message),
-      );
+      if (r.rows[0])
+        await audit("portal", user.id, "register", b.email).catch((error) =>
+          console.error("Registration audit write failed:", error.message),
+        );
     }
     res.status(202).json({
       ok: true,
-      message: "Enter the code sent to your phone and confirm your email. Admin approval follows both checks.",
+      message: "If this registration needs verification, check the email and phone provided or request new verification messages. Both checks and staff approval are required before sign-in.",
     }); // same reply either way
   }),
 );
@@ -441,8 +534,16 @@ portal.post(
 
 portal.post("/resend-phone-code", limiter(3, 60), h(async (req, res) => {
   const { email } = z.object({ email: z.string().trim().email().max(200).transform((v) => v.toLowerCase()) }).parse(req.body);
-  const user = (await pool.query("SELECT phone,phone_verified_at FROM portal_users WHERE email=$1", [email])).rows[0];
-  if (user && !user.phone_verified_at) await sendSmsCode(user.phone);
+  const user = (await pool.query("SELECT id,phone,phone_verified_at FROM portal_users WHERE email=$1", [email])).rows[0];
+  if (user && !user.phone_verified_at) {
+    await sendSmsCode(user.phone);
+    await audit("portal", user.id, "auth.phone_code_resent", email, {
+      ...requestSecurityContext(req),
+      outcome: "sent",
+    }).catch((error) =>
+      console.error("Phone-code audit write failed:", error.message),
+    );
+  }
   res.status(202).json({ ok: true, message: "If that account needs phone verification, a new code has been sent." });
 }));
 
@@ -452,12 +553,33 @@ portal.post("/verify-phone", limiter(10, 15), h(async (req, res) => {
     code: z.string().trim().regex(/^\d{4,10}$/),
   }).parse(req.body);
   const user = (await pool.query("SELECT id,phone,phone_verified_at FROM portal_users WHERE email=$1", [b.email])).rows[0];
-  if (!user) return res.status(400).json({ error: "The code is invalid or expired." });
+  if (!user) {
+    await audit("portal", null, "auth.phone_verification", b.email, {
+      ...requestSecurityContext(req),
+      outcome: "invalid_or_expired",
+    }).catch((error) =>
+      console.error("Phone-verification audit write failed:", error.message),
+    );
+    return res.status(400).json({ error: "The code is invalid or expired." });
+  }
   if (user.phone_verified_at) return res.json({ ok: true, message: "Phone number already verified." });
   const result = await twilioVerify("VerificationCheck", { To: user.phone, Code: b.code });
-  if (result.status !== "approved") return res.status(400).json({ error: "The code is invalid or expired." });
+  if (result.status !== "approved") {
+    await audit("portal", user.id, "auth.phone_verification", b.email, {
+      ...requestSecurityContext(req),
+      outcome: "invalid_or_expired",
+    }).catch((error) =>
+      console.error("Phone-verification audit write failed:", error.message),
+    );
+    return res.status(400).json({ error: "The code is invalid or expired." });
+  }
   await pool.query("UPDATE portal_users SET phone_verified_at=coalesce(phone_verified_at,now()) WHERE id=$1", [user.id]);
-  await audit("portal", user.id, "phone.verify", b.email).catch(() => {});
+  await audit("portal", user.id, "auth.phone_verification", b.email, {
+    ...requestSecurityContext(req),
+    outcome: "success",
+  }).catch((error) =>
+    console.error("Phone-verification audit write failed:", error.message),
+  );
   res.json({ ok: true, message: "Phone verified. Confirm your email and wait for admin approval." });
 }));
 
@@ -481,6 +603,12 @@ portal.post(
     );
     if (!r.rows[0])
       return res.status(400).json({ error: "Link invalid or expired" });
+    await audit("portal", r.rows[0].id, "auth.email_verification", null, {
+      ...requestSecurityContext(req),
+      outcome: "success",
+    }).catch((error) =>
+      console.error("Email-verification audit write failed:", error.message),
+    );
     res.json({ ok: true });
   }),
 );
@@ -498,14 +626,34 @@ portal.post(
     if (u) {
       const t = rand();
       await pool.query(
+        `UPDATE email_tokens SET used_at=now() WHERE portal_user_id=$1 AND purpose='reset' AND used_at IS NULL`,
+        [u.id],
+      );
+      await pool.query(
         `INSERT INTO email_tokens(portal_user_id,purpose,token_hash,expires_at) VALUES ($1,'reset',$2,now()+interval '1 hour')`,
         [u.id, sha(t)],
       );
-      await mail(
-        email,
-        "Reset your Alkabar Oasis password",
-        `Reset your password: ${SITE_URL}/portal/#reset=${t}`,
-      ).catch(console.error);
+      try {
+        await mail(
+          email,
+          "Reset your Alkabar Oasis password",
+          `Reset your password: ${SITE_URL}/portal/#reset=${t}`,
+        );
+      } catch (error) {
+        await pool.query(
+          "UPDATE email_tokens SET used_at=now() WHERE token_hash=$1 AND used_at IS NULL",
+          [sha(t)],
+        ).catch((cleanupError) =>
+          console.error("Failed to invalidate undelivered password-reset token:", cleanupError.message),
+        );
+        await audit("portal", u.id, "auth.password_reset_delivery_failed", email, {
+          ...requestSecurityContext(req),
+          outcome: "delivery_failed",
+        }).catch((auditError) =>
+          console.error("Password-reset audit write failed:", auditError.message),
+        );
+        console.error("Password-reset email delivery failed:", error.message);
+      }
     }
     res.status(202).json({
       ok: true,
@@ -536,8 +684,8 @@ portal.post(
         await c.query("ROLLBACK");
         return res.status(400).json({ error: "Reset link invalid or expired" });
       }
-      await c.query(
-        "UPDATE portal_users SET password_hash=$2,failed_logins=0,locked_until=NULL WHERE id=$1",
+      const user = await c.query(
+        "UPDATE portal_users SET password_hash=$2,failed_logins=0,locked_until=NULL WHERE id=$1 RETURNING email",
         [r.rows[0].portal_user_id, hash],
       );
       await c.query(
@@ -545,6 +693,12 @@ portal.post(
         [r.rows[0].portal_user_id],
       );
       await c.query("COMMIT");
+      await audit("portal", r.rows[0].portal_user_id, "auth.password_reset", user.rows[0].email, {
+        ...requestSecurityContext(req),
+        outcome: "success",
+      }).catch((auditError) =>
+        console.error("Password-reset audit write failed:", auditError.message),
+      );
       res.json({ ok: true });
     } catch (e) {
       await c.query("ROLLBACK");
@@ -572,30 +726,46 @@ portal.post(
     const u = rows[0];
     const ok = await argon2.verify(u?.password_hash ?? DUMMY_HASH, b.password); // always hash-check: no timing leak
     if (u?.locked_until && u.locked_until > new Date())
-      return res
-        .status(429)
-        .json({ error: "Too many attempts. Try again later." });
+      {
+        await recordLogin(req, "portal", u.id, b.email, "locked");
+        return res
+          .status(429)
+          .json({ error: "Too many attempts. Try again later." });
+      }
     if (!u || !ok) {
       if (u)
         await pool.query(
           `UPDATE portal_users SET failed_logins = failed_logins + 1, locked_until = CASE WHEN failed_logins + 1 >= 5 THEN now() + interval '15 minutes' END WHERE id=$1`,
           [u.id],
         );
+      await recordLogin(req, "portal", u?.id || null, b.email, "invalid_credentials");
       return res.status(401).json({ error: "Invalid email or password" });
     }
-    if (!u.email_verified_at)
+    if (!u.email_verified_at) {
+      await recordLogin(req, "portal", u.id, b.email, "email_unverified");
       return res.status(403).json({ error: "Please verify your email first" });
-    if (u.status === "pending")
+    }
+    if (!u.phone_verified_at) {
+      await recordLogin(req, "portal", u.id, b.email, "phone_unverified");
+      return res.status(403).json({ error: "Please verify your phone number using the SMS code." });
+    }
+    if (u.status === "pending") {
+      await recordLogin(req, "portal", u.id, b.email, "awaiting_approval");
       return res
         .status(403)
         .json({ error: "Your account is awaiting approval by our team" });
-    if (u.status !== "active")
+    }
+    if (u.status !== "active") {
+      await recordLogin(req, "portal", u.id, b.email, "suspended");
       return res.status(403).json({ error: "Account suspended. Contact us." });
+    }
     await pool.query(
       "UPDATE portal_users SET failed_logins = 0, locked_until = NULL WHERE id=$1",
       [u.id],
     );
-    res.json({ token: await issueSession(res, u.id) });
+    const token = await issueSession(res, u.id);
+    await recordLogin(req, "portal", u.id, b.email, "success");
+    res.json({ token });
   }),
 );
 
@@ -911,16 +1081,41 @@ staff.post(
   limiter(10, 15),
   h(async (req, res) => {
     const b = z
-      .object({ email: z.string().email(), password: z.string().max(128) })
+      .object({
+        email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
+        password: z.string().max(128),
+      })
       .parse(req.body);
     const u = (
-      await pool.query("SELECT * FROM staff_users WHERE email=$1 AND active", [
-        b.email,
-      ])
+      await pool.query("SELECT * FROM staff_users WHERE email=$1", [b.email])
     ).rows[0];
     const ok = await argon2.verify(u?.password_hash ?? DUMMY_HASH, b.password);
-    if (!u || !ok)
+    if (u?.locked_until && u.locked_until > new Date()) {
+      await recordLogin(req, "staff", u.id, b.email, "locked");
+      return res.status(429).json({ error: "Too many attempts. Try again later." });
+    }
+    if (!u || !ok || !u.active) {
+      if (u && !ok)
+        await pool.query(
+          `UPDATE staff_users SET failed_logins=failed_logins+1,
+             locked_until=CASE WHEN failed_logins+1>=5 THEN now()+interval '15 minutes' ELSE locked_until END
+           WHERE id=$1`,
+          [u.id],
+        );
+      await recordLogin(
+        req,
+        "staff",
+        u?.id || null,
+        b.email,
+        !u || !ok ? "invalid_credentials" : "account_disabled",
+      );
       return res.status(401).json({ error: "Invalid email or password" });
+    }
+    await pool.query(
+      "UPDATE staff_users SET failed_logins=0,locked_until=NULL WHERE id=$1",
+      [u.id],
+    );
+    await recordLogin(req, "staff", u.id, b.email, "success");
     res.json({
       token: jwt.sign(
         { sub: u.id, typ: "staff", role: u.role },
@@ -962,6 +1157,17 @@ staff.get("/users", need("admin"), h(async (_req, res) => {
 }));
 staff.get("/system-status", need("admin", "ops_manager"), h(async (_req, res) => {
   res.json({ emailVerification: Boolean(mailer), smsVerification: smsReady(), mediaStorage: cloudReady(), secureSiteUrl: SITE_URL.startsWith("https://") });
+}));
+staff.get("/security-logins", need("admin", "ops_manager"), h(async (_req, res) => {
+  const { rows } = await pool.query(
+    `SELECT id,actor_type,action,target AS account,meta->>'outcome' AS outcome,
+       meta->>'location' AS location,meta->>'device_type' AS device_type,
+       meta->>'browser' AS browser,meta->>'platform' AS platform,at
+     FROM audit_logs
+     WHERE action LIKE 'auth.%' AND actor_type IN ('portal','staff')
+     ORDER BY at DESC LIMIT 500`,
+  );
+  res.json({ rows, count: rows.length });
 }));
 staff.post("/users", need("admin"), h(async (req, res) => {
   const b = z.object({

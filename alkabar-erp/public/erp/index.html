@@ -719,12 +719,12 @@
         ["Operations", [["Files & transport documents", "files"]]],
         ["Finance", [["Job costing", "job-costing"]]],
         ["Reports", [["Job status", "report-status"]]],
-        ["System", [["Entity management", "entities"]]],
+        ["System", [["Entity management", "entities"], ["Security login activity", "security-logins"]]],
         ["Admin", [["Website content", "site"], ["Staff accounts", "staff"]]],
       ];
       function nav(h) {
         const on = (k) => h === k || (k === "files" && h.startsWith("file-"));
-        const menu = NAV.map(([t, x]) => [t, Array.isArray(x) ? x.filter(([, k]) => k !== "staff" || U?.role === "admin") : x]).filter(([, x]) => typeof x === "string" || x.length);
+        const menu = NAV.map(([t, x]) => [t, Array.isArray(x) ? x.filter(([, k]) => (k !== "staff" || U?.role === "admin") && (k !== "security-logins" || ["admin", "ops_manager"].includes(U?.role))) : x]).filter(([, x]) => typeof x === "string" || x.length);
         $("#nav").innerHTML = menu.map(([t, x], i) => {
           if (typeof x === "string") return `<a href="#${x}" class="${on(x) ? "on" : ""}">${t}</a>`;
           const active = x.some(([, k]) => on(k));
@@ -756,6 +756,21 @@
           )
           .join("");
       const V = {
+        async ["security-logins"]() {
+          const { rows, count } = await api("/security-logins");
+          const when = (value) => value ? new Date(value).toLocaleString() : "—";
+          const eventName = (action) => ({
+            "auth.login": "Sign-in",
+            "auth.email_verification": "Email verification",
+            "auth.phone_verification": "SMS verification",
+            "auth.phone_code_resent": "SMS code sent",
+            "auth.password_reset": "Password reset",
+            "auth.password_reset_delivery_failed": "Password reset email failed",
+            "auth.registration_delivery_failed": "Registration message failed",
+          })[action] || action;
+          return `<div class="row"><div><h1>Security: Login Activity</h1><p class="mu">Recent staff and client sign-in and verification events, with approximate location and detected device/browser. Location comes from deployment edge metadata and may be unavailable.</p></div><span class="p">${count} recent events</span></div>
+${tbl(["Time","Event","Account","Account type","Result","Approximate location","Device","Browser / platform"],rows.map(event=>`<tr>${td("Time",when(event.at))}${td("Event",esc(eventName(event.action)))}${td("Account",esc(event.account||"Unknown account"))}${td("Account type",esc(event.actor_type))}${td("Result",`<span class="p ${event.outcome==="success"||event.outcome==="sent"?"g":"o"}">${esc((event.outcome||"unknown").replaceAll("_"," "))}</span>`)}${td("Approximate location",esc(event.location||"Unknown"))}${td("Device",esc(event.device_type||"Unknown"))}${td("Browser / platform",`${esc(event.browser||"Unknown")} · ${esc(event.platform||"Unknown")}`)}</tr>`))}`;
+        },
         async clearingAgent() {
           const [l, all] = await Promise.all([api("/entities?role=clearing_agent&active=true"), api("/entities")]);
           const roleEntities = all.filter(x => x.role === "clearing_agent");

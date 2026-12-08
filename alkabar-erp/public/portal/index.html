@@ -449,7 +449,11 @@
             body: o.body ? JSON.stringify(o.body) : undefined,
           });
           const d = await r.json();
-          if (!r.ok) throw Error(d.error || "Request failed");
+          if (!r.ok) {
+            const error = Error(d.error || "Request failed");
+            error.status = r.status;
+            throw error;
+          }
           return d;
         },
         cfg = (k, f = "") => S[k] || f;
@@ -487,7 +491,10 @@
         return `<form id="register"><div class="fields"><div class="field"><label>Full name</label><input name="name" autocomplete="name" required minlength="2"></div><div class="field"><label>Company name</label><input name="company" autocomplete="organization" required minlength="2"></div><div class="field"><label>Business email</label><input name="email" type="email" autocomplete="email" required></div><div class="field"><label>Phone number</label><input name="phone" type="tel" autocomplete="tel" placeholder="+254 7XX XXX XXX" pattern="\+[1-9][0-9]{7,14}" required><p class="help">Use international format including +country code</p></div><div class="field"><label>Type of client</label><select name="client_type" required><option value="">Choose one</option>${types.map((x) => `<option>${esc(x)}</option>`).join("")}</select></div><div class="field"><label>Password</label><input name="password" type="password" autocomplete="new-password" required minlength="10"><p class="help">At least 10 characters</p></div><div class="field"><label>Confirm password</label><input name="confirm" type="password" autocomplete="new-password" required minlength="10"></div></div><label class="check"><input name="terms" type="checkbox" required><span>${esc(cfg("portal_terms_text", "I accept the Terms and Privacy Policy."))}</span></label><button class="primary">Create account</button></form><p class="below">Already registered? <a href="#login" data-mode="login">Log in</a></p><p class="below">Need help? <a href="/#contact">Contact our team</a></p><a class="back" href="/">← Back to Main Website</a>`;
       }
       function login() {
-        return `<form id="login"><div class="field"><label>Business email</label><input name="email" type="email" autocomplete="email" placeholder="name@company.com" required></div><div class="field"><label>Password</label><input name="password" type="password" autocomplete="current-password" required></div><p class="below" style="text-align:right"><a href="#forgot" data-mode="forgot">Forgot password?</a></p><button class="primary">Sign in to portal</button></form><p class="below">Need access? <a href="/#contact">Contact our team</a></p><a class="back" href="/">Back to Main Website</a><p class="below"><a href="#register" data-mode="register">Create an account</a></p>`;
+        return `<form id="login"><div class="field"><label>Business email</label><input name="email" type="email" autocomplete="email" placeholder="name@company.com" required></div><div class="field"><label>Password</label><input name="password" type="password" autocomplete="current-password" required></div><p class="below" style="text-align:right"><a href="#forgot" data-mode="forgot">Forgot password?</a></p><button class="primary">Sign in to portal</button></form><p class="below">Need access? <a href="/#contact">Contact our team</a></p><a class="back" href="/">Back to Main Website</a><p class="below"><a href="#register" data-mode="register">Create an account</a> · <a href="#phone" data-mode="phone">Verify phone or request a new SMS code</a></p>`;
+      }
+      function phoneVerification() {
+        return `<form id="phone_verify"><div class="field"><label>Business email</label><input name="email" type="email" autocomplete="email" required value="${esc(verificationEmail)}" oninput="verificationEmail=this.value"></div><div class="field"><label>Phone verification code</label><input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{4,10}" minlength="4" maxlength="10" placeholder="SMS code" required></div><button class="primary">Verify phone</button></form><button class="secondary" type="button" data-action="resend-phone">Resend SMS code</button><p class="below"><a href="#login" data-mode="login">Back to sign in</a></p>`;
       }
       async function quotesView() {
         const l = await req("/portal/quotes"),
@@ -500,18 +507,19 @@
         return `<form id="forgot"><div class="field"><label>Business email</label><input name="email" type="email" required></div><button class="primary">Send reset link</button></form><p class="below"><a href="#login" data-mode="login">Back to sign in</a></p>`;
       }
       function resetForm() {
-        return `<form id="reset"><div class="field"><label>New password</label><input name="password" type="password" minlength="10" required></div><button class="primary">Save new password</button></form>`;
+        return `<form id="reset"><div class="field"><label>New password</label><input name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required></div><button class="primary">Save new password</button></form>`;
       }
       function shell() {
-        const title = mode === "register" ? cfg("portal_register_title", "Create your account") : mode === "login" ? cfg("portal_login_title", "Welcome back") : mode === "verify" ? "Confirm your email" : "Reset your password";
-        const subtitle = mode === "register" ? cfg("portal_register_subtitle", "Set up your secure client workspace.") : mode === "login" ? cfg("portal_login_subtitle", "Sign in to your client workspace.") : mode === "verify" ? "Confirm the email address you used to register. This step helps protect your account." : "Enter your email to receive a secure reset link.";
-        const content = message?.inbox ? `<div class="notice">${esc(message.text)}</div><form id="phone_verify"><div class="field"><label>Phone verification code</label><input name="email" type="email" autocomplete="email" required value="${esc(verificationEmail)}"><input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{4,10}" minlength="4" maxlength="10" placeholder="SMS code" required></div><button class="primary">Verify phone</button></form><button class="secondary" type="button" data-action="resend-phone">Resend SMS code</button><p class="below">Also confirm your email using the link we sent. Your account then appears in the admin approval queue.</p><p class="below"><a href="#login" data-mode="login">Back to sign in</a></p><a class="back" href="/">← Back to Main Website</a>` : mode === "register" ? register() : mode === "forgot" ? recovery() : mode === "reset" ? resetForm() : mode === "verify" ? `<button class="primary" type="button" data-action="confirm-email">Confirm email</button><p class="below">If this link has expired, request a new one:</p><form id="resend"><div class="field"><label>Business email</label><input name="email" type="email" autocomplete="email" required value="${esc(verificationEmail)}"></div><button class="primary">Resend confirmation email</button></form>` : login();
-        return `<div class="layout"><section class="visual">${brand()}<div class="pitch"><div class="eyebrow">${esc(cfg("portal_eyebrow", "Alkabar Oasis client portal"))}</div><h1>${esc(cfg("portal_headline", "Your cargo. In clear view."))}</h1><p>${esc(cfg("portal_intro", "Keep shipments, paperwork and updates connected in one secure workspace."))}</p><span class="badge">${esc(cfg("portal_badge", "Connecting markets. Creating opportunities."))}</span></div></section><section class="formside"><div class="form">${!message?.inbox ? `<div class="formhead"><h2>${esc(title)}</h2><p>${esc(subtitle)}</p></div>` : ""}${message && !message.inbox ? `<div class="notice ${message.error ? "error" : ""}">${esc(message.text)}</div>` : ""}${content}${message?.resend && !message.inbox ? `<button class="primary" type="button" data-action="resend-verification">Resend confirmation email</button>` : ""}</div></section></div>`;
+        const title = mode === "register" ? cfg("portal_register_title", "Create your account") : mode === "login" ? cfg("portal_login_title", "Welcome back") : mode === "verify" ? "Confirm your email" : mode === "phone" ? "Verify your phone" : "Reset your password";
+        const subtitle = mode === "register" ? cfg("portal_register_subtitle", "Set up your secure client workspace.") : mode === "login" ? cfg("portal_login_subtitle", "Sign in to your client workspace.") : mode === "verify" ? "Confirm the email address you used to register. This step helps protect your account." : mode === "phone" ? "Enter the SMS code sent to your registered phone." : "Enter your email to receive a secure reset link.";
+        const content = message?.inbox ? `<div class="notice ${message.error ? "error" : ""}">${esc(message.text)}</div>${phoneVerification()}<button class="secondary" type="button" data-action="resend-verification">Resend confirmation email</button><p class="below">Confirm both your email and phone. Your account can then be approved by our team.</p><p class="below"><a href="#login" data-mode="login">Back to sign in</a></p><a class="back" href="/">← Back to Main Website</a>` : mode === "register" ? register() : mode === "forgot" ? recovery() : mode === "reset" ? resetForm() : mode === "verify" ? `<button class="primary" type="button" data-action="confirm-email">Confirm email</button><p class="below">If this link has expired, request a new one:</p><form id="resend"><div class="field"><label>Business email</label><input name="email" type="email" autocomplete="email" required value="${esc(verificationEmail)}"></div><button class="primary">Resend confirmation email</button></form>` : mode === "phone" ? phoneVerification() : login();
+        return `<div class="layout"><section class="visual">${brand()}<div class="pitch"><div class="eyebrow">${esc(cfg("portal_eyebrow", "Alkabar Oasis client portal"))}</div><h1>${esc(cfg("portal_headline", "Your cargo. In clear view."))}</h1><p>${esc(cfg("portal_intro", "Keep shipments, paperwork and updates connected in one secure workspace."))}</p><span class="badge">${esc(cfg("portal_badge", "Connecting markets. Creating opportunities."))}</span></div></section><section class="formside"><div class="form">${!message?.inbox ? `<div class="formhead"><h2>${esc(title)}</h2><p>${esc(subtitle)}</p></div>` : ""}${message && !message.inbox ? `<div class="notice ${message.error ? "error" : ""}">${esc(message.text)}</div>` : ""}${content}</div></section></div>`;
       }
       async function submit(e) {
         e.preventDefault();
         const f = new FormData(e.target),
-          b = Object.fromEntries(f.entries());
+          b = Object.fromEntries(f.entries()),
+          formId = e.target.id;
         try {
           if (e.target.id === "forgot") {
             await req("/portal/forgot-password", {
@@ -579,7 +587,11 @@
                 password: b.password,
               },
             });
-            message = { text: `Account created. We sent an email link and SMS code to the email address and phone number supplied.`, resend: true, inbox: true };
+            message = {
+              text: "If this registration needs verification, check the email and phone provided or request new verification messages. Both checks and staff approval are required before sign-in.",
+              resend: true,
+              inbox: true,
+            };
           } else {
             const d = await req("/portal/login", {
               method: "POST",
@@ -592,7 +604,16 @@
           }
           render();
         } catch (x) {
-          message = { text: x.message, error: true };
+          const recoverRegistrationDelivery =
+            formId === "register" &&
+            x.status === 503 &&
+            x.message.startsWith("Your account is saved");
+          message = {
+            text: x.message,
+            error: true,
+            inbox: recoverRegistrationDelivery || formId === "phone_verify",
+            resend: recoverRegistrationDelivery,
+          };
           render();
         }
       }
@@ -636,6 +657,7 @@
             mode = "reset";
             resetToken = p.slice(6);
           } else if (p === "forgot") mode = "forgot";
+          else if (p === "phone") mode = "phone";
           else if (p === "login") mode = "login";
           else if (p === "register" || !p) mode = "register";
           $("#app").innerHTML = p === "portal" ? await dashboard() : shell();
@@ -683,18 +705,24 @@
           return;
         }
         if (e.target.closest("[data-action=resend-verification]")) {
+          const keepPhoneForm = Boolean(message?.inbox);
           try {
             await req("/portal/resend-verification", {
               method: "POST",
               body: { email: verificationEmail },
             });
-            message = { text: "If that account needs verification, a confirmation email will be sent." };
-            mode = "login";
-            history.replaceState(null, "", location.pathname + "#login");
+            message = {
+              text: "If that account needs verification, a confirmation email will be sent.",
+              inbox: keepPhoneForm,
+            };
+            if (!keepPhoneForm) {
+              mode = "login";
+              history.replaceState(null, "", location.pathname + "#login");
+            }
             await render();
           } catch (x) {
-            message = { text: x.message, error: true };
-            mode = "login";
+            message = { text: x.message, error: true, inbox: keepPhoneForm };
+            if (!keepPhoneForm) mode = "login";
             await render();
           }
           return;
