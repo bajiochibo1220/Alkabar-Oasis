@@ -264,7 +264,7 @@ pub.post(
         company: z.string().max(120).optional(),
         contact: z.string().min(2).max(120),
         email: z.string().trim().email().max(200).transform((v) => v.toLowerCase()),
-        phone: z.string().regex(/^\+[1-9]\d{7,14}$/, "Enter a phone number in international format, for example +254700000000"),
+        phone: z.string().regex(/^\+[1-9]\d{7,14}$/, "Enter a phone number in international format, for example +254700000000").optional(),
         message: z.string().max(2000).optional(),
         website: z.string().optional(),
       })
@@ -272,7 +272,7 @@ pub.post(
     if (b.website) return res.status(202).json({ ok: true }); // honeypot: bots fill this hidden field
     await pool.query(
       "INSERT INTO leads(company,contact,email,phone,message) VALUES ($1,$2,$3,$4,$5)",
-      [b.company, b.contact, b.email, b.phone, b.message],
+      [b.company, b.contact, b.email, b.phone || null, b.message],
     );
     if (NOTIFY_EMAIL)
       mail(

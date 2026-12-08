@@ -1284,6 +1284,17 @@
         return links.join("");
       }
       const heroTitleMarkup = (title) => esc(title).replace(/\b(delivered)\b/i, "<em>$1</em>");
+      const defaultCompanyHero = {
+        tagline: "Connecting Opportunities. Delivering Excellence. Building Tomorrow.",
+        title: "Welcome to AlKabar Oasis Investment & Logistics Company",
+        text: [
+          "Welcome to AlKabar Oasis Investment & Logistics Company.",
+          "Connecting Opportunities. Delivering Excellence. Building Tomorrow.",
+          "At AlKabar Oasis Investment & Logistics Company, we are committed to creating value through innovative investment solutions and reliable logistics services.",
+          "We strive to bridge opportunities, connect markets and provide efficient business solutions that support growth, progress and lasting partnerships.",
+          "With a strong focus on professionalism, integrity and customer satisfaction, we aim to deliver excellence in every endeavour.",
+        ].join(" "),
+      };
       function renderFooter() {
         const name = S.brand_name || "Alkabar";
         const digits = String(S.contact_whatsapp || "").replace(/\D/g, "");
@@ -1544,6 +1555,24 @@
           (BT[h]
             ? `<section class="hero sm">${ART}<div class="wrap"><div class="lab">${esc(S.brand_name)}</div><h1>${BT[h]}</h1></div></section>`
             : "") + body;
+        if (h === "home") {
+          const intro = $("#app .hero-slide");
+          const eyebrow = intro?.querySelector(".lab");
+          const title = intro?.querySelector("h1");
+          const description = intro?.querySelector("p:not(.hero-kicker)");
+          const kicker = intro?.querySelector(".hero-kicker");
+          const introTitle = S.hero_title || defaultCompanyHero.title;
+          const tagline = S.hero_1_text || S.hero_eyebrow || defaultCompanyHero.tagline;
+          const introText = S.hero_text || defaultCompanyHero.text;
+          const prefix = `${introTitle}. ${tagline} `;
+          if (eyebrow) eyebrow.textContent = tagline;
+          if (title) {
+            title.innerHTML = heroTitleMarkup(introTitle);
+            if (eyebrow) title.after(eyebrow);
+          }
+          if (description) description.textContent = introText.startsWith(prefix) ? introText.slice(prefix.length) : introText;
+          kicker?.remove();
+        }
         configureHomeMedia();
         if (heroTimer) clearInterval(heroTimer);
         heroTimer = null;
