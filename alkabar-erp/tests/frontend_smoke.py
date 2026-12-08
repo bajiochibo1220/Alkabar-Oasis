@@ -12,9 +12,10 @@ SETTINGS = {
     "logo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+nmHUAAAAASUVORK5CYII=",
     "color_navy": "#0a1048",
     "color_orange": "#f26a1b",
-    "hero_eyebrow": "Port to doorstep",
-    "hero_title": "Cargo cleared at the port, delivered on time.",
-    "hero_text": "We prepare the documents, coordinate release and book the transport. You get a clear update at every stage.",
+    "hero_eyebrow": "Connecting Opportunities. Delivering Excellence.",
+    "hero_1_text": "Connecting Opportunities. Delivering Excellence. Building Tomorrow.",
+    "hero_title": "Welcome to AlKabar Oasis Investment & Logistics Company",
+    "hero_text": "Welcome to AlKabar Oasis Investment & Logistics Company. Connecting Opportunities. Delivering Excellence. Building Tomorrow. At AlKabar Oasis Investment & Logistics Company, we are committed to creating value through innovative investment solutions and reliable logistics services. We strive to bridge opportunities, connect markets and provide efficient business solutions that support growth, progress and lasting partnerships. With a strong focus on professionalism, integrity and customer satisfaction, we aim to deliver excellence in every endeavour.",
     "vision_heading": "Vision from the database",
     "vision_text": "Vision copy from the database",
     "mission_heading": "Mission from the database",
@@ -132,11 +133,10 @@ with sync_playwright() as playwright:
         page.route("http://t/erp", lambda route: route.fulfill(content_type="text/html", body=ERP))
 
         page.goto("http://t/site")
-        page.wait_for_timeout(250)
-        assert "Cargo cleared at the port, delivered on time." in page.inner_text("body"), "Homepage headline does not match the approved copy"
-        assert page.locator(".hero h1 em").inner_text() == "delivered", "Homepage headline is missing the orange italic emphasis"
-        assert "PORT TO DOORSTEP" in page.locator(".hero").inner_text(), "Homepage eyebrow does not match the approved copy"
-        assert "We prepare the documents, coordinate release and book the transport." in page.locator(".hero").inner_text(), "Homepage supporting copy does not match the approved copy"
+        page.wait_for_function("() => document.querySelector('.hero')?.innerText.includes('BUILDING TOMORROW')")
+        assert SETTINGS["hero_title"] in page.locator(".hero").inner_text(), "Homepage headline does not match the approved company introduction"
+        assert "BUILDING TOMORROW." in page.locator(".hero").inner_text(), "Homepage tagline is missing"
+        assert "At AlKabar Oasis Investment & Logistics Company, we are committed" in page.locator(".hero").inner_text(), "Homepage company introduction is missing"
         assert page.locator("#ft .footer-menu a").count() == 7, "Footer navigation missing"
         assert page.locator("#ft .footer-social-links a").count() == 3, "Footer social links missing"
         assert page.locator("#ft .footer-brand img").count() == 1, "Footer company logo missing"

@@ -717,7 +717,7 @@
         ["Dashboard", "dash"],
         ["CRM", [["KPA port charges", "kpa-port-charges"], ["Clearing agent", "clearing-agent"], ["KPA storage", "kpa-storage"], ["Shipping Line demurrage rent", "shipping-line-demurrage-rent"], ["KRA f147", "kra-f147"], ["Transport charger-Road/Railway/Air", "transport-charger"]]],
         ["Operations", [["Files & transport documents", "files"]]],
-        ["Finance", [["Job costing", "files"]]],
+        ["Finance", [["Job costing", "job-costing"]]],
         ["Reports", [["Job status", "report-status"]]],
         ["System", [["Entity management", "entities"]]],
         ["Admin", [["Website content", "site"], ["Staff accounts", "staff"]]],
@@ -793,6 +793,17 @@ ${d.rows.length?'':'<div class="c mu">No cost lines have been recorded under ${e
 <div class="c"><div class="row"><h2>Files statistics</h2><a href="#files" class="mu">View all files →</a></div><div class="cards">${c(d.total_files,"Total files","files")}${c(d.active_files,"Active files","files")}${c(d.closed_files,"Closed / done","files")}${c(d.opened_this_month,"Opened this month","files")}${c(d.containers,"Active units / WOs","files")}${c(money(d.profitability),"File profitability","files")}</div><div class="cards">${d.by_type.map(x=>`<a class="c st" href="#files"><b>${x.active} active · ${x.units} units</b><span class="mu">${esc(x.file_type)}</span></a>`).join("")}</div></div>
 <div class="tabs"><button class="on">Active consignment files (${d.recent.length})</button><a href="#report-status" class="b s l">Live transit report</a><a href="#files" class="b s l">Delays & holds</a></div>${tbl(["Job number","Workflow","Customer","Current stage","Status","Opened"],d.recent.map(f=>`<tr>${td("Job number",`<a href="#file-${f.id}"><b>${esc(f.ref)}</b></a>`)}${td("Workflow",esc(f.workflow))}${td("Customer",esc(f.customer))}${td("Current stage",`<span class="p o">${esc(f.stage_name)}</span>`)}${td("Status",`<span class="p g">${esc(f.status)}</span>`)}${td("Opened",dt(f.opened_at))}</tr>`))}
 <div class="cards">${c(d.trucks,"Trucks on road","files")}${c(d.pending_users,"Awaiting portal approval","approvals")}${c(d.new_leads,"New leads","leads")}${c(money(d.unpaid),"Unpaid invoices","files")}</div>`;
+        },
+        async ["job-costing"]() {
+          const { rows } = await api("/finance/job-costing");
+          const total = (key) => rows.reduce((sum, row) => sum + Number(row[key] || 0), 0);
+          const estimateIncome = total("estimate_income");
+          const estimateExpense = total("estimate_expense");
+          const actualIncome = total("actual_income");
+          const actualExpense = total("actual_expense");
+          return `<div class="row"><div><h1>Finance: Job Costing</h1><p class="mu">Compare estimated and actual income, expenses, and disbursements across job files. Cost-line amounts are shown in KES.</p></div></div>
+<div class="cards">${[[rows.length,"Files shown"],[money(estimateIncome),"Estimated income"],[money(actualIncome),"Actual income"],[money(actualIncome-actualExpense),"Actual margin"]].map(([n,t])=>`<div class="c st"><b>${n}</b><span class="mu">${t}</span></div>`).join("")}</div>
+${tbl(["Job / File","Customer","Estimate income","Estimate expense","Actual income","Actual expense","Actual disbursement","Actual margin","Status"],rows.map(row=>`<tr>${td("Job / File",`<a href="#file-${row.id}" onclick="tab='co'"><b>${esc(row.ref)}</b></a><div class="mu">${esc(row.workflow)}</div>`)}${td("Customer",esc(row.customer))}${td("Estimate income",money(row.estimate_income))}${td("Estimate expense",money(row.estimate_expense))}${td("Actual income",money(row.actual_income))}${td("Actual expense",money(row.actual_expense))}${td("Actual disbursement",money(row.actual_disbursement))}${td("Actual margin",money(Number(row.actual_income||0)-Number(row.actual_expense||0)))}${td("Status",`<span class="p ${row.status==="active"?"g":"o"}">${esc(row.status)}</span>`)}</tr>`))}`;
         },
         async files() {
           const params = new URLSearchParams(Object.fromEntries(Object.entries(fileFilter).filter(([,x])=>x)));

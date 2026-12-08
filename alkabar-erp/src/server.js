@@ -1979,6 +1979,23 @@ staff.get("/charges/:accountName", need(), h(async (req, res) => {
   );
   res.json({ rows: r.rows, count: r.rowCount });
 }));
+staff.get("/finance/job-costing", need(), h(async (_req, res) => {
+  const r = await pool.query(
+    `SELECT f.id,f.ref,f.workflow,f.status,f.opened_at,e.name AS customer,
+       coalesce(sum(cl.rate*cl.qty) FILTER (WHERE cl.kind='estimate' AND cl.account_type='income'),0)::float AS estimate_income,
+       coalesce(sum(cl.rate*cl.qty) FILTER (WHERE cl.kind='estimate' AND cl.account_type='expense'),0)::float AS estimate_expense,
+       coalesce(sum(cl.rate*cl.qty) FILTER (WHERE cl.kind='actual' AND cl.account_type='income'),0)::float AS actual_income,
+       coalesce(sum(cl.rate*cl.qty) FILTER (WHERE cl.kind='actual' AND cl.account_type='expense'),0)::float AS actual_expense,
+       coalesce(sum(cl.rate*cl.qty) FILTER (WHERE cl.kind='actual' AND cl.account_type='disbursement'),0)::float AS actual_disbursement
+     FROM job_files f
+     JOIN entities e ON e.id=f.customer_id
+     LEFT JOIN cost_lines cl ON cl.file_id=f.id
+     GROUP BY f.id,e.name,f.opened_at
+     ORDER BY f.opened_at DESC
+     LIMIT 500`,
+  );
+  res.json({ rows: r.rows, count: r.rowCount });
+}));
 staff.get("/reports/job-status", need(), h(async (req, res) => {
   const workflow = z.string().trim().max(80).optional().parse(req.query.workflow);
   const customer = z.string().uuid().optional().parse(req.query.customer);
