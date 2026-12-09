@@ -676,6 +676,14 @@
         ["authority", "Authorities"],
         ["other", "Other entities"],
       ];
+      const QUOTE_CHARGES = [
+        "KPA port charges",
+        "Clearing agent",
+        "KPA storage",
+        "Shipping Line demurrage rent",
+        "KRA f147",
+        "Transport charger-Road/Railway/Air",
+      ];
       const sn = (c) => (SITE.stages.find((s) => s.code === c) || {}).name || c;
       async function api(p, o = {}) {
         const r = await fetch("/api/staff" + p, {
@@ -715,7 +723,7 @@
       try { setErpTheme(localStorage.getItem("alkabar-erp-theme") || "light", false); } catch { setErpTheme("light", false); }
       const NAV = [
         ["Dashboard", "dash"],
-        ["CRM", [["KPA port charges", "kpa-port-charges"], ["Clearing agent", "clearing-agent"], ["KPA storage", "kpa-storage"], ["Shipping Line demurrage rent", "shipping-line-demurrage-rent"], ["KRA f147", "kra-f147"], ["Transport charger-Road/Railway/Air", "transport-charger"]]],
+        ["CRM", [["Commercial Leads", "leads"], ["Customers & Agents", "customers"], ["Quotations", "quotes"], ["Client Portal Approvals", "approvals"]]],
         ["Operations", [["Files & transport documents", "files"]]],
         ["Finance", [["Job costing", "job-costing"]]],
         ["Reports", [["Job status", "report-status"]]],
@@ -829,9 +837,9 @@ ${tbl(["Job / File","Customer","Estimate income","Estimate expense","Actual inco
           ]);
           return `<div class="row"><div><h1>Operations: Files & Transport Documents</h1><p class="mu">Search and monitor operational files, documents and consignments.</p></div><button class="b" onclick="document.getElementById('newfile').scrollIntoView({behavior:'smooth'})">Open new file</button></div>
 <div class="cards">${[[summary.active_files,"Active consignments"],[summary.containers,"Active containers / units"],[summary.trucks,"Transit convoys on route"],["—","Average port dwell"]].map(([n,t])=>`<div class="c st"><b>${n}</b><span class="mu">${t}</span></div>`).join("")}</div>
-<div class="c"><div class="g2" style="grid-template-columns:2fr repeat(4,minmax(130px,1fr))"><div><label>Search file / BL no / container / customer</label><input id="ff_s" placeholder="e.g. DJA1511928, FRACHT…" value="${esc(fileFilter.search)}" onkeydown="if(event.key==='Enter')A.filterFiles()"></div><div><label>Workflow</label><select id="ff_w"><option value="">All workflows</option>${options.workflows.map(x=>`<option value="${esc(x.value)}" ${fileFilter.workflow===x.value?'selected':''}>${esc(x.value)}</option>`).join("")}</select></div><div><label>File type</label><select id="ff_t"><option value="">All file types</option>${[["IM","Import (IM)"],["EX","Export (Exp)"],["TERMCO","Termcotank"],["TRANS","Transshipment"],["TRANSIT","Transit"]].map(([v,n])=>`<option value="${v}" ${fileFilter.file_type===v?'selected':''}>${n}</option>`).join("")}</select></div><div><label>Status</label><select id="ff_st"><option value="">All statuses</option>${[["active","Active"],["completed","Completed"],["closed","Closed"]].map(([v,n])=>`<option value="${v}" ${fileFilter.status===v?'selected':''}>${n}</option>`).join("")}</select></div><div><label>Assigned clerk</label><select id="ff_c"><option value="">All clerks</option><option value="unassigned" ${fileFilter.clerk==='unassigned'?'selected':''}>Unassigned</option><option value="me" ${fileFilter.clerk==='me'?'selected':''}>Assigned to me</option>${options.clerks.map(x=>`<option value="${x.id}" ${fileFilter.clerk===x.id?'selected':''}>${esc(x.name)}</option>`).join("")}</select></div></div><div class="row" style="justify-content:flex-end"><button class="b" onclick="A.filterFiles()">Filter</button><button class="b s l" onclick="A.resetFiles()">Reset</button></div></div>
+<div class="c"><div class="g2" style="grid-template-columns:2fr repeat(4,minmax(130px,1fr))"><div><label>Search file / BL no / container / customer</label><input id="ff_s" placeholder="e.g. DJA1511928, FRACHT…" value="${esc(fileFilter.search)}" onkeydown="if(event.key==='Enter')A.filterFiles()"></div><div><label>Workflow</label><select id="ff_w"><option value="">All workflows</option>${options.workflows.map(x=>`<option value="${esc(x.value)}" ${fileFilter.workflow===x.value?'selected':''}>${esc(x.value)}</option>`).join("")}</select></div><div><label>File type</label><select id="ff_t"><option value="">All file types</option>${[["IM","Import (IM)"],["EX","Export (Exp)"],["TRANS","Transshipment"],["TRANSIT","Transit"]].map(([v,n])=>`<option value="${v}" ${fileFilter.file_type===v?'selected':''}>${n}</option>`).join("")}</select></div><div><label>Status</label><select id="ff_st"><option value="">All statuses</option>${[["active","Active"],["completed","Completed"],["closed","Closed"]].map(([v,n])=>`<option value="${v}" ${fileFilter.status===v?'selected':''}>${n}</option>`).join("")}</select></div><div><label>Assigned clerk</label><select id="ff_c"><option value="">All clerks</option><option value="unassigned" ${fileFilter.clerk==='unassigned'?'selected':''}>Unassigned</option><option value="me" ${fileFilter.clerk==='me'?'selected':''}>Assigned to me</option>${options.clerks.map(x=>`<option value="${x.id}" ${fileFilter.clerk===x.id?'selected':''}>${esc(x.name)}</option>`).join("")}</select></div></div><div class="row" style="justify-content:flex-end"><button class="b" onclick="A.filterFiles()">Filter</button><button class="b s l" onclick="A.resetFiles()">Reset</button></div></div>
 ${tbl(["File ref / BL no","Customer / shipper","Clerk","Workflow","Carrier & vessel","WOs","Current stage","Status","Actions"],l.map(f=>`<tr>${td("File ref / BL no",`<b>${esc(f.ref)}</b><div class="mu">BL ${esc(f.bl_no||"—")}</div>`)}${td("Customer / shipper",`<b>${esc(f.customer)}</b><div class="mu">${esc(f.route)}</div>`)}${td("Clerk",esc(f.clerk||"Unassigned"))}${td("Workflow",esc(f.workflow))}${td("Carrier & vessel",`${esc(f.carrier||"—")}<div class="mu">${esc(f.vessel||"")}</div>`)}${td("WOs",f.work_orders)}${td("Current stage",`<span class="p o">${esc(f.stage_name)}</span>`)}${td("Status",`<span class="p ${f.status==='active'?'g':'o'}">${esc(f.status)}</span>`)}${td("Actions",`<a class="b s l" href="#file-${f.id}" onclick="tab='edit'">Edit File</a> <a class="b s l" href="#file-${f.id}" onclick="tab='ms'">View</a> <a class="b s" href="#file-${f.id}" onclick="tab='co'">Finance</a>`)}</tr>`))}
-<div class="c" id="newfile"><h2>Open new file</h2><div class="g2"><div><label>Customer</label><select id="n_c">${opt(cs,"id","name")}</select><label>Type</label><select id="n_t"><option value="IM">Import</option><option value="EX">Export</option><option value="TRANSIT">Transit</option><option value="TERMCO">Termcotank</option><option value="TRANS">Transshipment</option></select><label>Workflow</label><select id="n_w">${options.workflows.map(x=>`<option value="${esc(x.value)}" ${x.value==='MBA-Uganda'?'selected':''}>${esc(x.value)}</option>`).join("")}</select><label>Route</label><input id="n_r" placeholder="Mombasa → Kampala"></div><div><label>BL number</label><input id="n_b"><label>Commodity</label><input id="n_m"><label>Carrier</label><input id="n_carrier"><label>Vessel</label><input id="n_vessel"><label>ETA</label><input id="n_e" type="date"></div></div><button class="b" onclick="A.newFile()">Open file</button></div>`;
+<div class="c" id="newfile"><h2>Open new file</h2><div class="g2"><div><label>Customer</label><select id="n_c">${opt(cs,"id","name")}</select><label>Type</label><select id="n_t"><option value="IM">Import</option><option value="EX">Export</option><option value="TRANSIT">Transit</option><option value="TRANS">Transshipment</option></select><label>Workflow</label><select id="n_w">${options.workflows.map(x=>`<option value="${esc(x.value)}" ${x.value==='MBA-Uganda'?'selected':''}>${esc(x.value)}</option>`).join("")}</select><label>Route</label><input id="n_r" placeholder="Mombasa → Kampala"></div><div><label>BL number</label><input id="n_b"><label>Commodity</label><input id="n_m"><label>Carrier</label><input id="n_carrier"><label>Vessel</label><input id="n_vessel"><label>ETA</label><input id="n_e" type="date"></div></div><button class="b" onclick="A.newFile()">Open file</button></div>`;
         },
         async file(id) {
           const [f, fileOptions] = await Promise.all([api("/files/" + id),api("/files/options")]),
@@ -887,7 +895,45 @@ ${tbl(["File ref / BL no","Customer / shipper","Clerk","Workflow","Carrier & ves
         },
         async quotes() {
           const l = await api("/quotes");
-          return `<h1>Quotations</h1><p class="mu">Client requests, staff pricing and accepted quote conversion.</p>${l.map((q) => `<div class="c"><div class="row"><div><h2>${esc(q.number)}</h2><b>${esc(q.customer)}</b><div class="mu">${esc(q.service || "Freight service")} | ${esc(q.file_type)} | ${esc(q.origin)} | ${esc(q.destination)}</div>${q.commodity ? `<div>${esc(q.commodity)}</div>` : ""}${q.details ? `<div class="mu">${esc(q.details)}</div>` : ""}</div><span class="p ${q.status === "accepted" || q.status === "converted" ? "g" : "o"}">${esc(q.status)}</span></div>${q.currency ? `<h3>${esc(q.currency)} ${Number(q.total).toLocaleString()}</h3>${q.lines.map((x) => `<div class="mu">${esc(x.description)} | ${x.qty} | ${money(x.rate, q.currency)}</div>`).join("")}` : ""}${q.file_ref ? `<p>Job created: <a href="#file-${q.file_id}">${esc(q.file_ref)}</a></p>` : ""}${["requested", "sent"].includes(q.status) ? `<div class="g2"><div><label>Offer currency</label><select id="qc_${q.id}"><option ${q.currency === "KES" ? "selected" : ""}>KES</option><option ${q.currency === "USD" ? "selected" : ""}>USD</option></select><label>Offer description</label><input id="qd_${q.id}" value="${esc(q.lines[0]?.description || q.service || "Freight service")}"><label>Valid until</label><input id="qv_${q.id}" type="date" value="${dt(q.valid_until)}"></div><div><label>Quantity</label><input id="qq_${q.id}" type="number" min="0.01" step="0.01" value="${q.lines[0]?.qty || 1}"><label>Rate</label><input id="qr_${q.id}" type="number" min="0" step="0.01" value="${q.lines[0]?.rate || ""}"><label>Notes for client</label><input id="qn_${q.id}" value="${esc(q.notes || "")}"></div></div><button class="b" onclick="A.offer('${q.id}')">${q.status === "sent" ? "Update and resend offer" : "Send offer"}</button>` : ""}${q.status === "accepted" ? `<p class="mu">The client accepted. Convert this quote to an operational job file.</p><button class="b" onclick="A.convertQuote('${q.id}')">Convert to job</button>` : ""}${q.status === "converted" ? `<p class="mu">Converted to job ${esc(q.file_ref || "")}.</p>` : ""}</div>`).join("") || '<div class="c mu">No quote requests yet.</div>'}`;
+          return `<h1>Quotations</h1>
+<p class="mu">Review client requests, price the applicable charges, and convert accepted quotations into job files.</p>
+${l.map((q) => {
+  const lines = q.lines || [];
+  const customLine = lines.find((line) => !QUOTE_CHARGES.includes(line.description));
+  const pricingRows = QUOTE_CHARGES.map((description, index) => {
+    const line = lines.find((item) => item.description === description);
+    const prefix = `ql_${q.id}_${index}`;
+    return `<div class="g2" style="grid-template-columns:2fr 1fr 1fr;align-items:end">
+<label><input id="${prefix}_include" type="checkbox" ${line ? "checked" : ""}> ${description}</label>
+<div><label for="${prefix}_qty">Quantity</label><input id="${prefix}_qty" type="number" min="0.01" step="0.01" value="${line?.qty || 1}"></div>
+<div><label for="${prefix}_rate">Rate</label><input id="${prefix}_rate" type="number" min="0" step="0.01" value="${line ? line.rate : ""}"></div>
+</div>`;
+  }).join("");
+  return `<div class="c">
+<div class="row"><div><h2>${esc(q.number)}</h2><b>${esc(q.customer)}</b>
+<div class="mu">${esc(q.service || "Freight service")} | ${esc(q.file_type)} | ${esc(q.origin)} | ${esc(q.destination)}</div>
+${q.commodity ? `<div>${esc(q.commodity)}</div>` : ""}
+${q.details ? `<div class="mu">${esc(q.details)}</div>` : ""}</div>
+<span class="p ${q.status === "accepted" || q.status === "converted" ? "g" : "o"}">${esc(q.status)}</span></div>
+${q.currency ? `<h3>${esc(q.currency)} ${Number(q.total).toLocaleString()}</h3>${lines.map((line) => `<div class="mu">${esc(line.description)} | ${line.qty} | ${money(line.rate, q.currency)}</div>`).join("")}` : ""}
+${q.file_ref ? `<p>Job created: <a href="#file-${q.file_id}">${esc(q.file_ref)}</a></p>` : ""}
+${["requested", "sent"].includes(q.status) ? `<div class="c"><h3>Quotation charges</h3>
+<div class="g2" style="grid-template-columns:repeat(2,minmax(180px,1fr))">
+<div><label>Offer currency</label><select id="qc_${q.id}"><option ${q.currency === "KES" ? "selected" : ""}>KES</option><option ${q.currency === "USD" ? "selected" : ""}>USD</option></select>
+<label>Valid until</label><input id="qv_${q.id}" type="date" value="${dt(q.valid_until)}"></div>
+<div><label>Notes for client</label><input id="qn_${q.id}" value="${esc(q.notes || "")}"></div></div>
+${pricingRows}
+<div class="g2" style="grid-template-columns:2fr 1fr 1fr;align-items:end">
+<label><input id="ql_${q.id}_custom_include" type="checkbox" ${customLine ? "checked" : ""}> Additional charge</label>
+<div><label for="ql_${q.id}_custom_qty">Quantity</label><input id="ql_${q.id}_custom_qty" type="number" min="0.01" step="0.01" value="${customLine?.qty || 1}"></div>
+<div><label for="ql_${q.id}_custom_rate">Rate</label><input id="ql_${q.id}_custom_rate" type="number" min="0" step="0.01" value="${customLine ? customLine.rate : ""}"></div>
+</div>
+<label for="ql_${q.id}_custom_description">Additional charge description</label><input id="ql_${q.id}_custom_description" value="${esc(customLine?.description || "")}">
+<button class="b" onclick="A.offer('${q.id}')">${q.status === "sent" ? "Update and resend offer" : "Send offer"}</button></div>` : ""}
+${q.status === "accepted" ? `<p class="mu">The client accepted. Convert this quote to an operational job file.</p><button class="b" onclick="A.convertQuote('${q.id}')">Convert to job</button>` : ""}
+${q.status === "converted" ? `<p class="mu">Converted to job ${esc(q.file_ref || "")}.</p>` : ""}
+</div>`;
+}).join("") || '<div class="c mu">No quote requests yet.</div>'}`;
         },
         async entities() {
           const [l,all] = await Promise.all([api("/entities?role=" + er),api("/entities")]);
@@ -919,7 +965,7 @@ ${tbl(["Name","Type","Contact","Portal access","Status","Actions"],l.map(x=>`<tr
           const options=await api("/files/options"), customers=await api("/entities?role=customer&active=true");
           const p=new URLSearchParams(Object.fromEntries(Object.entries(reportFilter).filter(([,x])=>x)));
           const data=await api("/reports/job-status?"+p.toString()), rows=data.rows;
-          return `<div class="row"><div><h1>Reports: Job Status</h1><p class="mu">Work orders grouped by workflow and their last recorded milestone.</p></div><div><button class="b" onclick="A.exportReport()">Export CSV</button> <button class="b" onclick="window.print()">Print / PDF</button></div></div>
+          return `<div class="row"><div><h1>Reports: Job Status</h1><p class="mu">Work orders grouped by workflow and their last recorded milestone.</p></div><div><button class="b" onclick="A.exportReportExcel()">Export Excel</button> <button class="b" onclick="A.exportReport()">Export CSV</button> <button class="b" onclick="window.print()">Print / PDF</button></div></div>
 <div class="c"><h2>Report filters</h2><div class="g2" style="grid-template-columns:repeat(5,minmax(130px,1fr))"><div><label>Workflow</label><select id="rf_w"><option value="">All workflows</option>${options.workflows.map(x=>`<option value="${esc(x.value)}" ${reportFilter.workflow===x.value?'selected':''}>${esc(x.value)}</option>`).join("")}</select></div><div><label>Customer</label><select id="rf_c"><option value="">All customers</option>${opt(customers,"id","name",reportFilter.customer)}</select></div><div><label>Status</label><select id="rf_s"><option value="">All statuses</option>${[["active","Active"],["completed","Completed"],["closed","Closed"]].map(([v,n])=>`<option value="${v}" ${reportFilter.status===v?'selected':''}>${n}</option>`).join("")}</select></div><div><label>Date from</label><input id="rf_from" type="date" value="${esc(reportFilter.from)}"></div><div><label>Date to</label><input id="rf_to" type="date" value="${esc(reportFilter.to)}"></div></div><div class="row" style="justify-content:flex-end"><button class="b" onclick="A.runReport()">Run report</button><button class="b s l" onclick="A.resetReport()">Reset</button></div></div>
 <div class="c"><div class="row"><h2>Work orders by workflow & current milestone event</h2><span class="p">${data.count} row(s)</span></div>${tbl(["WO #","Container no","Job / T/D number","Customer","Last event recorded","Next action","Event timestamp","Status"],rows.map(x=>`<tr>${td("WO #",esc(x.wo_no||"—"))}${td("Container no",esc(x.container_no||"—"))}${td("Job / T/D number",`${esc(x.job_ref)}<div class="mu">${esc(x.workflow)}</div>`)}${td("Customer",esc(x.customer))}${td("Last event recorded",esc(x.last_event))}${td("Next action",esc(x.next_action))}${td("Event timestamp",x.event_at?new Date(x.event_at).toLocaleString():"—")}${td("Status",`<span class="p ${x.status==='active'?'g':''}">${esc(x.status)}</span>`)}</tr>`))}</div>`;
         },
@@ -1048,6 +1094,49 @@ ${tbl(["Company / Booking Ref","Contact","Source","Est. value","Status","Assigne
             const u=URL.createObjectURL(new Blob(["\ufeff",csv],{type:"text/csv;charset=utf-8"}));
             const a=document.createElement("a");a.href=u;a.download="job-status-report.csv";a.click();URL.revokeObjectURL(u);
           } catch(e) { toast(e.message,1); }
+        },
+        async exportReportExcel() {
+          try {
+            const p = new URLSearchParams(
+              Object.fromEntries(Object.entries(reportFilter).filter(([, x]) => x)),
+            );
+            const data = await api("/reports/job-status?" + p.toString());
+            const columns = [
+              ["Work Order", "wo_no"],
+              ["Container Number", "container_no"],
+              ["Job Reference", "job_ref"],
+              ["Workflow", "workflow"],
+              ["Customer", "customer"],
+              ["Last Event", "last_event"],
+              ["Next Action", "next_action"],
+              ["Event Timestamp", "event_at"],
+              ["Status", "status"],
+            ];
+            const xmlEscape = (value) =>
+              String(value ?? "")
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;");
+            const row = (values) =>
+              `<Row>${values.map((value) => `<Cell><Data ss:Type="String">${xmlEscape(value)}</Data></Cell>`).join("")}</Row>`;
+            const workbook = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+<Worksheet ss:Name="Job Status"><Table>
+${row(columns.map(([label]) => label))}
+${data.rows.map((item) => row(columns.map(([, key]) => item[key]))).join("\n")}
+</Table></Worksheet></Workbook>`;
+            const url = URL.createObjectURL(
+              new Blob([workbook], { type: "application/vnd.ms-excel;charset=utf-8" }),
+            );
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = "job-status-report.xls";
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 0);
+          } catch (error) {
+            toast(error.message, 1);
+          }
         },
         entityFields() {
           return `<div class="g2"><div><label>Name</label><input id="en_n"><label>Country</label><input id="en_c"><label>Contact name</label><input id="en_contact"><label>Email</label><input id="en_email" type="email"></div><div><label>Phone</label><input id="en_phone"><label>TIN / PIN</label><input id="en_tin"><label>Currency</label><select id="en_currency"><option>USD</option><option>KES</option><option>UGX</option><option>TZS</option></select><label>Credit limit</label><input id="en_credit" type="number" min="0" step="0.01" value="0"><label>Role</label><select id="en_r">${ROLES.map(([k,t])=>`<option value="${k}" ${k===er?'selected':''}>${t}</option>`).join("")}</select></div></div><button class="b" onclick="A.entity()">Create entity</button>`;
@@ -1272,17 +1361,34 @@ ${tbl(["Company / Booking Ref","Contact","Source","Est. value","Status","Assigne
           );
         },
         offer(id) {
+          const lines = [];
+          for (const [index, description] of QUOTE_CHARGES.entries()) {
+            const prefix = `ql_${id}_${index}`;
+            if (!ck(prefix + "_include")) continue;
+            const qty = Number(v(prefix + "_qty"));
+            const rateValue = v(prefix + "_rate");
+            const rate = Number(rateValue);
+            if (!rateValue || !Number.isFinite(qty) || qty <= 0 || !Number.isFinite(rate) || rate < 0) {
+              return toast(`Enter a valid quantity and rate for ${description}`, 1);
+            }
+            lines.push({ description, qty, rate });
+          }
+          if (ck(`ql_${id}_custom_include`)) {
+            const description = v(`ql_${id}_custom_description`).trim();
+            const qty = Number(v(`ql_${id}_custom_qty`));
+            const rateValue = v(`ql_${id}_custom_rate`);
+            const rate = Number(rateValue);
+            if (description.length < 2 || !rateValue || !Number.isFinite(qty) || qty <= 0 || !Number.isFinite(rate) || rate < 0) {
+              return toast("Enter a description, valid quantity, and rate for the additional charge", 1);
+            }
+            lines.push({ description, qty, rate });
+          }
+          if (!lines.length) return toast("Select at least one quotation charge", 1);
           A.run(`/quotes/${id}/offer`, "Quote offer sent", {
             currency: v("qc_" + id),
             valid_until: v("qv_" + id) || undefined,
             notes: v("qn_" + id) || undefined,
-            lines: [
-              {
-                description: v("qd_" + id),
-                qty: +v("qq_" + id),
-                rate: +v("qr_" + id),
-              },
-            ],
+            lines,
           });
         },
         convertQuote(id) {
