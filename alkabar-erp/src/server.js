@@ -1404,7 +1404,7 @@ staff.get(
       coalesce(jsonb_agg(jsonb_build_object('id',l.id,'description',l.description,'qty',l.qty,'rate',l.rate) ORDER BY l.sort) FILTER (WHERE l.id IS NOT NULL),'[]'::jsonb) AS lines,
       f.id AS file_id,f.ref AS file_ref
     FROM quotes q JOIN entities e ON e.id=q.customer_id LEFT JOIN services s ON s.id=q.service_id LEFT JOIN quote_lines l ON l.quote_id=q.id LEFT JOIN job_files f ON f.quote_id=q.id
-    WHERE ($1::quote_status IS NULL OR q.status=$1) GROUP BY q.id,e.name,s.title,f.ref ORDER BY q.created_at DESC LIMIT 300`,
+    WHERE ($1::quote_status IS NULL OR q.status=$1) GROUP BY q.id,e.name,s.title,f.id,f.ref ORDER BY q.created_at DESC LIMIT 300`,
       [status || null],
     );
     res.json(r.rows);
