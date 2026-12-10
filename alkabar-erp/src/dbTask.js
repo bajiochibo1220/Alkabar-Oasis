@@ -23,6 +23,7 @@ const tasks = {
   "migrate:site-media-security": "db/migrations/009_phone_verification_and_site_media.sql",
   "migrate:editable-site": "db/migrations/010_editable_site_defaults.sql",
   "migrate:company-introduction": "db/migrations/011_company_introduction.sql",
+  "migrate:excel-workbooks": "db/migrations/012_staff_workbooks.sql",
 };
 const task = process.argv[2];
 if (!tasks[task])

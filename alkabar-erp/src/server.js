@@ -10,6 +10,14 @@ import jwt from "jsonwebtoken";
 import crypto from "node:crypto";
 import nodemailer from "nodemailer";
 import { z, ZodError } from "zod";
+import {
+  excelWorkbookLimits,
+  workbookCellSchema,
+  workbookColumnSchema,
+  workbookNameSchema,
+  workbookRowCreateSchema,
+  workbookRowLinkSchema,
+} from "./excelWorkbook.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -1122,6 +1130,7 @@ staff.post(
         STAFF_JWT_SECRET,
         { expiresIn: "8h" },
       ),
+      id: u.id,
       name: u.name,
       role: u.role,
     });
@@ -2202,53 +2211,47 @@ staff.get("/finance/job-costing", need(), h(async (_req, res) => {
   );
   res.json({ rows: r.rows, count: r.rowCount });
 }));
-staff.get("/reports/work-orders/options", need(), h(async (_req, res) => {
+staff.get("/excel/job-files", need(), h(async (_req, res) => {
   const { rows } = await pool.query(
-    `SELECT f.id,f.ref,f.workflow,e.name AS customer
+    `SELECT f.id,f.ref,e.name AS customer,f.workflow
        FROM job_files f JOIN entities e ON e.id=f.customer_id
       ORDER BY f.opened_at DESC LIMIT 500`,
   );
   res.json(rows);
 }));
-staff.post("/reports/work-orders", need("admin", "ops_manager", "clerk"), h(async (req, res) => {
-  const b = z.object({
-    file_id: z.string().uuid(),
-    container_no: z.string().trim().min(1).max(32),
-    size_type: z.string().trim().max(32).optional(),
-    next_action: z.string().trim().max(240).optional(),
-  }).parse(req.body);
+staff.get("/excel/workbooks", need(), h(async (req, res) => {
+  const { rows } = await pool.query(
+    `SELECT w.id,w.name,w.created_by,w.created_at,w.updated_at,
+            (w.created_by=$1 OR $2::text='admin') AS can_manage,
+            u.name AS creator_name,count(DISTINCT r.id)::int AS row_count,
+            count(DISTINCT col.id)::int AS column_count
+       FROM staff_workbooks w
+       JOIN staff_users u ON u.id=w.created_by
+       LEFT JOIN staff_workbook_rows r ON r.workbook_id=w.id
+       LEFT JOIN staff_workbook_columns col ON col.workbook_id=w.id
+      GROUP BY w.id,u.name ORDER BY w.updated_at DESC,w.name LIMIT 200`,
+    [req.staff.sub, req.staff.role],
+  );
+  res.json(rows);
+}));
+staff.post("/excel/workbooks", need(), h(async (req, res) => {
+  const { name } = workbookNameSchema.parse(req.body);
   const c = await pool.connect();
   try {
     await c.query("BEGIN");
-    const file = (await c.query(
-      "SELECT ref FROM job_files WHERE id=$1 FOR UPDATE",
-      [b.file_id],
+    const workbook = (await c.query(
+      "INSERT INTO staff_workbooks(name,created_by) VALUES ($1,$2) RETURNING id,name,created_by,created_at,updated_at",
+      [name, req.staff.sub],
     )).rows[0];
-    if (!file) {
-      await c.query("ROLLBACK");
-      return res.status(404).json({ error: "Job file not found" });
-    }
-    const duplicate = await c.query(
-      "SELECT 1 FROM work_orders WHERE file_id=$1 AND upper(container_no)=upper($2)",
-      [b.file_id, b.container_no],
-    );
-    if (duplicate.rowCount) {
-      await c.query("ROLLBACK");
-      return res.status(409).json({ error: "This container already has a work order on the selected job" });
-    }
-    const { rows } = await c.query(
-      `INSERT INTO work_orders(file_id,wo_no,container_no,size_type,next_action)
-       SELECT $1,'WO-' || (count(*)+1),$2,$3,$4
-         FROM work_orders WHERE file_id=$1
-       RETURNING id,wo_no`,
-      [b.file_id, b.container_no, b.size_type || null, b.next_action || null],
+    await c.query(
+      `INSERT INTO staff_workbook_columns(workbook_id,label,position)
+       SELECT $1,label,position FROM unnest(ARRAY['Date','Description','Amount','Notes']::text[])
+       WITH ORDINALITY AS defaults(label,position)`,
+      [workbook.id],
     );
     await c.query("COMMIT");
-    await audit("staff", req.staff.sub, "work_order.create", rows[0].wo_no, {
-      file_ref: file.ref,
-      container_no: b.container_no,
-    });
-    res.status(201).json(rows[0]);
+    await audit("staff", req.staff.sub, "workbook.create", workbook.id, { name });
+    res.status(201).json(workbook);
   } catch (error) {
     await c.query("ROLLBACK");
     throw error;
@@ -2256,73 +2259,259 @@ staff.post("/reports/work-orders", need("admin", "ops_manager", "clerk"), h(asyn
     c.release();
   }
 }));
-staff.patch("/reports/work-orders/:id", need("admin", "ops_manager", "clerk"), h(async (req, res) => {
-  const b = z.object({
-    container_no: z.string().trim().min(1).max(32).optional(),
-    last_event: z.string().trim().max(500).optional(),
-    next_action: z.string().trim().max(240).optional(),
-    event_at: z.string().datetime({ offset: true }).optional(),
-    status: z.enum(["active", "completed", "closed"]).optional(),
-  }).refine((value) => Object.keys(value).length > 0).parse(req.body);
+staff.get("/excel/workbooks/:id", need(), h(async (req, res) => {
   const id = uuid.parse(req.params.id);
+  const workbook = (await pool.query(
+    `SELECT w.id,w.name,w.created_by,w.created_at,w.updated_at,u.name AS creator_name,
+            (w.created_by=$2 OR $3::text='admin') AS can_manage
+       FROM staff_workbooks w JOIN staff_users u ON u.id=w.created_by
+    WHERE w.id=$1`,
+    [id, req.staff.sub, req.staff.role],
+  )).rows[0];
+  if (!workbook) return res.status(404).json({ error: "Workbook not found" });
+  const [columns, rows] = await Promise.all([
+    pool.query(
+      "SELECT id,label,position FROM staff_workbook_columns WHERE workbook_id=$1 ORDER BY position",
+      [id],
+    ),
+    pool.query(
+      `SELECT r.id,r.position,r.linked_job_file_id,r.updated_at,
+              f.ref AS job_ref,e.name AS job_customer,
+              coalesce(jsonb_object_agg(c.id,cell.value)
+                FILTER (WHERE c.id IS NOT NULL),'{}'::jsonb) AS cells
+         FROM staff_workbook_rows r
+         LEFT JOIN job_files f ON f.id=r.linked_job_file_id
+         LEFT JOIN entities e ON e.id=f.customer_id
+         LEFT JOIN staff_workbook_cells cell ON cell.row_id=r.id
+         LEFT JOIN staff_workbook_columns c
+           ON c.id=cell.column_id AND c.workbook_id=r.workbook_id
+        WHERE r.workbook_id=$1
+        GROUP BY r.id,f.ref,e.name ORDER BY r.position`,
+      [id],
+    ),
+  ]);
+  res.json({ ...workbook, columns: columns.rows, rows: rows.rows });
+}));
+staff.patch("/excel/workbooks/:id", need(), h(async (req, res) => {
+  const id = uuid.parse(req.params.id);
+  const { name } = workbookNameSchema.parse(req.body);
+  const workbook = (await pool.query(
+    "SELECT id,created_by FROM staff_workbooks WHERE id=$1",
+    [id],
+  )).rows[0];
+  if (!workbook) return res.status(404).json({ error: "Workbook not found" });
+  if (workbook.created_by !== req.staff.sub && req.staff.role !== "admin")
+    return res.status(403).json({ error: "Only the workbook creator or an admin can rename it" });
+  await pool.query(
+    "UPDATE staff_workbooks SET name=$2,updated_at=now() WHERE id=$1",
+    [id, name],
+  );
+  await audit("staff", req.staff.sub, "workbook.rename", id, { name });
+  res.json({ ok: true });
+}));
+staff.delete("/excel/workbooks/:id", need(), h(async (req, res) => {
+  const id = uuid.parse(req.params.id);
+  const workbook = (await pool.query(
+    "SELECT id,name,created_by FROM staff_workbooks WHERE id=$1",
+    [id],
+  )).rows[0];
+  if (!workbook) return res.status(404).json({ error: "Workbook not found" });
+  if (workbook.created_by !== req.staff.sub && req.staff.role !== "admin")
+    return res.status(403).json({ error: "Only the workbook creator or an admin can delete it" });
+  await pool.query("DELETE FROM staff_workbooks WHERE id=$1", [id]);
+  await audit("staff", req.staff.sub, "workbook.delete", id, { name: workbook.name });
+  res.json({ ok: true });
+}));
+staff.post("/excel/workbooks/:id/columns", need(), h(async (req, res) => {
+  const workbookId = uuid.parse(req.params.id);
+  const { label } = workbookColumnSchema.parse(req.body);
+  const c = await pool.connect();
+  try {
+    await c.query("BEGIN");
+    const workbook = (await c.query(
+      "SELECT id FROM staff_workbooks WHERE id=$1 FOR UPDATE",
+      [workbookId],
+    )).rows[0];
+    if (!workbook) {
+      await c.query("ROLLBACK");
+      return res.status(404).json({ error: "Workbook not found" });
+    }
+    const columns = (await c.query(
+      "SELECT count(*)::int AS count,coalesce(max(position)+1,0)::int AS position FROM staff_workbook_columns WHERE workbook_id=$1",
+      [workbookId],
+    )).rows[0];
+    if (columns.count >= excelWorkbookLimits.columns) {
+      await c.query("ROLLBACK");
+      return res.status(409).json({ error: `A workbook can have up to ${excelWorkbookLimits.columns} columns` });
+    }
+    const duplicate = await c.query(
+      "SELECT 1 FROM staff_workbook_columns WHERE workbook_id=$1 AND lower(label)=lower($2)",
+      [workbookId, label],
+    );
+    if (duplicate.rowCount) {
+      await c.query("ROLLBACK");
+      return res.status(409).json({ error: "A column with that name already exists" });
+    }
+    const column = (await c.query(
+      "INSERT INTO staff_workbook_columns(workbook_id,label,position) VALUES ($1,$2,$3) RETURNING id,label,position",
+      [workbookId, label, columns.position],
+    )).rows[0];
+    await c.query("UPDATE staff_workbooks SET updated_at=now() WHERE id=$1", [workbookId]);
+    await c.query("COMMIT");
+    await audit("staff", req.staff.sub, "workbook.column.create", workbookId, { label });
+    res.status(201).json(column);
+  } catch (error) {
+    await c.query("ROLLBACK");
+    if (error.code === "23505" && error.constraint === "staff_workbook_columns_label_idx")
+      return res.status(409).json({ error: "A column with that name already exists" });
+    throw error;
+  } finally {
+    c.release();
+  }
+}));
+staff.post("/excel/workbooks/:id/rows", need(), h(async (req, res) => {
+  const workbookId = uuid.parse(req.params.id);
+  const { linked_job_file_id: linkedJobFileId } = workbookRowCreateSchema.parse(req.body);
+  const c = await pool.connect();
+  try {
+    await c.query("BEGIN");
+    const workbook = (await c.query(
+      "SELECT id FROM staff_workbooks WHERE id=$1 FOR UPDATE",
+      [workbookId],
+    )).rows[0];
+    if (!workbook) {
+      await c.query("ROLLBACK");
+      return res.status(404).json({ error: "Workbook not found" });
+    }
+    if (linkedJobFileId) {
+      const job = await c.query("SELECT 1 FROM job_files WHERE id=$1", [linkedJobFileId]);
+      if (!job.rowCount) {
+        await c.query("ROLLBACK");
+        return res.status(404).json({ error: "Job file not found" });
+      }
+    }
+    const rows = (await c.query(
+      "SELECT count(*)::int AS count,coalesce(max(position)+1,0)::int AS position FROM staff_workbook_rows WHERE workbook_id=$1",
+      [workbookId],
+    )).rows[0];
+    if (rows.count >= excelWorkbookLimits.rows) {
+      await c.query("ROLLBACK");
+      return res.status(409).json({ error: `A workbook can have up to ${excelWorkbookLimits.rows.toLocaleString()} rows` });
+    }
+    const row = (await c.query(
+      `INSERT INTO staff_workbook_rows(workbook_id,position,linked_job_file_id,created_by,updated_by)
+       VALUES ($1,$2,$3,$4,$4) RETURNING id,position,linked_job_file_id,updated_at`,
+      [workbookId, rows.position, linkedJobFileId || null, req.staff.sub],
+    )).rows[0];
+    await c.query("UPDATE staff_workbooks SET updated_at=now() WHERE id=$1", [workbookId]);
+    await c.query("COMMIT");
+    await audit("staff", req.staff.sub, "workbook.row.create", workbookId, { row_id: row.id });
+    res.status(201).json(row);
+  } catch (error) {
+    await c.query("ROLLBACK");
+    throw error;
+  } finally {
+    c.release();
+  }
+}));
+staff.patch("/excel/workbooks/:workbookId/rows/:rowId", need(), h(async (req, res) => {
+  const workbookId = uuid.parse(req.params.workbookId);
+  const rowId = uuid.parse(req.params.rowId);
+  const { linked_job_file_id: linkedJobFileId } = workbookRowLinkSchema.parse(req.body);
   const c = await pool.connect();
   try {
     await c.query("BEGIN");
     const row = (await c.query(
-      `SELECT w.id,w.file_id,w.wo_no,f.ref
-         FROM work_orders w JOIN job_files f ON f.id=w.file_id
-        WHERE w.id=$1 FOR UPDATE OF w,f`,
-      [id],
+      "SELECT id FROM staff_workbook_rows WHERE id=$1 AND workbook_id=$2 FOR UPDATE",
+      [rowId, workbookId],
     )).rows[0];
     if (!row) {
       await c.query("ROLLBACK");
-      return res.status(404).json({ error: "Work order not found" });
+      return res.status(404).json({ error: "Workbook row not found" });
     }
-    if (Object.hasOwn(b, "container_no")) {
-      const duplicate = await c.query(
-        "SELECT 1 FROM work_orders WHERE file_id=$1 AND id<>$2 AND upper(container_no)=upper($3)",
-        [row.file_id, id, b.container_no],
-      );
-      if (duplicate.rowCount) {
+    if (linkedJobFileId) {
+      const job = await c.query("SELECT 1 FROM job_files WHERE id=$1", [linkedJobFileId]);
+      if (!job.rowCount) {
         await c.query("ROLLBACK");
-        return res.status(409).json({ error: "This container already has a work order on the selected job" });
-      }
-      await c.query("UPDATE work_orders SET container_no=$2 WHERE id=$1", [id, b.container_no]);
-    }
-    if (Object.hasOwn(b, "next_action"))
-      await c.query("UPDATE work_orders SET next_action=$2 WHERE id=$1", [id, b.next_action || null]);
-    if (Object.hasOwn(b, "status"))
-      await c.query("UPDATE job_files SET status=$2 WHERE id=$1", [row.file_id, b.status]);
-
-    if (Object.hasOwn(b, "last_event") || Object.hasOwn(b, "event_at")) {
-      const latest = (await c.query(
-        `SELECT id,stage FROM tracking_events
-          WHERE file_id=$1 ORDER BY occurred_at DESC,id DESC LIMIT 1 FOR UPDATE`,
-        [row.file_id],
-      )).rows[0];
-      if (latest) {
-        await c.query(
-          `UPDATE tracking_events
-              SET public_note=CASE WHEN $2::boolean THEN nullif($3,'') ELSE public_note END,
-                  occurred_at=coalesce($4::timestamptz,occurred_at)
-            WHERE id=$1`,
-          [latest.id, Object.hasOwn(b, "last_event"), b.last_event || "", b.event_at || null],
-        );
-      } else {
-        const file = (await c.query(
-          "SELECT stage FROM job_files WHERE id=$1",
-          [row.file_id],
-        )).rows[0];
-        await c.query(
-          `INSERT INTO tracking_events(file_id,stage,public_note,occurred_at,created_by)
-           VALUES ($1,$2,nullif($3,''),coalesce($4::timestamptz,now()),$5)`,
-          [row.file_id, file.stage, b.last_event || "", b.event_at || null, req.staff.sub],
-        );
+        return res.status(404).json({ error: "Job file not found" });
       }
     }
+    await c.query(
+      `UPDATE staff_workbook_rows SET linked_job_file_id=$3,updated_by=$4,updated_at=now()
+        WHERE id=$1 AND workbook_id=$2`,
+      [rowId, workbookId, linkedJobFileId, req.staff.sub],
+    );
+    await c.query("UPDATE staff_workbooks SET updated_at=now() WHERE id=$1", [workbookId]);
     await c.query("COMMIT");
-    await audit("staff", req.staff.sub, "work_order.update", row.wo_no, b);
+    await audit("staff", req.staff.sub, "workbook.row.link", workbookId, {
+      row_id: rowId,
+      linked_job_file_id: linkedJobFileId,
+    });
     res.json({ ok: true });
+  } catch (error) {
+    await c.query("ROLLBACK");
+    throw error;
+  } finally {
+    c.release();
+  }
+}));
+staff.delete("/excel/workbooks/:workbookId/rows/:rowId", need(), h(async (req, res) => {
+  const workbookId = uuid.parse(req.params.workbookId);
+  const rowId = uuid.parse(req.params.rowId);
+  const result = await pool.query(
+    "DELETE FROM staff_workbook_rows WHERE id=$1 AND workbook_id=$2",
+    [rowId, workbookId],
+  );
+  if (!result.rowCount) return res.status(404).json({ error: "Workbook row not found" });
+  await pool.query("UPDATE staff_workbooks SET updated_at=now() WHERE id=$1", [workbookId]);
+  await audit("staff", req.staff.sub, "workbook.row.delete", workbookId, { row_id: rowId });
+  res.json({ ok: true });
+}));
+staff.patch("/excel/workbooks/:workbookId/rows/:rowId/cells/:columnId", need(), h(async (req, res) => {
+  const workbookId = uuid.parse(req.params.workbookId);
+  const rowId = uuid.parse(req.params.rowId);
+  const columnId = uuid.parse(req.params.columnId);
+  const body = workbookCellSchema.parse(req.body);
+  const c = await pool.connect();
+  try {
+    await c.query("BEGIN");
+    const row = (await c.query(
+      `SELECT r.id FROM staff_workbook_rows r
+        JOIN staff_workbook_columns col ON col.workbook_id=r.workbook_id AND col.id=$3
+       WHERE r.id=$1 AND r.workbook_id=$2 FOR UPDATE OF r`,
+      [rowId, workbookId, columnId],
+    )).rows[0];
+    if (!row) {
+      await c.query("ROLLBACK");
+      return res.status(404).json({ error: "Workbook cell not found" });
+    }
+    const cell = (await c.query(
+      "SELECT value FROM staff_workbook_cells WHERE row_id=$1 AND column_id=$2",
+      [rowId, columnId],
+    )).rows[0];
+    const currentValue = cell?.value || "";
+    if (currentValue !== body.expected) {
+      await c.query("ROLLBACK");
+      return res.status(409).json({
+        error: "This cell changed since you opened it. Refresh the workbook before editing again.",
+        current_value: currentValue,
+      });
+    }
+    await c.query(
+      `INSERT INTO staff_workbook_cells(row_id,column_id,value,updated_by)
+       VALUES ($1,$2,$3,$4)
+       ON CONFLICT (row_id,column_id) DO UPDATE
+         SET value=EXCLUDED.value,updated_by=EXCLUDED.updated_by,updated_at=now()`,
+      [rowId, columnId, body.value, req.staff.sub],
+    );
+    await c.query("UPDATE staff_workbook_rows SET updated_by=$2,updated_at=now() WHERE id=$1", [rowId, req.staff.sub]);
+    await c.query("UPDATE staff_workbooks SET updated_at=now() WHERE id=$1", [workbookId]);
+    await c.query("COMMIT");
+    await audit("staff", req.staff.sub, "workbook.cell.update", workbookId, {
+      row_id: rowId,
+      column_id: columnId,
+    });
+    res.json({ ok: true, value: body.value });
   } catch (error) {
     await c.query("ROLLBACK");
     throw error;

@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
+    "test": "vitest run",
     "db:schema": "node src/dbTask.js schema",
     "db:seed": "node src/dbTask.js seed",
     "db:test": "node src/dbTask.js test",
@@ -21,7 +22,8 @@
     "db:migrate:public-bookings": "node src/dbTask.js migrate:public-bookings",
     "db:migrate:site-media-security": "node src/dbTask.js migrate:site-media-security",
     "db:migrate:editable-site": "node src/dbTask.js migrate:editable-site",
-    "db:migrate:company-introduction": "node src/dbTask.js migrate:company-introduction"
+    "db:migrate:company-introduction": "node src/dbTask.js migrate:company-introduction",
+    "db:migrate:excel-workbooks": "node src/dbTask.js migrate:excel-workbooks"
   },
   "dependencies": {
     "argon2": "^0.41.1",
@@ -35,5 +37,9 @@
     "nodemailer": "^10.6.3",
     "pg": "^8.13.1",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "vite": "latest",
+    "vitest": "latest"
   }
 }

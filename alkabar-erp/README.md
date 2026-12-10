@@ -62,17 +62,23 @@ The `/erp` sign-in page also offers **Create account as Super Admin** while no s
 
 - **Website:** Home, About (vision and mission), Services (dropdown and cards), Track Shipment (status only), Partner With Us and Contact (create CRM leads), light/dark toggle, WhatsApp button, mobile drawer. All content from the database.
 - **Client portal:** register, email verify, staff approval, login with rotating sessions, own shipments with milestone timeline, containers, truck position and progress, shared document downloads, invoices.
-- **Staff ERP:** dashboard; operations file search and filters by workflow, file type, status and clerk; job file editing, milestones, containers, trucks, costing and invoices; customer and agent profiles with contacts and credit terms; commercial leads with sources, pipeline values, assignment and status updates; portal approvals; a live job-status sheet; website content editor.
+- **Staff ERP:** dashboard; operations file search and filters by workflow, file type, status and clerk; job file editing, milestones, containers, trucks, costing and invoices; customer and agent profiles with contacts and credit terms; commercial leads with sources, pipeline values, assignment and status updates; portal approvals; separate read-only Job Status and shared, editable Excel workbooks; website content editor.
 - **Security:** a client sees only their own customer's data (database row-level security plus column grants). Costs, margins, internal notes and other clients are unreachable from the portal.
 
-The **Reports > Job Status** sheet edits container number, last event, next action, event time and job status directly in PostgreSQL. Cell changes save when staff finish editing a cell; open sheets refresh every 10 seconds when not actively being edited. Administrators, operations managers and clerks can edit cells and add work-order rows; finance users can view and export the sheet. Last-event and event-time values are job-file milestones shared by all work orders on that file. Excel and CSV downloads are snapshots for offline use; edits to downloaded files do not sync back. This feature uses the existing tables and requires no database migration.
+**Reports > Job Status** is a read-only operational report with filters and CSV export. **Reports > Excel** is a separate shared workspace: staff can create named workbooks without choosing a job, add rows and columns, and edit cells that save to PostgreSQL. Each row may optionally link to an ERP job file for reference; changing workbook data never changes operational job, shipment, or finance records. Other staff see saved changes automatically (the open workbook refreshes every five seconds when it is not being edited). Any signed-in staff member can create and edit workbooks; only the creator or an administrator can rename or delete one. Excel and CSV downloads are snapshots and do not sync edits back.
+
+Fresh installations receive the workbook tables through `npm run db:schema`. For an existing database, apply the new migration before using Reports > Excel:
+
+```powershell
+npm run db:migrate:excel-workbooks
+```
 
 ## Tested vs not tested
 
 - The original website and ERP screens had a headless-browser smoke pass against a mocked API (`tests/frontend_smoke.py`).
-- The live report sheet has a focused mocked-API browser test (`tests/live_report_sheet_smoke.py`) covering edits, row creation, refresh, Excel snapshot export and finance read-only access.
+- The standalone Excel workbook has a focused mocked-API browser test (`tests/live_excel_workbooks_smoke.py`) covering creation without a job, row/column creation, cell autosave, optional job references, refresh and Excel/CSV snapshots.
 - The standalone portal and quotation workflow added after that pass have **not yet been exercised against PostgreSQL or in the browser**. A real database URL is still required before operational verification.
-- Live-sheet API writes have not yet been verified against a connected PostgreSQL database; the focused browser test validates the user flow and API payloads only.
+- Workbook API writes have not yet been verified against a connected PostgreSQL database; the focused browser test validates the user flow and API payloads only.
 
 ## Not built yet (next releases)
 

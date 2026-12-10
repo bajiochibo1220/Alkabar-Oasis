@@ -215,7 +215,7 @@
         text-transform: uppercase;
         color: var(--mu);
       }
-      .sheet-cell {
+      .workbook-cell {
         min-width: 120px;
         width: 100%;
         border: 1px solid transparent;
@@ -225,17 +225,15 @@
         color: var(--tx);
         font: inherit;
       }
-      .sheet-cell:hover,
-      .sheet-cell:focus {
+      .workbook-cell:hover,
+      .workbook-cell:focus {
         border-color: var(--bd);
         background: var(--bg);
         outline: none;
       }
-      .sheet-cell.saving { border-color: #e6a700; }
-      .sheet-cell.saved { border-color: #258a52; }
-      .sheet-cell.failed { border-color: #c33; }
-      .sheet-readonly { color: var(--mu); }
-      .sheet-status { min-width: 110px; }
+      .workbook-cell.saving { border-color: #e6a700; }
+      .workbook-cell.saved { border-color: #258a52; }
+      .workbook-cell.failed { border-color: #c33; }
       tr.k {
         cursor: pointer;
       }
@@ -662,8 +660,10 @@
         entityFilter = { search: "", role: "", active: "true" },
         leadFilter = { search: "", status: "", source: "" };
       let reportFilter = { workflow: "", customer: "", status: "", from: "", to: "" };
-      let reportRefreshTimer = null,
-        reportRefreshBusy = false;
+      let jobStatusRefreshTimer = null,
+        workbookRefreshTimer = null,
+        workbookRefreshBusy = false,
+        workbookJobFiles = [];
       const $ = (s) => document.querySelector(s),
         v = (id) => ($("#" + id) || {}).value || "",
         ck = (id) => !!($("#" + id) || {}).checked;
@@ -749,12 +749,15 @@
         ["CRM", [["Commercial Leads", "leads"], ["Customers & Agents", "customers"], ["Quotations", "quotes"], ["Client Portal Approvals", "approvals"]]],
         ["Operations", [["Files & transport documents", "files"]]],
         ["Finance", [["Job costing", "job-costing"]]],
-        ["Reports", [["Job status", "report-status"]]],
+        ["Reports", [["Job status", "report-status"], ["Excel", "report-excel"]]],
         ["System", [["Entity management", "entities"], ["Security login activity", "security-logins"]]],
         ["Admin", [["Website content", "site"], ["Staff accounts", "staff"]]],
       ];
       function nav(h) {
-        const on = (k) => h === k || (k === "files" && h.startsWith("file-"));
+        const on = (k) =>
+          h === k ||
+          (k === "files" && h.startsWith("file-")) ||
+          (k === "report-excel" && h.startsWith("excel-"));
         const menu = NAV.map(([t, x]) => [t, Array.isArray(x) ? x.filter(([, k]) => (k !== "staff" || U?.role === "admin") && (k !== "security-logins" || ["admin", "ops_manager"].includes(U?.role))) : x]).filter(([, x]) => typeof x === "string" || x.length);
         $("#nav").innerHTML = menu.map(([t, x], i) => {
           if (typeof x === "string") return `<a href="#${x}" class="${on(x) ? "on" : ""}">${t}</a>`;
@@ -783,37 +786,43 @@
         new URLSearchParams(
           Object.fromEntries(Object.entries(reportFilter).filter(([, value]) => value)),
         ).toString();
-      const canEditReport = () => ["admin", "ops_manager", "clerk"].includes(U?.role);
       const reportRowsMarkup = (rows) =>
-        rows.map((row) => {
-          const editable = row.work_order_id && canEditReport();
-          const eventTime = row.event_at
-            ? (() => {
-                const date = new Date(row.event_at);
-                date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
-                return date.toISOString().slice(0, 16);
-              })()
-            : "";
-          const cell = (field, value, type = "text") =>
-            editable
-              ? `<input class="sheet-cell" type="${type}" aria-label="${field.replaceAll("_", " ")} for ${esc(row.wo_no || row.job_ref)}" data-sheet-field="${field}" data-work-order-id="${row.work_order_id}" value="${esc(value ?? "")}" onchange="A.saveSheetCell(this)">`
-              : `<span class="sheet-readonly">${esc(value || "—")}</span>`;
-          const status = editable
-            ? `<select class="sheet-cell sheet-status" aria-label="Status for ${esc(row.job_ref)}" data-sheet-field="status" data-work-order-id="${row.work_order_id}" onchange="A.saveSheetCell(this)">${["active", "completed", "closed"].map((value) => `<option value="${value}" ${row.status === value ? "selected" : ""}>${value}</option>`).join("")}</select>`
-            : `<span class="sheet-readonly">${esc(row.status)}</span>`;
-          return `<tr>
-            <td class="sheet-readonly">${esc(row.wo_no || "Add a work order")}</td>
-            <td>${cell("container_no", row.container_no)}</td>
-            <td class="sheet-readonly"><a href="#file-${row.file_id}">${esc(row.job_ref)}</a><div class="mu">${esc(row.workflow)}</div></td>
-            <td class="sheet-readonly">${esc(row.customer)}</td>
-            <td>${cell("last_event", row.last_event)}</td>
-            <td>${cell("next_action", row.next_action)}</td>
-            <td>${cell("event_at", eventTime, "datetime-local")}</td>
-            <td>${status}</td>
-          </tr>`;
-        }).join("") || '<tr><td colspan="8" class="mu">No job rows match these filters.</td></tr>';
+        rows.map((row) => `<tr>
+          <td>${esc(row.wo_no || "—")}</td>
+          <td>${esc(row.container_no || "—")}</td>
+          <td><a href="#file-${row.file_id}">${esc(row.job_ref)}</a><div class="mu">${esc(row.workflow)}</div></td>
+          <td>${esc(row.customer)}</td>
+          <td>${esc(row.last_event)}</td>
+          <td>${esc(row.next_action || "—")}</td>
+          <td>${row.event_at ? esc(new Date(row.event_at).toLocaleString()) : "—"}</td>
+          <td>${esc(row.status)}</td>
+        </tr>`).join("") || '<tr><td colspan="8" class="mu">No job rows match these filters.</td></tr>';
       const reportTableMarkup = (rows) =>
         `<table><thead><tr>${["WO #", "Container no.", "Job / T/D number", "Customer", "Last event", "Next action", "Event timestamp", "Status"].map((label) => `<th>${label}</th>`).join("")}</tr></thead><tbody>${reportRowsMarkup(rows)}</tbody></table>`;
+      const canManageWorkbook = (workbook) =>
+        workbook.can_manage || workbook.created_by === U?.id || U?.role === "admin";
+      const workbookGridMarkup = (workbook, jobFiles) => {
+        const headers = workbook.columns.map((column) =>
+          `<th>${esc(column.label)}</th>`,
+        ).join("");
+        const rows = workbook.rows.map((row) => {
+          const linkedJobMissing = row.linked_job_file_id &&
+            !jobFiles.some((file) => file.id === row.linked_job_file_id);
+          return `<tr data-workbook-row="${row.id}">
+          <td><select aria-label="Optional linked ERP job for row ${row.position + 1}" onchange="A.linkWorkbookRow('${workbook.id}','${row.id}',this)">
+            <option value="">No ERP job link</option>
+            ${linkedJobMissing ? `<option value="${row.linked_job_file_id}" selected>${esc(row.job_ref)} · ${esc(row.job_customer || "")}</option>` : ""}
+            ${jobFiles.map((file) => `<option value="${file.id}" ${row.linked_job_file_id === file.id ? "selected" : ""}>${esc(file.ref)} · ${esc(file.customer)} · ${esc(file.workflow)}</option>`).join("")}
+          </select>${row.job_ref ? `<div class="mu">Reference only: ${esc(row.job_ref)}</div>` : ""}</td>
+          ${workbook.columns.map((column) => {
+            const value = row.cells[column.id] || "";
+            return `<td><input class="workbook-cell" aria-label="${esc(column.label)}, row ${row.position + 1}" maxlength="5000" data-workbook-id="${workbook.id}" data-row-id="${row.id}" data-column-id="${column.id}" data-expected="${esc(value)}" value="${esc(value)}" onchange="A.saveWorkbookCell(this)"></td>`;
+          }).join("")}
+          <td><button class="b s d" onclick="A.deleteWorkbookRow('${workbook.id}','${row.id}')">Delete row</button></td>
+        </tr>`;
+        }).join("") || `<tr><td colspan="${workbook.columns.length + 2}" class="mu">No rows yet. Add a row and start entering data.</td></tr>`;
+        return `<table><thead><tr><th>Optional ERP job reference</th>${headers}<th>Actions</th></tr></thead><tbody>${rows}</tbody></table>`;
+      };
       const opt = (l, k, n, sel) =>
         l
           .map(
@@ -1020,16 +1029,30 @@ ${tbl(["Name","Type","Contact","Portal access","Status","Actions"],l.map(x=>`<tr
 <div class="c"><h2>Entity profile</h2><div class="g2"><div><label>Name</label><input id="ee_name" value="${esc(x.name)}"><label>Role</label><select id="ee_role">${ROLES.map(([k,t])=>`<option value="${k}" ${x.role===k?'selected':''}>${t}</option>`).join("")}</select><label>Country</label><input id="ee_country" value="${esc(x.country||"")}"><label>Contact name</label><input id="ee_contact" value="${esc(x.contact_name||"")}"><label>Email</label><input id="ee_email" type="email" value="${esc(x.email||"")}"></div><div><label>Phone</label><input id="ee_phone" value="${esc(x.phone||"")}"><label>TIN / PIN</label><input id="ee_tin" value="${esc(x.tin||"")}"><label>Currency</label><select id="ee_currency">${["KES","USD","UGX","TZS"].map(c=>`<option ${x.currency===c?'selected':''}>${c}</option>`).join("")}</select><label>Credit limit</label><input id="ee_credit" type="number" min="0" step="0.01" value="${x.credit_limit||0}"><label><input id="ee_active" type="checkbox" ${x.active?'checked':''}> Active</label><p class="mu">Portal access: ${x.portal_access?'Enabled for an approved client account':'No active client account linked'}</p></div></div><button class="b" onclick="A.saveEntity('${x.id}')">Save entity</button></div>`;
         },
         async ["report-status"]() {
-          const [options, customers, files, data] = await Promise.all([
+          const [options, customers, data] = await Promise.all([
             api("/files/options"),
             api("/entities?role=customer&active=true"),
-            api("/reports/work-orders/options"),
             api("/reports/job-status?" + reportQuery()),
           ]);
-          return `<div class="row"><div><h1>Reports: Live Job Status Sheet</h1><p class="mu">Edit operational cells directly; changes save when you finish a cell. Other open sheets refresh every 10 seconds when not being edited. Event details are shared across work orders on the same job file.</p></div><div><button class="b" onclick="A.exportReportExcel()">Download Excel snapshot</button> <button class="b" onclick="A.exportReport()">Download CSV</button> <button class="b" onclick="window.print()">Print / PDF</button></div></div>
-<div class="c"><h2>Report filters</h2><div class="g2" style="grid-template-columns:repeat(5,minmax(130px,1fr))"><div><label>Workflow</label><select id="rf_w"><option value="">All workflows</option>${options.workflows.map(x=>`<option value="${esc(x.value)}" ${reportFilter.workflow===x.value?'selected':''}>${esc(x.value)}</option>`).join("")}</select></div><div><label>Customer</label><select id="rf_c"><option value="">All customers</option>${opt(customers,"id","name",reportFilter.customer)}</select></div><div><label>Status</label><select id="rf_s"><option value="">All statuses</option>${[["active","Active"],["completed","Completed"],["closed","Closed"]].map(([v,n])=>`<option value="${v}" ${reportFilter.status===v?'selected':''}>${n}</option>`).join("")}</select></div><div><label>Date from</label><input id="rf_from" type="date" value="${esc(reportFilter.from)}"></div><div><label>Date to</label><input id="rf_to" type="date" value="${esc(reportFilter.to)}"></div></div><div class="row" style="justify-content:flex-end"><button class="b" onclick="A.runReport()">Run report</button><button class="b s l" onclick="A.resetReport()">Reset</button><button class="b s l" onclick="A.refreshReportSheet()">Refresh sheet</button></div></div>
-${canEditReport() ? `<div class="c"><h2>Add a work-order row</h2><div class="g2" style="grid-template-columns:2fr 1fr 1fr 1fr;align-items:end"><div><label for="sheet_file">Job file</label><select id="sheet_file"><option value="">Select a job file</option>${files.map(file=>`<option value="${file.id}">${esc(file.ref)} · ${esc(file.customer)} · ${esc(file.workflow)}</option>`).join("")}</select></div><div><label for="sheet_container">Container number</label><input id="sheet_container" maxlength="32"></div><div><label for="sheet_size">Size / type</label><input id="sheet_size" maxlength="32" placeholder="40HC"></div><div><label for="sheet_next">Next action</label><input id="sheet_next" maxlength="240"></div></div><button class="b" onclick="A.addReportRow()">Add row</button></div>` : ""}
-<div class="c"><div class="row"><h2>Live operations sheet</h2><span class="p" id="sheet-row-count">${data.count} row(s)</span><span class="mu" id="sheet-sync-status" role="status" aria-live="polite">Changes save when you finish editing a cell.</span></div><div id="report-grid" class="sc">${reportTableMarkup(data.rows)}</div></div>`;
+          return `<div class="row"><div><h1>Reports: Job Status</h1><p class="mu">Read-only operational report. Create and update independent staff workbooks in Reports &gt; Excel.</p></div><div><button class="b" onclick="A.exportReport()">Download CSV</button> <button class="b" onclick="window.print()">Print / PDF</button></div></div>
+<div class="c"><h2>Report filters</h2><div class="g2" style="grid-template-columns:repeat(5,minmax(130px,1fr))"><div><label>Workflow</label><select id="rf_w"><option value="">All workflows</option>${options.workflows.map(x=>`<option value="${esc(x.value)}" ${reportFilter.workflow===x.value?'selected':''}>${esc(x.value)}</option>`).join("")}</select></div><div><label>Customer</label><select id="rf_c"><option value="">All customers</option>${opt(customers,"id","name",reportFilter.customer)}</select></div><div><label>Status</label><select id="rf_s"><option value="">All statuses</option>${[["active","Active"],["completed","Completed"],["closed","Closed"]].map(([v,n])=>`<option value="${v}" ${reportFilter.status===v?'selected':''}>${n}</option>`).join("")}</select></div><div><label>Date from</label><input id="rf_from" type="date" value="${esc(reportFilter.from)}"></div><div><label>Date to</label><input id="rf_to" type="date" value="${esc(reportFilter.to)}"></div></div><div class="row" style="justify-content:flex-end"><button class="b" onclick="A.runReport()">Run report</button><button class="b s l" onclick="A.resetReport()">Reset</button></div></div>
+<div class="c"><div class="row"><h2>Job status report</h2><span class="p">${data.count} row(s)</span><button class="b s l" onclick="A.refreshJobStatus()">Refresh</button><span id="job-status-sync" class="mu" role="status" aria-live="polite">Synced</span></div><div class="sc">${reportTableMarkup(data.rows)}</div></div>`;
+        },
+        async ["report-excel"]() {
+          const workbooks = await api("/excel/workbooks");
+          return `<div class="row"><div><h1>Reports: Excel</h1><p class="mu">Create shared live workbooks for staff. Changes save to the ERP automatically. Linking a job is optional and is for reference only; workbook edits never update operational job records.</p></div></div>
+<div class="c"><h2>Create a workbook</h2><div class="g2" style="grid-template-columns:2fr 1fr;align-items:end"><div><label for="new-workbook-name">Workbook name</label><input id="new-workbook-name" maxlength="120" placeholder="e.g. Daily expenses"></div><button class="b" onclick="A.createWorkbook()">Create workbook</button></div></div>
+<div class="c"><h2>Shared workbooks</h2>${workbooks.map((workbook) => `<div class="row" style="border-top:1px solid var(--bd);padding:12px 0"><div style="flex:1"><b>${esc(workbook.name)}</b><div class="mu">${workbook.row_count} rows · ${workbook.column_count} columns · created by ${esc(workbook.creator_name)} · updated ${new Date(workbook.updated_at).toLocaleString()}</div></div><a class="b s" href="#excel-${workbook.id}">Open workbook</a>${canManageWorkbook(workbook) ? `<button class="b s d" onclick="A.deleteWorkbook('${workbook.id}')">Delete</button>` : ""}</div>`).join("") || '<p class="mu">No workbooks yet. Create one above; it does not need a job file.</p>'}</div>`;
+        },
+        async excel(id) {
+          const [workbook, jobFiles] = await Promise.all([
+            api(`/excel/workbooks/${id}`),
+            api("/excel/job-files"),
+          ]);
+          workbookJobFiles = jobFiles;
+          return `<a class="mu" href="#report-excel">← All Excel workbooks</a><div class="row"><div><h1>${esc(workbook.name)}</h1><p class="mu">Shared workbook · created by ${esc(workbook.creator_name)} · saved automatically</p></div><div><button class="b" onclick="A.exportWorkbookExcel('${workbook.id}')">Download Excel snapshot</button> <button class="b" onclick="A.exportWorkbookCsv('${workbook.id}')">Download CSV</button>${canManageWorkbook(workbook) ? ` <button class="b s l" onclick="A.renameWorkbook('${workbook.id}')">Rename</button>` : ""}</div></div>
+<div class="c"><p class="mu">Each row can optionally reference an ERP job. The link does not change that job. Workbook changes are shared with other staff and sync automatically.</p><div class="row"><button class="b" onclick="A.addWorkbookRow('${workbook.id}')">＋ Add row</button><span class="p" id="workbook-row-count">${workbook.rows.length} row(s)</span><button class="b s l" onclick="A.refreshWorkbook('${workbook.id}')">Refresh</button><span id="workbook-sync-status" class="mu" role="status" aria-live="polite">Synced with ERP</span></div><div id="workbook-grid" class="sc">${workbookGridMarkup(workbook, jobFiles)}</div></div>
+<div class="c"><h2>Add a column</h2><div class="g2" style="grid-template-columns:2fr 1fr;align-items:end"><div><label for="new-workbook-column">Column name</label><input id="new-workbook-column" maxlength="80" placeholder="e.g. Supplier"></div><button class="b" onclick="A.addWorkbookColumn('${workbook.id}')">Add column</button></div><p class="mu">Up to 40 columns and 5,000 rows per workbook.</p></div>${canManageWorkbook(workbook) ? `<div class="c"><h2>Workbook settings</h2><button class="b s d" onclick="A.deleteWorkbook('${workbook.id}')">Delete workbook</button></div>` : ""}`;
         },
         async approvals() {
           const [l, cs, delivery] = await Promise.all([
@@ -1112,12 +1135,14 @@ ${tbl(["Company / Booking Ref","Contact","Source","Est. value","Status","Assigne
         },
       };
       async function render() {
-        if (reportRefreshTimer) {
-          clearInterval(reportRefreshTimer);
-          reportRefreshTimer = null;
-        }
+        if (jobStatusRefreshTimer) clearInterval(jobStatusRefreshTimer);
+        if (workbookRefreshTimer) clearInterval(workbookRefreshTimer);
+        jobStatusRefreshTimer = null;
+        workbookRefreshTimer = null;
         const h = location.hash.slice(1) || "dash";
-        let k = h.startsWith("file-") ? "file" : h.startsWith("entity-") ? "entity" : h;
+        let k = h.startsWith("file-") ? "file"
+          : h.startsWith("entity-") ? "entity"
+            : h.startsWith("excel-") ? "excel" : h;
         if (!V[k]) {
           k = "dash";
         }
@@ -1127,9 +1152,15 @@ ${tbl(["Company / Booking Ref","Contact","Source","Est. value","Status","Assigne
         const m = $("#m");
         m.innerHTML = '<p class="mu">Loading…</p>';
         try {
-          m.innerHTML = await V[k](k === "file" ? h.slice(5) : k === "entity" ? h.slice(7) : undefined);
+          m.innerHTML = await V[k](
+            k === "file" ? h.slice(5)
+              : k === "entity" ? h.slice(7)
+                : k === "excel" ? h.slice(6) : undefined,
+          );
           if (k === "report-status")
-            reportRefreshTimer = setInterval(() => A.refreshReportSheet(), 10000);
+            jobStatusRefreshTimer = setInterval(() => A.refreshJobStatus(), 10000);
+          if (k === "excel")
+            workbookRefreshTimer = setInterval(() => A.refreshWorkbook(h.slice(6)), 5000);
         } catch (e) {
           m.innerHTML = `<div class="c neg">${esc(e.message)}</div>`;
         }
@@ -1152,85 +1183,141 @@ ${tbl(["Company / Booking Ref","Contact","Source","Est. value","Status","Assigne
           reportFilter={workflow:v("rf_w"),customer:v("rf_c"),status:v("rf_s"),from:v("rf_from"),to:v("rf_to")}; render();
         },
         resetReport() { reportFilter={workflow:"",customer:"",status:"",from:"",to:""}; render(); },
-        async saveSheetCell(input) {
-          const field = input.dataset.sheetField;
-          const workOrderId = input.dataset.workOrderId;
-          if (!field || !workOrderId) return;
-          const value = input.value;
-          const body = {};
-          if (field === "event_at") {
-            if (!value) {
-              toast("Choose an event date and time before saving", 1);
-              input.classList.add("failed");
-              return;
-            }
-            const timestamp = new Date(value);
-            if (Number.isNaN(timestamp.getTime())) {
-              toast("Enter a valid event date and time", 1);
-              input.classList.add("failed");
-              return;
-            }
-            body[field] = timestamp.toISOString();
-          } else {
-            body[field] = value;
+        async refreshJobStatus() {
+          if (location.hash.slice(1) !== "report-status") return;
+          try {
+            const data = await api("/reports/job-status?" + reportQuery());
+            const grid = $("#m .sc");
+            if (grid) grid.innerHTML = reportTableMarkup(data.rows);
+            if ($("#job-status-sync")) $("#job-status-sync").textContent = "Synced with ERP";
+          } catch (error) {
+            if ($("#job-status-sync"))
+              $("#job-status-sync").textContent = `Refresh failed: ${error.message}`;
           }
+        },
+        async createWorkbook() {
+          const name = v("new-workbook-name").trim();
+          if (!name) {
+            toast("Enter a workbook name", 1);
+            return;
+          }
+          try {
+            const workbook = await api("/excel/workbooks", { m: "POST", b: { name } });
+            toast("Workbook created");
+            location.hash = `excel-${workbook.id}`;
+          } catch (error) {
+            toast(error.message, 1);
+          }
+        },
+        async renameWorkbook(id) {
+          const currentName = $("#m h1")?.textContent || "";
+          const name = window.prompt("Workbook name", currentName)?.trim();
+          if (!name || name === currentName) return;
+          try {
+            await api(`/excel/workbooks/${id}`, { m: "PATCH", b: { name } });
+            toast("Workbook renamed");
+            await render();
+          } catch (error) {
+            toast(error.message, 1);
+          }
+        },
+        async deleteWorkbook(id) {
+          if (!window.confirm("Delete this workbook and all of its rows? This cannot be undone.")) return;
+          try {
+            await api(`/excel/workbooks/${id}`, { m: "DELETE" });
+            toast("Workbook deleted");
+            location.hash = "report-excel";
+          } catch (error) {
+            toast(error.message, 1);
+          }
+        },
+        async addWorkbookRow(id) {
+          try {
+            await api(`/excel/workbooks/${id}/rows`, { m: "POST", b: {} });
+            await A.refreshWorkbook(id, true);
+            toast("Row added");
+          } catch (error) {
+            toast(error.message, 1);
+          }
+        },
+        async addWorkbookColumn(id) {
+          const label = v("new-workbook-column").trim();
+          if (!label) {
+            toast("Enter a column name", 1);
+            return;
+          }
+          try {
+            await api(`/excel/workbooks/${id}/columns`, { m: "POST", b: { label } });
+            toast("Column added");
+            await render();
+          } catch (error) {
+            toast(error.message, 1);
+          }
+        },
+        async saveWorkbookCell(input) {
+          const { workbookId, rowId, columnId } = input.dataset;
+          const value = input.value;
           input.classList.remove("saved", "failed");
           input.classList.add("saving");
-          const syncStatus = $("#sheet-sync-status");
-          if (syncStatus) syncStatus.textContent = "Saving…";
+          const status = $("#workbook-sync-status");
+          if (status) status.textContent = "Saving…";
           try {
-            await api(`/reports/work-orders/${workOrderId}`, { m: "PATCH", b: body });
+            await api(
+              `/excel/workbooks/${workbookId}/rows/${rowId}/cells/${columnId}`,
+              { m: "PATCH", b: { value, expected: input.dataset.expected || "" } },
+            );
+            input.dataset.expected = value;
             input.classList.remove("saving");
             input.classList.add("saved");
-            if (syncStatus) syncStatus.textContent = "Saved to ERP · syncing other users automatically";
+            if (status) status.textContent = "Saved · syncing other staff";
             setTimeout(() => input.classList.remove("saved"), 1800);
           } catch (error) {
             input.classList.remove("saving");
             input.classList.add("failed");
-            if (syncStatus) syncStatus.textContent = "Save failed";
+            if (status) status.textContent = "Save failed";
             toast(error.message, 1);
+            if (error.message.includes("changed since you opened it"))
+              await A.refreshWorkbook(workbookId, true);
           }
         },
-        async addReportRow() {
-          const fileId = v("sheet_file");
-          const container = v("sheet_container").trim();
-          if (!fileId || !container) {
-            toast("Select a job file and enter a container number", 1);
-            return;
-          }
+        async linkWorkbookRow(workbookId, rowId, select) {
           try {
-            await api("/reports/work-orders", {
-              m: "POST",
-              b: {
-                file_id: fileId,
-                container_no: container,
-                size_type: v("sheet_size").trim(),
-                next_action: v("sheet_next").trim(),
-              },
+            await api(`/excel/workbooks/${workbookId}/rows/${rowId}`, {
+              m: "PATCH",
+              b: { linked_job_file_id: select.value || null },
             });
-            toast("Work-order row added");
-            render();
+            toast("ERP job reference updated");
+          } catch (error) {
+            toast(error.message, 1);
+            await A.refreshWorkbook(workbookId, true);
+          }
+        },
+        async deleteWorkbookRow(workbookId, rowId) {
+          if (!window.confirm("Delete this row and its cell values?")) return;
+          try {
+            await api(`/excel/workbooks/${workbookId}/rows/${rowId}`, { m: "DELETE" });
+            await A.refreshWorkbook(workbookId, true);
           } catch (error) {
             toast(error.message, 1);
           }
         },
-        async refreshReportSheet() {
-          if (location.hash.slice(1) !== "report-status" || reportRefreshBusy) return;
-          if ($("#report-grid")?.contains(document.activeElement)) return;
-          reportRefreshBusy = true;
+        async refreshWorkbook(id, force = false) {
+          if (location.hash.slice(1) !== `excel-${id}` || workbookRefreshBusy) return;
+          if (!force && $("#workbook-grid")?.contains(document.activeElement)) return;
+          workbookRefreshBusy = true;
           try {
-            const data = await api("/reports/job-status?" + reportQuery());
-            const grid = $("#report-grid");
+            const workbook = await api(`/excel/workbooks/${id}`);
+            const grid = $("#workbook-grid");
             if (grid) {
-              grid.innerHTML = reportTableMarkup(data.rows);
-              $("#sheet-row-count").textContent = `${data.count} row(s)`;
-              $("#sheet-sync-status").textContent = "Synced with ERP";
+              grid.innerHTML = workbookGridMarkup(workbook, workbookJobFiles);
+              $("#workbook-row-count").textContent = `${workbook.rows.length} row(s)`;
+              $("#workbook-sync-status").textContent = "Synced with ERP";
             }
           } catch (error) {
-            const status = $("#sheet-sync-status");
+            const status = $("#workbook-sync-status");
             if (status) status.textContent = `Sync failed: ${error.message}`;
           } finally {
-            reportRefreshBusy = false;
+            workbookRefreshBusy = false;
           }
         },
         async exportReport() {
@@ -1244,49 +1331,62 @@ ${tbl(["Company / Booking Ref","Contact","Source","Est. value","Status","Assigne
             const a=document.createElement("a");a.href=u;a.download="job-status-report.csv";a.click();URL.revokeObjectURL(u);
           } catch(e) { toast(e.message,1); }
         },
-        async exportReportExcel() {
+        async exportWorkbook(id, format) {
           try {
-            const p = new URLSearchParams(
-              Object.fromEntries(Object.entries(reportFilter).filter(([, x]) => x)),
-            );
-            const data = await api("/reports/job-status?" + p.toString());
-            const columns = [
-              ["Work Order", "wo_no"],
-              ["Container Number", "container_no"],
-              ["Job Reference", "job_ref"],
-              ["Workflow", "workflow"],
-              ["Customer", "customer"],
-              ["Last Event", "last_event"],
-              ["Next Action", "next_action"],
-              ["Event Timestamp", "event_at"],
-              ["Status", "status"],
-            ];
-            const xmlEscape = (value) =>
-              String(value ?? "")
-                .replaceAll("&", "&amp;")
-                .replaceAll("<", "&lt;")
-                .replaceAll(">", "&gt;");
-            const row = (values) =>
-              `<Row>${values.map((value) => `<Cell><Data ss:Type="String">${xmlEscape(value)}</Data></Cell>`).join("")}</Row>`;
-            const workbook = `<?xml version="1.0" encoding="UTF-8"?>
+            const workbook = await api(`/excel/workbooks/${id}`);
+            const headers = ["ERP Job Reference", ...workbook.columns.map((column) => column.label)];
+            const values = workbook.rows.map((row) => [
+              row.job_ref || "",
+              ...workbook.columns.map((column) => row.cells[column.id] || ""),
+            ]);
+            const filename = workbook.name
+              .toLowerCase()
+              .replace(/[^\w-]+/g, "-")
+              .replace(/^-|-$/g, "") || "workbook";
+            if (format === "csv") {
+              const quote = (value) => {
+                const text = String(value ?? "");
+                const numeric = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text);
+                const safeText = !numeric && /^[\s\u0000]*[=+\-@]/.test(text)
+                  ? `'${text}`
+                  : text;
+                return `"${safeText.replaceAll('"', '""')}"`;
+              };
+              const csv = [headers, ...values].map((row) => row.map(quote).join(",")).join("\r\n");
+              const url = URL.createObjectURL(new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" }));
+              const link = document.createElement("a");
+              link.href = url;
+              link.download = `${filename}.csv`;
+              link.click();
+              setTimeout(() => URL.revokeObjectURL(url), 0);
+              return;
+            }
+            const xmlEscape = (value) => String(value ?? "")
+              .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
+              .replaceAll("&", "&amp;")
+              .replaceAll("<", "&lt;")
+              .replaceAll(">", "&gt;");
+            const rowXml = (items) =>
+              `<Row>${items.map((value) => `<Cell><Data ss:Type="String">${xmlEscape(value)}</Data></Cell>`).join("")}</Row>`;
+            const excelDocument = `<?xml version="1.0" encoding="UTF-8"?>
 <?mso-application progid="Excel.Sheet"?>
 <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
-<Worksheet ss:Name="Job Status"><Table>
-${row(columns.map(([label]) => label))}
-${data.rows.map((item) => row(columns.map(([, key]) => item[key]))).join("\n")}
+<Worksheet ss:Name="Sheet1"><Table>
+${rowXml(headers)}
+${values.map(rowXml).join("\n")}
 </Table></Worksheet></Workbook>`;
-            const url = URL.createObjectURL(
-              new Blob([workbook], { type: "application/vnd.ms-excel;charset=utf-8" }),
-            );
+            const url = URL.createObjectURL(new Blob([excelDocument], { type: "application/vnd.ms-excel;charset=utf-8" }));
             const link = document.createElement("a");
             link.href = url;
-            link.download = "job-status-report.xls";
+            link.download = `${filename}.xls`;
             link.click();
             setTimeout(() => URL.revokeObjectURL(url), 0);
           } catch (error) {
             toast(error.message, 1);
           }
         },
+        exportWorkbookExcel(id) { return A.exportWorkbook(id, "excel"); },
+        exportWorkbookCsv(id) { return A.exportWorkbook(id, "csv"); },
         entityFields() {
           return `<div class="g2"><div><label>Name</label><input id="en_n"><label>Country</label><input id="en_c"><label>Contact name</label><input id="en_contact"><label>Email</label><input id="en_email" type="email"></div><div><label>Phone</label><input id="en_phone"><label>TIN / PIN</label><input id="en_tin"><label>Currency</label><select id="en_currency"><option>USD</option><option>KES</option><option>UGX</option><option>TZS</option></select><label>Credit limit</label><input id="en_credit" type="number" min="0" step="0.01" value="0"><label>Role</label><select id="en_r">${ROLES.map(([k,t])=>`<option value="${k}" ${k===er?'selected':''}>${t}</option>`).join("")}</select></div></div><button class="b" onclick="A.entity()">Create entity</button>`;
         },
