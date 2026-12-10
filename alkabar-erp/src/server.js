@@ -17,6 +17,7 @@ import {
   workbookNameSchema,
   workbookRowCreateSchema,
   workbookRowLinkSchema,
+  excelColumnLabel,
 } from "./excelWorkbook.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -2223,13 +2224,10 @@ staff.get("/excel/workbooks", need(), h(async (req, res) => {
   const { rows } = await pool.query(
     `SELECT w.id,w.name,w.created_by,w.created_at,w.updated_at,
             (w.created_by=$1 OR $2::text='admin') AS can_manage,
-            u.name AS creator_name,count(DISTINCT r.id)::int AS row_count,
-            count(DISTINCT col.id)::int AS column_count
+            u.name AS creator_name
        FROM staff_workbooks w
        JOIN staff_users u ON u.id=w.created_by
-       LEFT JOIN staff_workbook_rows r ON r.workbook_id=w.id
-       LEFT JOIN staff_workbook_columns col ON col.workbook_id=w.id
-      GROUP BY w.id,u.name ORDER BY w.updated_at DESC,w.name LIMIT 200`,
+      ORDER BY w.updated_at DESC,w.name LIMIT 200`,
     [req.staff.sub, req.staff.role],
   );
   res.json(rows);
@@ -2243,11 +2241,20 @@ staff.post("/excel/workbooks", need(), h(async (req, res) => {
       "INSERT INTO staff_workbooks(name,created_by) VALUES ($1,$2) RETURNING id,name,created_by,created_at,updated_at",
       [name, req.staff.sub],
     )).rows[0];
+    const columnLabels = Array.from(
+      { length: excelWorkbookLimits.columns },
+      (_value, position) => excelColumnLabel(position),
+    );
     await c.query(
       `INSERT INTO staff_workbook_columns(workbook_id,label,position)
-       SELECT $1,label,position FROM unnest(ARRAY['Date','Description','Amount','Notes']::text[])
-       WITH ORDINALITY AS defaults(label,position)`,
-      [workbook.id],
+       SELECT $1,label,(position-1)::int
+         FROM unnest($2::text[]) WITH ORDINALITY AS defaults(label,position)`,
+      [workbook.id, columnLabels],
+    );
+    await c.query(
+      `INSERT INTO staff_workbook_rows(workbook_id,position,created_by,updated_by)
+       SELECT $1,position,$2,$2 FROM generate_series(0,$3::int-1) AS positions(position)`,
+      [workbook.id, req.staff.sub, excelWorkbookLimits.initialRows],
     );
     await c.query("COMMIT");
     await audit("staff", req.staff.sub, "workbook.create", workbook.id, { name });
@@ -2371,7 +2378,10 @@ staff.post("/excel/workbooks/:id/columns", need(), h(async (req, res) => {
 }));
 staff.post("/excel/workbooks/:id/rows", need(), h(async (req, res) => {
   const workbookId = uuid.parse(req.params.id);
-  const { linked_job_file_id: linkedJobFileId } = workbookRowCreateSchema.parse(req.body);
+  const {
+    linked_job_file_id: linkedJobFileId,
+    count,
+  } = workbookRowCreateSchema.parse(req.body);
   const c = await pool.connect();
   try {
     await c.query("BEGIN");
@@ -2394,19 +2404,23 @@ staff.post("/excel/workbooks/:id/rows", need(), h(async (req, res) => {
       "SELECT count(*)::int AS count,coalesce(max(position)+1,0)::int AS position FROM staff_workbook_rows WHERE workbook_id=$1",
       [workbookId],
     )).rows[0];
-    if (rows.count >= excelWorkbookLimits.rows) {
+    if (rows.count + count > excelWorkbookLimits.rows) {
       await c.query("ROLLBACK");
       return res.status(409).json({ error: `A workbook can have up to ${excelWorkbookLimits.rows.toLocaleString()} rows` });
     }
-    const row = (await c.query(
+    const createdRows = (await c.query(
       `INSERT INTO staff_workbook_rows(workbook_id,position,linked_job_file_id,created_by,updated_by)
-       VALUES ($1,$2,$3,$4,$4) RETURNING id,position,linked_job_file_id,updated_at`,
-      [workbookId, rows.position, linkedJobFileId || null, req.staff.sub],
-    )).rows[0];
+       SELECT $1,position,$4,$5,$5
+         FROM generate_series($2::int,$2::int+$3::int-1) AS positions(position)
+       RETURNING id,position,linked_job_file_id,updated_at`,
+      [workbookId, rows.position, count, linkedJobFileId || null, req.staff.sub],
+    )).rows.sort((left, right) => left.position - right.position);
     await c.query("UPDATE staff_workbooks SET updated_at=now() WHERE id=$1", [workbookId]);
     await c.query("COMMIT");
-    await audit("staff", req.staff.sub, "workbook.row.create", workbookId, { row_id: row.id });
-    res.status(201).json(row);
+    await audit("staff", req.staff.sub, "workbook.rows.create", workbookId, {
+      count: createdRows.length,
+    });
+    res.status(201).json({ rows: createdRows });
   } catch (error) {
     await c.query("ROLLBACK");
     throw error;

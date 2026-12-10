@@ -25,7 +25,7 @@ npm start                # website: http://localhost:4000   ERP: http://localhos
 
 `npm run db:seed` inserts development sample shipments only. Do not run it against the live company database.
 
-For an existing database, run migrations `portal`, `quotes`, `cloudinary`, `erp`, `social-services`, `homepage`, `depot-site`, `public-bookings`, `site-media-security`, `editable-site`, and `company-introduction` in that order. The final migration updates the homepage with the AlKabar Oasis company introduction. Neon must use its **direct** (non-pooler) connection URL for this release because portal row security scopes requests with transaction-local PostgreSQL roles and settings. Website copy, hero slide text and links, navigation JSON, FAQ, contact details, colours, logo, media and service cards are editable under **ERP > Admin > Website content**.
+For an existing database, run migrations `portal`, `quotes`, `cloudinary`, `erp`, `social-services`, `homepage`, `depot-site`, `public-bookings`, `site-media-security`, `editable-site`, and `company-introduction` in that order. Excel workbooks require the `excel-workbooks` migration followed by `excel-grid`. The final company-introduction migration updates the homepage with the AlKabar Oasis company introduction. Neon must use its **direct** (non-pooler) connection URL for this release because portal row security scopes requests with transaction-local PostgreSQL roles and settings. Website copy, hero slide text and links, navigation JSON, FAQ, contact details, colours, logo, media and service cards are editable under **ERP > Admin > Website content**.
 
 Vercel does not apply SQL migrations when it deploys. For an existing production database that still shows the old depot homepage introduction, run `npm run db:migrate:company-introduction` once with `DATABASE_URL` set to the production Neon direct connection URL; this intentionally replaces the current homepage introduction with the approved AlKabar Oasis copy. If production logs report PostgreSQL error `42P01` for relation `site_media`, run `npm run db:migrate:site-media-security` as well. The site-media migration is idempotent; it creates the media table and adds the portal phone-verification timestamp. The public website can render without the media table, but media uploads stay disabled until that migration has run.
 
@@ -65,18 +65,19 @@ The `/erp` sign-in page also offers **Create account as Super Admin** while no s
 - **Staff ERP:** dashboard; operations file search and filters by workflow, file type, status and clerk; job file editing, milestones, containers, trucks, costing and invoices; customer and agent profiles with contacts and credit terms; commercial leads with sources, pipeline values, assignment and status updates; portal approvals; separate read-only Job Status and shared, editable Excel workbooks; website content editor.
 - **Security:** a client sees only their own customer's data (database row-level security plus column grants). Costs, margins, internal notes and other clients are unreachable from the portal.
 
-**Reports > Job Status** is a read-only operational report with filters and CSV export. **Reports > Excel** is a separate shared workspace: staff can create named workbooks without choosing a job, add rows and columns, and edit cells that save to PostgreSQL. Each row may optionally link to an ERP job file for reference; changing workbook data never changes operational job, shipment, or finance records. Other staff see saved changes automatically (the open workbook refreshes every five seconds when it is not being edited). Any signed-in staff member can create and edit workbooks; only the creator or an administrator can rename or delete one. Excel and CSV downloads are snapshots and do not sync edits back.
+**Reports > Job Status** is a read-only operational report with filters and CSV export. **Reports > Excel** is a separate shared workspace: click **New workbook** to open a ready-to-use worksheet with lettered columns and numbered rows. Click a cell and type; changes save automatically, and more blank rows appear as needed. Each row may optionally link to an ERP job file for reference; changing workbook data never changes operational job, shipment, or finance records. Other staff see saved changes automatically (the open workbook refreshes every five seconds when it is not being edited). Any signed-in staff member can create and edit workbooks; only the creator or an administrator can rename or delete one. Excel and CSV downloads are snapshots and do not sync edits back.
 
-Fresh installations receive the workbook tables through `npm run db:schema`. For an existing database, apply the new migration before using Reports > Excel:
+Fresh installations receive the workbook tables through `npm run db:schema`. For an existing database, run both migrations in order; if the workbook-table migration was already applied, only run the grid migration:
 
 ```powershell
 npm run db:migrate:excel-workbooks
+npm run db:migrate:excel-grid
 ```
 
 ## Tested vs not tested
 
 - The original website and ERP screens had a headless-browser smoke pass against a mocked API (`tests/frontend_smoke.py`).
-- The standalone Excel workbook has a focused mocked-API browser test (`tests/live_excel_workbooks_smoke.py`) covering creation without a job, row/column creation, cell autosave, optional job references, refresh and Excel/CSV snapshots.
+- The standalone Excel workbook has a focused mocked-API browser test (`tests/live_excel_workbooks_smoke.py`) covering direct blank-grid entry, automatic row growth, cell autosave, optional job references, refresh and Excel/CSV snapshots.
 - The standalone portal and quotation workflow added after that pass have **not yet been exercised against PostgreSQL or in the browser**. A real database URL is still required before operational verification.
 - Workbook API writes have not yet been verified against a connected PostgreSQL database; the focused browser test validates the user flow and API payloads only.
 

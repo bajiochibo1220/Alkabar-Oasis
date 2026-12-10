@@ -198,6 +198,53 @@
       .sc {
         overflow-x: auto;
       }
+      #workbook-grid {
+        max-height: 72vh;
+        overflow: auto;
+      }
+      .workbook-grid {
+        width: max-content;
+        min-width: 100%;
+        table-layout: fixed;
+      }
+      .workbook-grid th,
+      .workbook-grid td {
+        padding: 0;
+        border: 1px solid var(--bd);
+      }
+      .workbook-grid thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        min-width: 92px;
+        height: 30px;
+        background: var(--bg);
+        text-align: center;
+      }
+      .workbook-grid .workbook-row-heading {
+        position: sticky;
+        left: 0;
+        z-index: 3;
+        width: 48px;
+        min-width: 48px;
+        background: var(--bg);
+      }
+      .workbook-row-number {
+        width: 100%;
+        height: 30px;
+        border: 0;
+        background: transparent;
+        color: var(--mu);
+        cursor: pointer;
+      }
+      .workbook-grid tr.selected .workbook-row-number {
+        background: var(--ac);
+        color: #fff;
+      }
+      .workbook-grid td:not(.workbook-row-heading) {
+        min-width: 92px;
+        height: 32px;
+      }
       table {
         width: 100%;
         border-collapse: collapse;
@@ -216,11 +263,12 @@
         color: var(--mu);
       }
       .workbook-cell {
-        min-width: 120px;
+        min-width: 92px;
         width: 100%;
+        height: 32px;
         border: 1px solid transparent;
-        border-radius: 6px;
-        padding: 7px;
+        border-radius: 0;
+        padding: 5px 7px;
         background: transparent;
         color: var(--tx);
         font: inherit;
@@ -663,7 +711,10 @@
       let jobStatusRefreshTimer = null,
         workbookRefreshTimer = null,
         workbookRefreshBusy = false,
-        workbookJobFiles = [];
+        workbookJobFiles = [],
+        activeWorkbookData = null,
+        selectedWorkbookRowId = null,
+        workbookExpansionPromise = null;
       const $ = (s) => document.querySelector(s),
         v = (id) => ($("#" + id) || {}).value || "",
         ck = (id) => !!($("#" + id) || {}).checked;
@@ -801,27 +852,25 @@
         `<table><thead><tr>${["WO #", "Container no.", "Job / T/D number", "Customer", "Last event", "Next action", "Event timestamp", "Status"].map((label) => `<th>${label}</th>`).join("")}</tr></thead><tbody>${reportRowsMarkup(rows)}</tbody></table>`;
       const canManageWorkbook = (workbook) =>
         workbook.can_manage || workbook.created_by === U?.id || U?.role === "admin";
-      const workbookGridMarkup = (workbook, jobFiles) => {
+      const workbookJobLinkOptions = (workbook, jobFiles) => {
+        const row = workbook.rows.find((item) => item.id === selectedWorkbookRowId);
+        const linkedJobMissing = row?.linked_job_file_id &&
+          !jobFiles.some((file) => file.id === row.linked_job_file_id);
+        return `<option value="">No ERP job link</option>${linkedJobMissing ? `<option value="${row.linked_job_file_id}" selected>${esc(row.job_ref || "Linked ERP job")} · ${esc(row.job_customer || "")}</option>` : ""}${jobFiles.map((file) => `<option value="${file.id}" ${row?.linked_job_file_id === file.id ? "selected" : ""}>${esc(file.ref)} · ${esc(file.customer)} · ${esc(file.workflow)}</option>`).join("")}`;
+      };
+      const workbookGridRowMarkup = (workbook, row) => `<tr data-workbook-row="${row.id}" data-row-position="${row.position}" class="${row.id === selectedWorkbookRowId ? "selected" : ""}">
+        <th class="workbook-row-heading" scope="row"><button class="workbook-row-number" aria-label="Select row ${row.position + 1}" onclick="A.selectWorkbookRow('${row.id}')">${row.position + 1}</button></th>
+        ${workbook.columns.map((column) => {
+          const value = row.cells[column.id] || "";
+          return `<td><input class="workbook-cell" aria-label="${esc(column.label)}${row.position + 1}" maxlength="5000" data-workbook-id="${workbook.id}" data-row-id="${row.id}" data-column-id="${column.id}" data-row-position="${row.position}" data-column-position="${column.position}" data-expected="${esc(value)}" value="${esc(value)}" onfocus="A.focusWorkbookCell(this)" onkeydown="A.navigateWorkbookCell(event,this)" onchange="A.saveWorkbookCell(this)"></td>`;
+        }).join("")}
+      </tr>`;
+      const workbookGridMarkup = (workbook) => {
         const headers = workbook.columns.map((column) =>
-          `<th>${esc(column.label)}</th>`,
+          `<th scope="col">${esc(column.label)}</th>`,
         ).join("");
-        const rows = workbook.rows.map((row) => {
-          const linkedJobMissing = row.linked_job_file_id &&
-            !jobFiles.some((file) => file.id === row.linked_job_file_id);
-          return `<tr data-workbook-row="${row.id}">
-          <td><select aria-label="Optional linked ERP job for row ${row.position + 1}" onchange="A.linkWorkbookRow('${workbook.id}','${row.id}',this)">
-            <option value="">No ERP job link</option>
-            ${linkedJobMissing ? `<option value="${row.linked_job_file_id}" selected>${esc(row.job_ref)} · ${esc(row.job_customer || "")}</option>` : ""}
-            ${jobFiles.map((file) => `<option value="${file.id}" ${row.linked_job_file_id === file.id ? "selected" : ""}>${esc(file.ref)} · ${esc(file.customer)} · ${esc(file.workflow)}</option>`).join("")}
-          </select>${row.job_ref ? `<div class="mu">Reference only: ${esc(row.job_ref)}</div>` : ""}</td>
-          ${workbook.columns.map((column) => {
-            const value = row.cells[column.id] || "";
-            return `<td><input class="workbook-cell" aria-label="${esc(column.label)}, row ${row.position + 1}" maxlength="5000" data-workbook-id="${workbook.id}" data-row-id="${row.id}" data-column-id="${column.id}" data-expected="${esc(value)}" value="${esc(value)}" onchange="A.saveWorkbookCell(this)"></td>`;
-          }).join("")}
-          <td><button class="b s d" onclick="A.deleteWorkbookRow('${workbook.id}','${row.id}')">Delete row</button></td>
-        </tr>`;
-        }).join("") || `<tr><td colspan="${workbook.columns.length + 2}" class="mu">No rows yet. Add a row and start entering data.</td></tr>`;
-        return `<table><thead><tr><th>Optional ERP job reference</th>${headers}<th>Actions</th></tr></thead><tbody>${rows}</tbody></table>`;
+        const rows = workbook.rows.map((row) => workbookGridRowMarkup(workbook, row)).join("");
+        return `<table class="workbook-grid" aria-label="${esc(workbook.name)} worksheet"><thead><tr><th class="workbook-row-heading" aria-hidden="true">#</th>${headers}</tr></thead><tbody>${rows}</tbody></table>`;
       };
       const opt = (l, k, n, sel) =>
         l
@@ -1040,9 +1089,8 @@ ${tbl(["Name","Type","Contact","Portal access","Status","Actions"],l.map(x=>`<tr
         },
         async ["report-excel"]() {
           const workbooks = await api("/excel/workbooks");
-          return `<div class="row"><div><h1>Reports: Excel</h1><p class="mu">Create shared live workbooks for staff. Changes save to the ERP automatically. Linking a job is optional and is for reference only; workbook edits never update operational job records.</p></div></div>
-<div class="c"><h2>Create a workbook</h2><div class="g2" style="grid-template-columns:2fr 1fr;align-items:end"><div><label for="new-workbook-name">Workbook name</label><input id="new-workbook-name" maxlength="120" placeholder="e.g. Daily expenses"></div><button class="b" onclick="A.createWorkbook()">Create workbook</button></div></div>
-<div class="c"><h2>Shared workbooks</h2>${workbooks.map((workbook) => `<div class="row" style="border-top:1px solid var(--bd);padding:12px 0"><div style="flex:1"><b>${esc(workbook.name)}</b><div class="mu">${workbook.row_count} rows · ${workbook.column_count} columns · created by ${esc(workbook.creator_name)} · updated ${new Date(workbook.updated_at).toLocaleString()}</div></div><a class="b s" href="#excel-${workbook.id}">Open workbook</a>${canManageWorkbook(workbook) ? `<button class="b s d" onclick="A.deleteWorkbook('${workbook.id}')">Delete</button>` : ""}</div>`).join("") || '<p class="mu">No workbooks yet. Create one above; it does not need a job file.</p>'}</div>`;
+          return `<div class="row"><div><h1>Reports: Excel</h1><p class="mu">Create a workbook and type directly into the familiar spreadsheet grid. Changes save automatically and are shared with staff.</p></div><button class="b" onclick="A.createWorkbook()">New workbook</button></div>
+<div class="c"><h2>Shared workbooks</h2>${workbooks.map((workbook) => `<div class="row" style="border-top:1px solid var(--bd);padding:12px 0"><div style="flex:1"><b>${esc(workbook.name)}</b><div class="mu">Created by ${esc(workbook.creator_name)} · updated ${new Date(workbook.updated_at).toLocaleString()}</div></div><a class="b s" href="#excel-${workbook.id}">Open workbook</a>${canManageWorkbook(workbook) ? `<button class="b s d" onclick="A.deleteWorkbook('${workbook.id}')">Delete</button>` : ""}</div>`).join("") || '<p class="mu">No workbooks yet. Click New workbook to create one.</p>'}</div>`;
         },
         async excel(id) {
           const [workbook, jobFiles] = await Promise.all([
@@ -1050,9 +1098,12 @@ ${tbl(["Name","Type","Contact","Portal access","Status","Actions"],l.map(x=>`<tr
             api("/excel/job-files"),
           ]);
           workbookJobFiles = jobFiles;
+          activeWorkbookData = workbook;
+          if (!workbook.rows.some((row) => row.id === selectedWorkbookRowId))
+            selectedWorkbookRowId = workbook.rows[0]?.id || null;
+          const selectedRow = workbook.rows.find((row) => row.id === selectedWorkbookRowId);
           return `<a class="mu" href="#report-excel">← All Excel workbooks</a><div class="row"><div><h1>${esc(workbook.name)}</h1><p class="mu">Shared workbook · created by ${esc(workbook.creator_name)} · saved automatically</p></div><div><button class="b" onclick="A.exportWorkbookExcel('${workbook.id}')">Download Excel snapshot</button> <button class="b" onclick="A.exportWorkbookCsv('${workbook.id}')">Download CSV</button>${canManageWorkbook(workbook) ? ` <button class="b s l" onclick="A.renameWorkbook('${workbook.id}')">Rename</button>` : ""}</div></div>
-<div class="c"><p class="mu">Each row can optionally reference an ERP job. The link does not change that job. Workbook changes are shared with other staff and sync automatically.</p><div class="row"><button class="b" onclick="A.addWorkbookRow('${workbook.id}')">＋ Add row</button><span class="p" id="workbook-row-count">${workbook.rows.length} row(s)</span><button class="b s l" onclick="A.refreshWorkbook('${workbook.id}')">Refresh</button><span id="workbook-sync-status" class="mu" role="status" aria-live="polite">Synced with ERP</span></div><div id="workbook-grid" class="sc">${workbookGridMarkup(workbook, jobFiles)}</div></div>
-<div class="c"><h2>Add a column</h2><div class="g2" style="grid-template-columns:2fr 1fr;align-items:end"><div><label for="new-workbook-column">Column name</label><input id="new-workbook-column" maxlength="80" placeholder="e.g. Supplier"></div><button class="b" onclick="A.addWorkbookColumn('${workbook.id}')">Add column</button></div><p class="mu">Up to 40 columns and 5,000 rows per workbook.</p></div>${canManageWorkbook(workbook) ? `<div class="c"><h2>Workbook settings</h2><button class="b s d" onclick="A.deleteWorkbook('${workbook.id}')">Delete workbook</button></div>` : ""}`;
+<div class="c"><div class="row"><div style="flex:1"><label for="workbook-job-link">Optional ERP job for selected row</label><select id="workbook-job-link" aria-label="Optional ERP job for selected row" onchange="A.linkSelectedWorkbookRow(this)" ${selectedRow ? "" : "disabled"}>${workbookJobLinkOptions(workbook, jobFiles)}</select><span id="workbook-link-status" class="mu" role="status">Select a row number to choose which row this job refers to.</span></div><button class="b s l" onclick="A.refreshWorkbook('${workbook.id}',true)">Refresh</button><span id="workbook-sync-status" class="mu" role="status" aria-live="polite">Synced with ERP</span></div><p class="mu">Click a cell and type. Tab moves across; Enter moves down. More blank rows appear automatically. The optional job link is for reference only and never changes operational records.</p><div id="workbook-grid" class="sc">${workbookGridMarkup(workbook)}</div></div>${canManageWorkbook(workbook) ? `<div class="c"><h2>Workbook settings</h2><button class="b s d" onclick="A.deleteWorkbook('${workbook.id}')">Delete workbook</button></div>` : ""}`;
         },
         async approvals() {
           const [l, cs, delivery] = await Promise.all([
@@ -1196,9 +1247,8 @@ ${tbl(["Company / Booking Ref","Contact","Source","Est. value","Status","Assigne
           }
         },
         async createWorkbook() {
-          const name = v("new-workbook-name").trim();
+          const name = window.prompt("Workbook name", "New workbook")?.trim();
           if (!name) {
-            toast("Enter a workbook name", 1);
             return;
           }
           try {
@@ -1207,6 +1257,83 @@ ${tbl(["Company / Booking Ref","Contact","Source","Est. value","Status","Assigne
             location.hash = `excel-${workbook.id}`;
           } catch (error) {
             toast(error.message, 1);
+          }
+        },
+        selectWorkbookRow(rowId) {
+          const row = activeWorkbookData?.rows.find((item) => item.id === rowId);
+          if (!row) return;
+          selectedWorkbookRowId = rowId;
+          document.querySelectorAll(".workbook-grid tr[data-workbook-row]").forEach((element) => {
+            element.classList.toggle("selected", element.dataset.workbookRow === rowId);
+          });
+          const jobLink = $("#workbook-job-link");
+          if (jobLink) {
+            jobLink.value = row.linked_job_file_id || "";
+            jobLink.disabled = false;
+          }
+          const status = $("#workbook-link-status");
+          if (status) {
+            status.textContent = row.linked_job_file_id
+              ? `Row ${row.position + 1} · linked to ${row.job_ref || "an ERP job"}`
+              : `Row ${row.position + 1} selected · no ERP job linked`;
+          }
+        },
+        focusWorkbookCell(input) {
+          const { workbookId, rowId, rowPosition } = input.dataset;
+          this.selectWorkbookRow(rowId);
+          if (Number(rowPosition) >= (activeWorkbookData?.rows.length || 0) - 5)
+            this.extendWorkbookRows(workbookId).catch((error) => toast(error.message, 1));
+        },
+        async navigateWorkbookCell(event, input) {
+          if (!["Enter", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+          event.preventDefault();
+          const { workbookId, rowPosition, columnPosition } = input.dataset;
+          let nextPosition = Number(rowPosition) + (event.key === "ArrowUp" ? -1 : 1);
+          if (nextPosition < 0) return;
+          if (nextPosition >= (activeWorkbookData?.rows.length || 0)) {
+            if (activeWorkbookData?.rows.length >= 5000) return;
+            try {
+              await this.extendWorkbookRows(workbookId);
+            } catch (error) {
+              toast(error.message, 1);
+              return;
+            }
+          }
+          const nextCell = document.querySelector(
+            `#workbook-grid input[data-row-position="${nextPosition}"][data-column-position="${columnPosition}"]`,
+          );
+          nextCell?.focus();
+        },
+        async extendWorkbookRows(id) {
+          if (workbookExpansionPromise) return workbookExpansionPromise;
+          if (activeWorkbookData?.id !== id) return;
+          const remaining = 5000 - activeWorkbookData.rows.length;
+          if (remaining <= 0) return;
+          const count = Math.min(100, remaining);
+          workbookExpansionPromise = (async () => {
+            const result = await api(`/excel/workbooks/${id}/rows`, {
+              m: "POST",
+              b: { count },
+            });
+            if (!Array.isArray(result.rows) || result.rows.length !== count)
+              throw new Error("The new blank rows could not be loaded. Please try again.");
+            if (activeWorkbookData?.id !== id || location.hash.slice(1) !== `excel-${id}`)
+              return;
+            const startPosition = activeWorkbookData.rows.length;
+            const orderedRows = result.rows.slice().sort((left, right) => left.position - right.position);
+            if (orderedRows.some((row, index) => row.position !== startPosition + index))
+              throw new Error("The new blank rows were not returned in the expected order. Please refresh.");
+            const additions = orderedRows.map((row) => ({ ...row, cells: {} }));
+            activeWorkbookData.rows.push(...additions);
+            $("#workbook-grid tbody")?.insertAdjacentHTML(
+              "beforeend",
+              additions.map((row) => workbookGridRowMarkup(activeWorkbookData, row)).join(""),
+            );
+          })();
+          try {
+            await workbookExpansionPromise;
+          } finally {
+            workbookExpansionPromise = null;
           }
         },
         async renameWorkbook(id) {
@@ -1227,29 +1354,6 @@ ${tbl(["Company / Booking Ref","Contact","Source","Est. value","Status","Assigne
             await api(`/excel/workbooks/${id}`, { m: "DELETE" });
             toast("Workbook deleted");
             location.hash = "report-excel";
-          } catch (error) {
-            toast(error.message, 1);
-          }
-        },
-        async addWorkbookRow(id) {
-          try {
-            await api(`/excel/workbooks/${id}/rows`, { m: "POST", b: {} });
-            await A.refreshWorkbook(id, true);
-            toast("Row added");
-          } catch (error) {
-            toast(error.message, 1);
-          }
-        },
-        async addWorkbookColumn(id) {
-          const label = v("new-workbook-column").trim();
-          if (!label) {
-            toast("Enter a column name", 1);
-            return;
-          }
-          try {
-            await api(`/excel/workbooks/${id}/columns`, { m: "POST", b: { label } });
-            toast("Column added");
-            await render();
           } catch (error) {
             toast(error.message, 1);
           }
@@ -1280,25 +1384,26 @@ ${tbl(["Company / Booking Ref","Contact","Source","Est. value","Status","Assigne
               await A.refreshWorkbook(workbookId, true);
           }
         },
-        async linkWorkbookRow(workbookId, rowId, select) {
+        async linkSelectedWorkbookRow(select) {
+          const rowId = selectedWorkbookRowId;
+          const workbookId = activeWorkbookData?.id;
+          if (!rowId || !workbookId) return;
           try {
             await api(`/excel/workbooks/${workbookId}/rows/${rowId}`, {
               m: "PATCH",
               b: { linked_job_file_id: select.value || null },
             });
+            const row = activeWorkbookData.rows.find((item) => item.id === rowId);
+            const linkedFile = workbookJobFiles.find((file) => file.id === select.value);
+            if (row) {
+              row.linked_job_file_id = select.value || null;
+              row.job_ref = linkedFile?.ref || null;
+            }
+            this.selectWorkbookRow(rowId);
             toast("ERP job reference updated");
           } catch (error) {
             toast(error.message, 1);
             await A.refreshWorkbook(workbookId, true);
-          }
-        },
-        async deleteWorkbookRow(workbookId, rowId) {
-          if (!window.confirm("Delete this row and its cell values?")) return;
-          try {
-            await api(`/excel/workbooks/${workbookId}/rows/${rowId}`, { m: "DELETE" });
-            await A.refreshWorkbook(workbookId, true);
-          } catch (error) {
-            toast(error.message, 1);
           }
         },
         async refreshWorkbook(id, force = false) {
@@ -1309,8 +1414,20 @@ ${tbl(["Company / Booking Ref","Contact","Source","Est. value","Status","Assigne
             const workbook = await api(`/excel/workbooks/${id}`);
             const grid = $("#workbook-grid");
             if (grid) {
+              const scrollTop = grid.scrollTop;
+              const scrollLeft = grid.scrollLeft;
+              activeWorkbookData = workbook;
+              if (!workbook.rows.some((row) => row.id === selectedWorkbookRowId))
+                selectedWorkbookRowId = workbook.rows[0]?.id || null;
               grid.innerHTML = workbookGridMarkup(workbook, workbookJobFiles);
-              $("#workbook-row-count").textContent = `${workbook.rows.length} row(s)`;
+              grid.scrollTop = scrollTop;
+              grid.scrollLeft = scrollLeft;
+              const jobLink = $("#workbook-job-link");
+              if (jobLink) {
+                jobLink.innerHTML = workbookJobLinkOptions(workbook, workbookJobFiles);
+                jobLink.disabled = !selectedWorkbookRowId;
+              }
+              this.selectWorkbookRow(selectedWorkbookRowId);
               $("#workbook-sync-status").textContent = "Synced with ERP";
             }
           } catch (error) {
@@ -1335,9 +1452,15 @@ ${tbl(["Company / Booking Ref","Contact","Source","Est. value","Status","Assigne
           try {
             const workbook = await api(`/excel/workbooks/${id}`);
             const headers = ["ERP Job Reference", ...workbook.columns.map((column) => column.label)];
-            const values = workbook.rows.map((row) => [
+            const populatedRows = workbook.rows.filter((row) =>
+              row.linked_job_file_id || workbook.columns.some((column) => {
+                const value = row.cells[column.id];
+                return value !== undefined && value !== null && value !== "";
+              }),
+            );
+            const values = populatedRows.map((row) => [
               row.job_ref || "",
-              ...workbook.columns.map((column) => row.cells[column.id] || ""),
+              ...workbook.columns.map((column) => row.cells[column.id] ?? ""),
             ]);
             const filename = workbook.name
               .toLowerCase()
