@@ -9,6 +9,7 @@
     "test": "vitest run",
     "db:schema": "node src/dbTask.js schema",
     "db:seed": "node src/dbTask.js seed",
+    "db:seed-quotes": "node src/dbTask.js seed-quotes",
     "db:test": "node src/dbTask.js test",
     "create-admin": "node src/createAdmin.js",
     "db:seed-site": "node src/dbTask.js seed-site",

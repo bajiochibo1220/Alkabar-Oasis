@@ -10,6 +10,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const tasks = {
   schema: "db/schema.sql",
   seed: "db/seed.sql",
+  "seed-quotes": "db/seed_quotes.sql",
   "seed-site": "db/seed_site.sql",
   test: "db/test_isolation.sql",
   "migrate:portal": "db/migrations/001_portal_registration.sql",
@@ -35,7 +36,11 @@ const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 try {
   // Each schema, seed, or migration file is a single PostgreSQL task.
   const sql = await readFile(path.join(root, tasks[task]), "utf8");
-  await pool.query(sql);
+  const quoteSeed =
+    task === "seed"
+      ? await readFile(path.join(root, tasks["seed-quotes"]), "utf8")
+      : "";
+  await pool.query(`${sql}\n${quoteSeed}`);
   console.log(`Database task completed: ${task}`);
 } catch (error) {
   console.error(`Database task failed (${task}): ${error.message}`);
