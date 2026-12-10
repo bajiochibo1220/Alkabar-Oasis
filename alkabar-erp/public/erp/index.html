@@ -215,6 +215,27 @@
         text-transform: uppercase;
         color: var(--mu);
       }
+      .sheet-cell {
+        min-width: 120px;
+        width: 100%;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        padding: 7px;
+        background: transparent;
+        color: var(--tx);
+        font: inherit;
+      }
+      .sheet-cell:hover,
+      .sheet-cell:focus {
+        border-color: var(--bd);
+        background: var(--bg);
+        outline: none;
+      }
+      .sheet-cell.saving { border-color: #e6a700; }
+      .sheet-cell.saved { border-color: #258a52; }
+      .sheet-cell.failed { border-color: #c33; }
+      .sheet-readonly { color: var(--mu); }
+      .sheet-status { min-width: 110px; }
       tr.k {
         cursor: pointer;
       }
@@ -640,7 +661,9 @@
         fileFilter = { search: "", workflow: "", file_type: "", status: "", clerk: "" },
         entityFilter = { search: "", role: "", active: "true" },
         leadFilter = { search: "", status: "", source: "" };
-      let reportFilter = { workflow: "", customer: "", status: "active", from: "", to: "" };
+      let reportFilter = { workflow: "", customer: "", status: "", from: "", to: "" };
+      let reportRefreshTimer = null,
+        reportRefreshBusy = false;
       const $ = (s) => document.querySelector(s),
         v = (id) => ($("#" + id) || {}).value || "",
         ck = (id) => !!($("#" + id) || {}).checked;
@@ -756,6 +779,41 @@
       const tbl = (h, rows) =>
         `<div class="c sc rs"><table><tr>${h.map((x) => `<th>${x}</th>`).join("")}</tr>${rows.join("") || `<tr><td colspan="${h.length}" class="mu">Nothing here yet.</td></tr>`}</table></div>`;
       const td = (l, x) => `<td data-l="${l}">${x}</td>`;
+      const reportQuery = () =>
+        new URLSearchParams(
+          Object.fromEntries(Object.entries(reportFilter).filter(([, value]) => value)),
+        ).toString();
+      const canEditReport = () => ["admin", "ops_manager", "clerk"].includes(U?.role);
+      const reportRowsMarkup = (rows) =>
+        rows.map((row) => {
+          const editable = row.work_order_id && canEditReport();
+          const eventTime = row.event_at
+            ? (() => {
+                const date = new Date(row.event_at);
+                date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+                return date.toISOString().slice(0, 16);
+              })()
+            : "";
+          const cell = (field, value, type = "text") =>
+            editable
+              ? `<input class="sheet-cell" type="${type}" aria-label="${field.replaceAll("_", " ")} for ${esc(row.wo_no || row.job_ref)}" data-sheet-field="${field}" data-work-order-id="${row.work_order_id}" value="${esc(value ?? "")}" onchange="A.saveSheetCell(this)">`
+              : `<span class="sheet-readonly">${esc(value || "—")}</span>`;
+          const status = editable
+            ? `<select class="sheet-cell sheet-status" aria-label="Status for ${esc(row.job_ref)}" data-sheet-field="status" data-work-order-id="${row.work_order_id}" onchange="A.saveSheetCell(this)">${["active", "completed", "closed"].map((value) => `<option value="${value}" ${row.status === value ? "selected" : ""}>${value}</option>`).join("")}</select>`
+            : `<span class="sheet-readonly">${esc(row.status)}</span>`;
+          return `<tr>
+            <td class="sheet-readonly">${esc(row.wo_no || "Add a work order")}</td>
+            <td>${cell("container_no", row.container_no)}</td>
+            <td class="sheet-readonly"><a href="#file-${row.file_id}">${esc(row.job_ref)}</a><div class="mu">${esc(row.workflow)}</div></td>
+            <td class="sheet-readonly">${esc(row.customer)}</td>
+            <td>${cell("last_event", row.last_event)}</td>
+            <td>${cell("next_action", row.next_action)}</td>
+            <td>${cell("event_at", eventTime, "datetime-local")}</td>
+            <td>${status}</td>
+          </tr>`;
+        }).join("") || '<tr><td colspan="8" class="mu">No job rows match these filters.</td></tr>';
+      const reportTableMarkup = (rows) =>
+        `<table><thead><tr>${["WO #", "Container no.", "Job / T/D number", "Customer", "Last event", "Next action", "Event timestamp", "Status"].map((label) => `<th>${label}</th>`).join("")}</tr></thead><tbody>${reportRowsMarkup(rows)}</tbody></table>`;
       const opt = (l, k, n, sel) =>
         l
           .map(
@@ -962,12 +1020,16 @@ ${tbl(["Name","Type","Contact","Portal access","Status","Actions"],l.map(x=>`<tr
 <div class="c"><h2>Entity profile</h2><div class="g2"><div><label>Name</label><input id="ee_name" value="${esc(x.name)}"><label>Role</label><select id="ee_role">${ROLES.map(([k,t])=>`<option value="${k}" ${x.role===k?'selected':''}>${t}</option>`).join("")}</select><label>Country</label><input id="ee_country" value="${esc(x.country||"")}"><label>Contact name</label><input id="ee_contact" value="${esc(x.contact_name||"")}"><label>Email</label><input id="ee_email" type="email" value="${esc(x.email||"")}"></div><div><label>Phone</label><input id="ee_phone" value="${esc(x.phone||"")}"><label>TIN / PIN</label><input id="ee_tin" value="${esc(x.tin||"")}"><label>Currency</label><select id="ee_currency">${["KES","USD","UGX","TZS"].map(c=>`<option ${x.currency===c?'selected':''}>${c}</option>`).join("")}</select><label>Credit limit</label><input id="ee_credit" type="number" min="0" step="0.01" value="${x.credit_limit||0}"><label><input id="ee_active" type="checkbox" ${x.active?'checked':''}> Active</label><p class="mu">Portal access: ${x.portal_access?'Enabled for an approved client account':'No active client account linked'}</p></div></div><button class="b" onclick="A.saveEntity('${x.id}')">Save entity</button></div>`;
         },
         async ["report-status"]() {
-          const options=await api("/files/options"), customers=await api("/entities?role=customer&active=true");
-          const p=new URLSearchParams(Object.fromEntries(Object.entries(reportFilter).filter(([,x])=>x)));
-          const data=await api("/reports/job-status?"+p.toString()), rows=data.rows;
-          return `<div class="row"><div><h1>Reports: Job Status</h1><p class="mu">Work orders grouped by workflow and their last recorded milestone.</p></div><div><button class="b" onclick="A.exportReportExcel()">Export Excel</button> <button class="b" onclick="A.exportReport()">Export CSV</button> <button class="b" onclick="window.print()">Print / PDF</button></div></div>
-<div class="c"><h2>Report filters</h2><div class="g2" style="grid-template-columns:repeat(5,minmax(130px,1fr))"><div><label>Workflow</label><select id="rf_w"><option value="">All workflows</option>${options.workflows.map(x=>`<option value="${esc(x.value)}" ${reportFilter.workflow===x.value?'selected':''}>${esc(x.value)}</option>`).join("")}</select></div><div><label>Customer</label><select id="rf_c"><option value="">All customers</option>${opt(customers,"id","name",reportFilter.customer)}</select></div><div><label>Status</label><select id="rf_s"><option value="">All statuses</option>${[["active","Active"],["completed","Completed"],["closed","Closed"]].map(([v,n])=>`<option value="${v}" ${reportFilter.status===v?'selected':''}>${n}</option>`).join("")}</select></div><div><label>Date from</label><input id="rf_from" type="date" value="${esc(reportFilter.from)}"></div><div><label>Date to</label><input id="rf_to" type="date" value="${esc(reportFilter.to)}"></div></div><div class="row" style="justify-content:flex-end"><button class="b" onclick="A.runReport()">Run report</button><button class="b s l" onclick="A.resetReport()">Reset</button></div></div>
-<div class="c"><div class="row"><h2>Work orders by workflow & current milestone event</h2><span class="p">${data.count} row(s)</span></div>${tbl(["WO #","Container no","Job / T/D number","Customer","Last event recorded","Next action","Event timestamp","Status"],rows.map(x=>`<tr>${td("WO #",esc(x.wo_no||"—"))}${td("Container no",esc(x.container_no||"—"))}${td("Job / T/D number",`${esc(x.job_ref)}<div class="mu">${esc(x.workflow)}</div>`)}${td("Customer",esc(x.customer))}${td("Last event recorded",esc(x.last_event))}${td("Next action",esc(x.next_action))}${td("Event timestamp",x.event_at?new Date(x.event_at).toLocaleString():"—")}${td("Status",`<span class="p ${x.status==='active'?'g':''}">${esc(x.status)}</span>`)}</tr>`))}</div>`;
+          const [options, customers, files, data] = await Promise.all([
+            api("/files/options"),
+            api("/entities?role=customer&active=true"),
+            api("/reports/work-orders/options"),
+            api("/reports/job-status?" + reportQuery()),
+          ]);
+          return `<div class="row"><div><h1>Reports: Live Job Status Sheet</h1><p class="mu">Edit operational cells directly; changes save when you finish a cell. Other open sheets refresh every 10 seconds when not being edited. Event details are shared across work orders on the same job file.</p></div><div><button class="b" onclick="A.exportReportExcel()">Download Excel snapshot</button> <button class="b" onclick="A.exportReport()">Download CSV</button> <button class="b" onclick="window.print()">Print / PDF</button></div></div>
+<div class="c"><h2>Report filters</h2><div class="g2" style="grid-template-columns:repeat(5,minmax(130px,1fr))"><div><label>Workflow</label><select id="rf_w"><option value="">All workflows</option>${options.workflows.map(x=>`<option value="${esc(x.value)}" ${reportFilter.workflow===x.value?'selected':''}>${esc(x.value)}</option>`).join("")}</select></div><div><label>Customer</label><select id="rf_c"><option value="">All customers</option>${opt(customers,"id","name",reportFilter.customer)}</select></div><div><label>Status</label><select id="rf_s"><option value="">All statuses</option>${[["active","Active"],["completed","Completed"],["closed","Closed"]].map(([v,n])=>`<option value="${v}" ${reportFilter.status===v?'selected':''}>${n}</option>`).join("")}</select></div><div><label>Date from</label><input id="rf_from" type="date" value="${esc(reportFilter.from)}"></div><div><label>Date to</label><input id="rf_to" type="date" value="${esc(reportFilter.to)}"></div></div><div class="row" style="justify-content:flex-end"><button class="b" onclick="A.runReport()">Run report</button><button class="b s l" onclick="A.resetReport()">Reset</button><button class="b s l" onclick="A.refreshReportSheet()">Refresh sheet</button></div></div>
+${canEditReport() ? `<div class="c"><h2>Add a work-order row</h2><div class="g2" style="grid-template-columns:2fr 1fr 1fr 1fr;align-items:end"><div><label for="sheet_file">Job file</label><select id="sheet_file"><option value="">Select a job file</option>${files.map(file=>`<option value="${file.id}">${esc(file.ref)} · ${esc(file.customer)} · ${esc(file.workflow)}</option>`).join("")}</select></div><div><label for="sheet_container">Container number</label><input id="sheet_container" maxlength="32"></div><div><label for="sheet_size">Size / type</label><input id="sheet_size" maxlength="32" placeholder="40HC"></div><div><label for="sheet_next">Next action</label><input id="sheet_next" maxlength="240"></div></div><button class="b" onclick="A.addReportRow()">Add row</button></div>` : ""}
+<div class="c"><div class="row"><h2>Live operations sheet</h2><span class="p" id="sheet-row-count">${data.count} row(s)</span><span class="mu" id="sheet-sync-status" role="status" aria-live="polite">Changes save when you finish editing a cell.</span></div><div id="report-grid" class="sc">${reportTableMarkup(data.rows)}</div></div>`;
         },
         async approvals() {
           const [l, cs, delivery] = await Promise.all([
@@ -1050,6 +1112,10 @@ ${tbl(["Company / Booking Ref","Contact","Source","Est. value","Status","Assigne
         },
       };
       async function render() {
+        if (reportRefreshTimer) {
+          clearInterval(reportRefreshTimer);
+          reportRefreshTimer = null;
+        }
         const h = location.hash.slice(1) || "dash";
         let k = h.startsWith("file-") ? "file" : h.startsWith("entity-") ? "entity" : h;
         if (!V[k]) {
@@ -1062,6 +1128,8 @@ ${tbl(["Company / Booking Ref","Contact","Source","Est. value","Status","Assigne
         m.innerHTML = '<p class="mu">Loading…</p>';
         try {
           m.innerHTML = await V[k](k === "file" ? h.slice(5) : k === "entity" ? h.slice(7) : undefined);
+          if (k === "report-status")
+            reportRefreshTimer = setInterval(() => A.refreshReportSheet(), 10000);
         } catch (e) {
           m.innerHTML = `<div class="c neg">${esc(e.message)}</div>`;
         }
@@ -1083,7 +1151,88 @@ ${tbl(["Company / Booking Ref","Contact","Source","Est. value","Status","Assigne
         runReport() {
           reportFilter={workflow:v("rf_w"),customer:v("rf_c"),status:v("rf_s"),from:v("rf_from"),to:v("rf_to")}; render();
         },
-        resetReport() { reportFilter={workflow:"",customer:"",status:"active",from:"",to:""}; render(); },
+        resetReport() { reportFilter={workflow:"",customer:"",status:"",from:"",to:""}; render(); },
+        async saveSheetCell(input) {
+          const field = input.dataset.sheetField;
+          const workOrderId = input.dataset.workOrderId;
+          if (!field || !workOrderId) return;
+          const value = input.value;
+          const body = {};
+          if (field === "event_at") {
+            if (!value) {
+              toast("Choose an event date and time before saving", 1);
+              input.classList.add("failed");
+              return;
+            }
+            const timestamp = new Date(value);
+            if (Number.isNaN(timestamp.getTime())) {
+              toast("Enter a valid event date and time", 1);
+              input.classList.add("failed");
+              return;
+            }
+            body[field] = timestamp.toISOString();
+          } else {
+            body[field] = value;
+          }
+          input.classList.remove("saved", "failed");
+          input.classList.add("saving");
+          const syncStatus = $("#sheet-sync-status");
+          if (syncStatus) syncStatus.textContent = "Saving…";
+          try {
+            await api(`/reports/work-orders/${workOrderId}`, { m: "PATCH", b: body });
+            input.classList.remove("saving");
+            input.classList.add("saved");
+            if (syncStatus) syncStatus.textContent = "Saved to ERP · syncing other users automatically";
+            setTimeout(() => input.classList.remove("saved"), 1800);
+          } catch (error) {
+            input.classList.remove("saving");
+            input.classList.add("failed");
+            if (syncStatus) syncStatus.textContent = "Save failed";
+            toast(error.message, 1);
+          }
+        },
+        async addReportRow() {
+          const fileId = v("sheet_file");
+          const container = v("sheet_container").trim();
+          if (!fileId || !container) {
+            toast("Select a job file and enter a container number", 1);
+            return;
+          }
+          try {
+            await api("/reports/work-orders", {
+              m: "POST",
+              b: {
+                file_id: fileId,
+                container_no: container,
+                size_type: v("sheet_size").trim(),
+                next_action: v("sheet_next").trim(),
+              },
+            });
+            toast("Work-order row added");
+            render();
+          } catch (error) {
+            toast(error.message, 1);
+          }
+        },
+        async refreshReportSheet() {
+          if (location.hash.slice(1) !== "report-status" || reportRefreshBusy) return;
+          if ($("#report-grid")?.contains(document.activeElement)) return;
+          reportRefreshBusy = true;
+          try {
+            const data = await api("/reports/job-status?" + reportQuery());
+            const grid = $("#report-grid");
+            if (grid) {
+              grid.innerHTML = reportTableMarkup(data.rows);
+              $("#sheet-row-count").textContent = `${data.count} row(s)`;
+              $("#sheet-sync-status").textContent = "Synced with ERP";
+            }
+          } catch (error) {
+            const status = $("#sheet-sync-status");
+            if (status) status.textContent = `Sync failed: ${error.message}`;
+          } finally {
+            reportRefreshBusy = false;
+          }
+        },
         async exportReport() {
           try {
             const p=new URLSearchParams(Object.fromEntries(Object.entries(reportFilter).filter(([,x])=>x)));

@@ -2202,6 +2202,134 @@ staff.get("/finance/job-costing", need(), h(async (_req, res) => {
   );
   res.json({ rows: r.rows, count: r.rowCount });
 }));
+staff.get("/reports/work-orders/options", need(), h(async (_req, res) => {
+  const { rows } = await pool.query(
+    `SELECT f.id,f.ref,f.workflow,e.name AS customer
+       FROM job_files f JOIN entities e ON e.id=f.customer_id
+      ORDER BY f.opened_at DESC LIMIT 500`,
+  );
+  res.json(rows);
+}));
+staff.post("/reports/work-orders", need("admin", "ops_manager", "clerk"), h(async (req, res) => {
+  const b = z.object({
+    file_id: z.string().uuid(),
+    container_no: z.string().trim().min(1).max(32),
+    size_type: z.string().trim().max(32).optional(),
+    next_action: z.string().trim().max(240).optional(),
+  }).parse(req.body);
+  const c = await pool.connect();
+  try {
+    await c.query("BEGIN");
+    const file = (await c.query(
+      "SELECT ref FROM job_files WHERE id=$1 FOR UPDATE",
+      [b.file_id],
+    )).rows[0];
+    if (!file) {
+      await c.query("ROLLBACK");
+      return res.status(404).json({ error: "Job file not found" });
+    }
+    const duplicate = await c.query(
+      "SELECT 1 FROM work_orders WHERE file_id=$1 AND upper(container_no)=upper($2)",
+      [b.file_id, b.container_no],
+    );
+    if (duplicate.rowCount) {
+      await c.query("ROLLBACK");
+      return res.status(409).json({ error: "This container already has a work order on the selected job" });
+    }
+    const { rows } = await c.query(
+      `INSERT INTO work_orders(file_id,wo_no,container_no,size_type,next_action)
+       SELECT $1,'WO-' || (count(*)+1),$2,$3,$4
+         FROM work_orders WHERE file_id=$1
+       RETURNING id,wo_no`,
+      [b.file_id, b.container_no, b.size_type || null, b.next_action || null],
+    );
+    await c.query("COMMIT");
+    await audit("staff", req.staff.sub, "work_order.create", rows[0].wo_no, {
+      file_ref: file.ref,
+      container_no: b.container_no,
+    });
+    res.status(201).json(rows[0]);
+  } catch (error) {
+    await c.query("ROLLBACK");
+    throw error;
+  } finally {
+    c.release();
+  }
+}));
+staff.patch("/reports/work-orders/:id", need("admin", "ops_manager", "clerk"), h(async (req, res) => {
+  const b = z.object({
+    container_no: z.string().trim().min(1).max(32).optional(),
+    last_event: z.string().trim().max(500).optional(),
+    next_action: z.string().trim().max(240).optional(),
+    event_at: z.string().datetime({ offset: true }).optional(),
+    status: z.enum(["active", "completed", "closed"]).optional(),
+  }).refine((value) => Object.keys(value).length > 0).parse(req.body);
+  const id = uuid.parse(req.params.id);
+  const c = await pool.connect();
+  try {
+    await c.query("BEGIN");
+    const row = (await c.query(
+      `SELECT w.id,w.file_id,w.wo_no,f.ref
+         FROM work_orders w JOIN job_files f ON f.id=w.file_id
+        WHERE w.id=$1 FOR UPDATE OF w,f`,
+      [id],
+    )).rows[0];
+    if (!row) {
+      await c.query("ROLLBACK");
+      return res.status(404).json({ error: "Work order not found" });
+    }
+    if (Object.hasOwn(b, "container_no")) {
+      const duplicate = await c.query(
+        "SELECT 1 FROM work_orders WHERE file_id=$1 AND id<>$2 AND upper(container_no)=upper($3)",
+        [row.file_id, id, b.container_no],
+      );
+      if (duplicate.rowCount) {
+        await c.query("ROLLBACK");
+        return res.status(409).json({ error: "This container already has a work order on the selected job" });
+      }
+      await c.query("UPDATE work_orders SET container_no=$2 WHERE id=$1", [id, b.container_no]);
+    }
+    if (Object.hasOwn(b, "next_action"))
+      await c.query("UPDATE work_orders SET next_action=$2 WHERE id=$1", [id, b.next_action || null]);
+    if (Object.hasOwn(b, "status"))
+      await c.query("UPDATE job_files SET status=$2 WHERE id=$1", [row.file_id, b.status]);
+
+    if (Object.hasOwn(b, "last_event") || Object.hasOwn(b, "event_at")) {
+      const latest = (await c.query(
+        `SELECT id,stage FROM tracking_events
+          WHERE file_id=$1 ORDER BY occurred_at DESC,id DESC LIMIT 1 FOR UPDATE`,
+        [row.file_id],
+      )).rows[0];
+      if (latest) {
+        await c.query(
+          `UPDATE tracking_events
+              SET public_note=CASE WHEN $2::boolean THEN nullif($3,'') ELSE public_note END,
+                  occurred_at=coalesce($4::timestamptz,occurred_at)
+            WHERE id=$1`,
+          [latest.id, Object.hasOwn(b, "last_event"), b.last_event || "", b.event_at || null],
+        );
+      } else {
+        const file = (await c.query(
+          "SELECT stage FROM job_files WHERE id=$1",
+          [row.file_id],
+        )).rows[0];
+        await c.query(
+          `INSERT INTO tracking_events(file_id,stage,public_note,occurred_at,created_by)
+           VALUES ($1,$2,nullif($3,''),coalesce($4::timestamptz,now()),$5)`,
+          [row.file_id, file.stage, b.last_event || "", b.event_at || null, req.staff.sub],
+        );
+      }
+    }
+    await c.query("COMMIT");
+    await audit("staff", req.staff.sub, "work_order.update", row.wo_no, b);
+    res.json({ ok: true });
+  } catch (error) {
+    await c.query("ROLLBACK");
+    throw error;
+  } finally {
+    c.release();
+  }
+}));
 staff.get("/reports/job-status", need(), h(async (req, res) => {
   const workflow = z.string().trim().max(80).optional().parse(req.query.workflow);
   const customer = z.string().uuid().optional().parse(req.query.customer);
@@ -2209,13 +2337,14 @@ staff.get("/reports/job-status", need(), h(async (req, res) => {
   const from = z.string().date().optional().parse(req.query.from);
   const to = z.string().date().optional().parse(req.query.to);
   const r = await pool.query(
-    `SELECT w.wo_no,w.container_no,f.ref AS job_ref,f.workflow,e.name AS customer,
-       coalesce(ev.name,'No event recorded') AS last_event,
-       coalesce(w.next_action,'—') AS next_action,ev.occurred_at AS event_at,f.status
+    `SELECT w.id AS work_order_id,f.id AS file_id,ev.id AS event_id,
+       w.wo_no,w.container_no,f.ref AS job_ref,f.workflow,e.name AS customer,
+       coalesce(nullif(ev.public_note,''),ev.name,'No event recorded') AS last_event,
+       coalesce(w.next_action,'') AS next_action,ev.occurred_at AS event_at,f.status
      FROM job_files f JOIN entities e ON e.id=f.customer_id
      LEFT JOIN work_orders w ON w.file_id=f.id
      LEFT JOIN LATERAL (
-       SELECT st.name,t.occurred_at FROM tracking_events t
+       SELECT t.id,st.name,t.public_note,t.occurred_at FROM tracking_events t
        JOIN milestone_stages st ON st.code=t.stage
        WHERE t.file_id=f.id ORDER BY t.occurred_at DESC,t.id DESC LIMIT 1
      ) ev ON true
