@@ -26,6 +26,7 @@
     "db:migrate:company-introduction": "node src/dbTask.js migrate:company-introduction",
     "db:migrate:excel-workbooks": "node src/dbTask.js migrate:excel-workbooks",
     "db:migrate:excel-grid": "node src/dbTask.js migrate:excel-grid",
+    "db:migrate:remove-termcotank": "node src/dbTask.js migrate:remove-termcotank",
     "db:migrate:transport-file-type": "node src/dbTask.js migrate:transport-file-type"
   },
   "dependencies": {
