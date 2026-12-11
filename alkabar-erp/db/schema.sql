@@ -5,7 +5,7 @@ CREATE EXTENSION IF NOT EXISTS citext;
 
 CREATE TYPE staff_role    AS ENUM ('admin','ops_manager','clerk','finance');
 CREATE TYPE entity_role   AS ENUM ('customer','shipper','receiver','carrier','transporter','bond_agent','clearing_agent','bank','authority','other');
-CREATE TYPE file_type     AS ENUM ('IM','EX','TRANSIT','TERMCO','TRANS');
+CREATE TYPE file_type     AS ENUM ('IM','EX','TRANSIT','TERMCO','TRANS','TRANSPORT');
 CREATE TYPE portal_status AS ENUM ('pending','active','suspended');
 CREATE TYPE quote_status  AS ENUM ('requested','sent','accepted','declined','converted','expired');
 

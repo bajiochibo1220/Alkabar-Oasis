@@ -26,6 +26,7 @@ const tasks = {
   "migrate:company-introduction": "db/migrations/011_company_introduction.sql",
   "migrate:excel-workbooks": "db/migrations/012_staff_workbooks.sql",
   "migrate:excel-grid": "db/migrations/013_excel_grid_defaults.sql",
+  "migrate:transport-file-type": "db/migrations/014_transport_file_type.sql",
 };
 const task = process.argv[2];
 if (!tasks[task])

@@ -25,7 +25,8 @@
     "db:migrate:editable-site": "node src/dbTask.js migrate:editable-site",
     "db:migrate:company-introduction": "node src/dbTask.js migrate:company-introduction",
     "db:migrate:excel-workbooks": "node src/dbTask.js migrate:excel-workbooks",
-    "db:migrate:excel-grid": "node src/dbTask.js migrate:excel-grid"
+    "db:migrate:excel-grid": "node src/dbTask.js migrate:excel-grid",
+    "db:migrate:transport-file-type": "node src/dbTask.js migrate:transport-file-type"
   },
   "dependencies": {
     "argon2": "^0.41.1",

@@ -943,7 +943,7 @@ portal.post(
       .object({
         service_id: uuid.optional(),
         file_type: z
-          .enum(["IM", "EX", "TRANSIT", "TERMCO", "TRANS"])
+          .enum(["IM", "EX", "TRANSIT", "TERMCO", "TRANS", "TRANSPORT"])
           .default("IM"),
         origin: z.string().min(2).max(100),
         destination: z.string().min(2).max(100),
@@ -1585,7 +1585,7 @@ staff.get(
   h(async (req, res) => {
     const s = `%${z.string().trim().max(100).default("").parse(req.query.search)}%`;
     const workflow = z.string().trim().max(80).optional().parse(req.query.workflow);
-    const fileType = z.enum(["IM", "EX", "TRANSIT", "TERMCO", "TRANS"]).optional().parse(req.query.file_type);
+    const fileType = z.enum(["IM", "EX", "TRANSIT", "TERMCO", "TRANS", "TRANSPORT"]).optional().parse(req.query.file_type);
     const status = z.enum(["active", "completed", "closed"]).optional().parse(req.query.status);
     const clerkInput = z.string().max(64).optional().parse(req.query.clerk);
     const onlyUnassigned = clerkInput === "unassigned";
@@ -1626,7 +1626,7 @@ staff.post(
   h(async (req, res) => {
     const b = z
       .object({
-        file_type: z.enum(["IM", "EX", "TRANSIT", "TERMCO", "TRANS"]),
+        file_type: z.enum(["IM", "EX", "TRANSIT", "TERMCO", "TRANS", "TRANSPORT"]),
         customer_id: z.string().uuid(),
         route: z.string().min(3).max(120),
         bl_no: z.string().max(40).optional(),
