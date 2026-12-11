@@ -1,0 +1,160 @@
+{
+  "planHash": "321f1dd662c8dd0e0caaa0623a9fda30cf76ba798f088bc842cac89785516f30",
+  "phase": "standalone",
+  "recordedAtUtc": "2026-12-10T11:31:19.9096366Z",
+  "retryCount": 1,
+  "resetBaseline": false,
+  "complete": true,
+  "result": {
+    "setupSucceeded": true,
+    "setupDurationMs": 16154,
+    "setupFailureOutput": null,
+    "assertions": [
+      {
+        "name": "server-js-syntax",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "",
+        "durationMs": 118
+      },
+      {
+        "name": "erp-route-200",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 200\n\u003C!doctype html\u003E\r\n\u003Chtml lang=\u0022en\u0022\u003E\r\n  \u003Chead\u003E\r\n    \u003Cmeta charset=\u0022utf-8\u0022 /\u003E\r\n    \u003Cmeta\r\n      name=\u0022viewport\u0022\r\n      content=\u0022width=device-width, initial-scale=1, viewport-fit=cover\u0022\r\n    /\u003E\r\n    \u003Ctitle\u003EStaff ERP\u003C/title\u003E\r\n    \u003Cstyle\u003E\r\n      :root {\r\n        --navy: #0a1048;\r\n        --ac: #f26a1b;\r\n        --bg: #f2f4fb;\r\n        --card: #fff;\r\n        --tx: #0a1048;\r\n        --mu: #5a628f;\r\n        --bd: #dde1f2;\r\n        --ok: #1f9d5a;\r\n        --bad: #d64545;\r\n        box-sizing: border-box;\r\n        padding-top: env(safe-area-inset-top, 0px);\r\n        padding-bottom: env(safe-area-inset-bottom, 0px);\r\n      }\r\n      :root[data-theme=\u0022dark\u0022] {\r\n        --bg: #070c36;\r\n        --card: #101a5e;\r\n        --tx: #fff;\r\n        --mu: #b9c0e8;\r\n        --bd: #26337f;\r\n        color-scheme: dark;\r\n      }\r\n      * {\r\n        box-sizing: border-box;\r\n      }\r\n      html {\r\n        scroll-padding-top: env(safe-area-inset-top, 0px);\r\n      }\r\n      body {\r\n        margin: 0;\r\n        background: var(--bg);\r\n        color: var(--tx);\r\n        font:\r\n          14px/1.5 system-ui,\r\n          -apple-system,\r\n          Segoe UI,\r\n          Roboto,\r\n          sans-serif;\r\n      }\r\n      body::before {\r\n        content: \u0022\u0022;\r\n        position: fixed;\r\n        inset: 0 0 auto;\r\n        height: env(safe-area-inset-top, 0px);\r\n        background: var(--navy);\r\n        z-index: 70;\r\n      }\r\n      a {\r\n        color: inherit;\r\n        text-decoration: none;\r\n      }\r\n      [hidden] {\r\n        display: none !important;\r\n      }\r\n      .top {\r\n        position: sticky;\r\n        top: env(safe-area-inset-top, 0px);\r\n        z-index: 40;\r\n        display: flex;\r\n        align-items: center;\r\n        gap: 14px;\r\n        padding: 0 20px;\r\n        min-height: 58px;\r\n        background: var(--navy);\r\n        color: #fff;\r\n      }\r\n      .brand {\r\n        display: flex;\r\n        align-items: center;\r\n        gap: 10px;\r\n        font:\r\n          700 17px Georgia,\r\n          serif;\r\n        white-space: nowrap;\r\n      }\r\n      .brand img {\r\n        height: 38px;\r\n        border-radius: 7px;\r\n        background: #fff;\r\n      }\r\n      #nav {\r\n        display: flex;\r\n        gap: 2px;\r\n        margin-left: 10px;\r\n      }\r\n      #nav \u003E a,\r\n      .dl {\r\n        display: block;\r\n        padding: 18px 14px;\r\n        font-weight: 600;\r\n        font-size: 13px;\r\n        cursor: pointer;\r\n        color: #dfe3ff;\r\n      }\r\n      #nav \u003E a.on,\r\n      .dd:has(a.on) \u003E .dl {\r\n        color: #fff;\r\n        box-shadow: inset 0 -3px var(--ac);\r\n      }\r\n      .dd {\r\n        position: relative;\r\n      }\r\n      .dd \u003E div {\r\n        display: none;\r\n        position: absolute;\r\n        top: 100%;\r\n        left: 0;\r\n        min-width: 210px;\r\n        background: var(--navy);\r\n        border: 1px solid #26337f;\r\n        border-radius: 0 0 8px 8px;\r\n        padding: 6px 0;\r\n      }\r\n      .dd:hover \u003E div {\r\n        display: block;\r\n      }\r\n      .dd.open \u003E div { display:block; }\r\n      .dd \u003E div a {\r\n        display: block;\r\n        padding: 11px 18px;\r\n        color: #dfe3ff;\r\n      }\r\n      .dd \u003E div a:hover,\r\n      .dd \u003E div a.on {\r\n        background: rgba(255, 255, 255, 0.08);\r\n        color: #fff;\r\n      }\r\n      .sp {\r\n        flex: 1;\r\n      }\r\n      .ic {\r\n        width: 40px;\r\n        height: 40px;\r\n        border-radius: 9px;\r\n        border: 1px solid rgba(255, 255, 255, 0.25);\r\n        background: none;\r\n        color: #fff;\r\n        font-size: 17px;\r\n        cursor: pointer;\r\n        flex: none;\r\n      }\r\n      .mb {\r\n        display: none;\r\n      }\r\n      main {\r\n        padding: 22px;\r\n        max-width: 1320px;\r\n        margin: auto;\r\n      }\r\n      h1 {\r\n        font:\r\n          700 26px Georgia,\r\n          serif;\r\n        margin: 0 0 6px;\r\n      }\r\n      h2 {\r\n        font-size: 16px;\r\n        margin: 0 0 10px;\r\n      }\r\n      .mu {\r\n        color: var(--mu);\r\n      }\r\n      .c {\r\n        background: var(--card);\r\n        border: 1px solid var(--bd);\r\n        border-radius: 12px;\r\n        padding: 16px;\r\n        margin-bottom: 14px;\r\n      }\r\n      .c\n\u2026[truncated]",
+        "durationMs": 1999
+      },
+      {
+        "name": "tests-pass",
+        "kind": "process",
+        "verificationMethod": "test-results",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "npm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm. See \u0060npm help npmrc\u0060 for supported config options.\r\n\r\n\u003E alkabar-erp-api@0.3.0 test\r\n\u003E vitest run\r\n\r\n\r\n RUN  v5.1.2 C:/Users/Khalyne/Downloads/alkabar-erp/alkabar-erp\r\n\r\n\r\n Test Files  1 passed (1)\r\n      Tests  4 passed (4)\r\n   Start at  14:31:19\r\n   Duration  590ms (import 73%, transform 19%, tests 4%, worker 3%)\r\n\r\n",
+        "durationMs": 1898,
+        "testResults": {
+          "testFramework": "vitest",
+          "runnerDetectedFrom": "package_json",
+          "testsTotal": 4,
+          "testsPassed": 4,
+          "testsFailed": 0,
+          "testsSkipped": 0,
+          "parseFailed": false
+        }
+      }
+    ],
+    "executions": [
+      {
+        "source": "setup[0]",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": [
+          "ci"
+        ],
+        "cwd": "C:\\Users\\Khalyne\\Downloads\\alkabar-erp\\alkabar-erp",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v26.13.1",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "packageManagerVersion": "11.20.0",
+        "cleanup": {
+          "RootProcessId": 119140,
+          "Completed": true,
+          "ProcessesObserved": 9,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "server-js-syntax",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "args": [
+          "--check",
+          "src/server.js"
+        ],
+        "cwd": "C:\\Users\\Khalyne\\Downloads\\alkabar-erp\\alkabar-erp",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": null,
+        "nodeVersion": null,
+        "packageManager": null,
+        "packageManagerExecutable": null,
+        "packageManagerVersion": null,
+        "cleanup": {
+          "RootProcessId": 120228,
+          "Completed": true,
+          "ProcessesObserved": 2,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "erp-route-200",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": [
+          "start"
+        ],
+        "cwd": "C:\\Users\\Khalyne\\Downloads\\alkabar-erp\\alkabar-erp",
+        "env": {
+          "DATABASE_URL": "postgresql://test:test@127.0.0.1:5432/alkabar?sslmode=disable",
+          "JWT_SECRET": "\u003Credacted\u003E",
+          "STAFF_JWT_SECRET": "\u003Credacted\u003E",
+          "PORT": "43123"
+        },
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v26.13.1",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "packageManagerVersion": "11.20.0",
+        "cleanup": {
+          "RootProcessId": 117352,
+          "Completed": true,
+          "ProcessesObserved": 7,
+          "ProcessesTerminated": 5,
+          "Failure": null
+        }
+      },
+      {
+        "source": "tests-pass",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": [
+          "test"
+        ],
+        "cwd": "C:\\Users\\Khalyne\\Downloads\\alkabar-erp\\alkabar-erp",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v26.13.1",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "packageManagerVersion": "11.20.0",
+        "cleanup": {
+          "RootProcessId": 117556,
+          "Completed": true,
+          "ProcessesObserved": 9,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      }
+    ]
+  }
+}

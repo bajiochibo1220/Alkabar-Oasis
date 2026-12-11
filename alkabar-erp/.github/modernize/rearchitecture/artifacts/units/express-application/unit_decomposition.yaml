@@ -1,0 +1,15 @@
+unit: express-application
+commit: false
+candidate_splits:
+  - id: alkabar-erp/src/server.js:239-357
+    drivers: [concern_split]
+    rationale: "Public website settings, status-only tracking, lead intake and booking intake form a route group separate from authentication."
+    source_slice: {file: alkabar-erp/src/server.js, lines: [239, 357]}
+  - id: alkabar-erp/src/server.js:358-875
+    drivers: [concern_split, lifecycle_split]
+    rationale: "Portal registration/session lifecycle and customer-scoped shipment/quote reads are separately gated behaviors with different data visibility rules."
+    source_slice: {file: alkabar-erp/src/server.js, lines: [358, 875]}
+  - id: alkabar-erp/src/server.js:877-2139
+    drivers: [concern_split, data_ownership_split]
+    rationale: "Staff auth, approvals, operations, CRM, quotations, finance and website administration have distinct role and data ownership policies."
+    source_slice: {file: alkabar-erp/src/server.js, lines: [877, 2139]}

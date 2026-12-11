@@ -1,0 +1,6 @@
+modules: []
+notes: >
+  No separate source module is imported/reused by two of the analyzed runtime
+  units. The three browser applications duplicate small inline helpers rather
+  than consuming a shared module. PostgreSQL schema is shared persistence, not
+  a code module; it is documented in data-model.md.

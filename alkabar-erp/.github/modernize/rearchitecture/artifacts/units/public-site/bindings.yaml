@@ -1,0 +1,27 @@
+unit: public-site
+bindings:
+  - type: route-declaration
+    name: "GET / and hash navigation"
+    source_loc: alkabar-erp/public/site/index.html:1515
+    target: "Public single-page hash router"
+    must_appear_in_target: true
+    notes: "One static HTML entry page; hash navigation includes named content sections, forms and service details."
+  - type: convention
+    name: "data-a action delegation and hashchange"
+    source_loc: alkabar-erp/public/site/index.html:1762
+    target: "Public page interactions"
+    must_appear_in_target: true
+    notes: "Delegated actions drive form submission, booking, tracking, FAQ, navigation and portal controls."
+runtime_config:
+  - key: "alkabar-theme"
+    source_loc: alkabar-erp/public/site/index.html:1323
+    source: code
+    default_value: dark
+    must_appear_in_target: true
+    notes: "Browser localStorage theme preference."
+  - key: "alkabar-bookings"
+    source_loc: alkabar-erp/public/site/index.html:1665
+    source: code
+    default_value: "[]"
+    must_appear_in_target: true
+    notes: "Stores up to 20 booking references on the current browser device."

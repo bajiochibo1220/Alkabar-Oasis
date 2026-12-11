@@ -1,0 +1,46 @@
+unit: client-portal
+side_effects:
+  - source_loc: alkabar-erp/public/portal/index.html:511
+    effect: "Submits registration, login, email/phone verification and password recovery forms."
+    must_preserve: true
+  - source_loc: alkabar-erp/public/portal/index.html:599
+    effect: "Refreshes client session and reads only the authenticated client's shipments, invoices, quote data and shipment detail."
+    must_preserve: true
+  - source_loc: alkabar-erp/public/portal/index.html:755
+    effect: "Accepts or declines a sent quote and supports private document download."
+    must_preserve: true
+branches:
+  - source_loc: alkabar-erp/src/server.js:377
+    condition: "SMTP or Twilio Verify is not configured."
+    behavior: "Registration returns 503; production startup fails when required verification providers are missing."
+    must_preserve: true
+  - source_loc: alkabar-erp/src/server.js:558
+    condition: "Password is wrong, account is not email-verified, pending, suspended or locked."
+    behavior: "Login rejects with distinct 401/403/429 status and user-facing message; active approved account receives a JWT."
+    must_preserve: true
+  - source_loc: alkabar-erp/src/server.js:684
+    condition: "Requested file is outside the authenticated user's customer scope."
+    behavior: "Database RLS makes it invisible and endpoint returns 404."
+    must_preserve: true
+  - source_loc: alkabar-erp/src/server.js:811
+    condition: "Quote is not sent, expired or not owned by the authenticated customer."
+    behavior: "Decision rejected with 409."
+    must_preserve: true
+error_paths:
+  - source_loc: alkabar-erp/public/portal/index.html:646
+    trigger: "Session is absent or refresh fails."
+    outcome: "Token cleared and user returned to login."
+    contract: "401/expired session."
+    must_preserve: true
+  - source_loc: alkabar-erp/src/server.js:838
+    trigger: "Document is not client-visible or storage is unavailable."
+    outcome: "404 for inaccessible item or 503 if Cloudinary is not configured."
+    contract: "Private document is never returned as an unauthenticated public URL."
+    must_preserve: true
+concurrency:
+  model: event-loop
+  tx_boundary:
+    source_loc: alkabar-erp/src/server.js:164
+    scope: "Each portal data-read transaction sets role portal_ro and customer_id locally, performs scoped queries, commits/rolls back, then releases the pooled connection."
+    isolation: "PostgreSQL transaction-local role/configuration; configured DB default isolation."
+    must_preserve: true

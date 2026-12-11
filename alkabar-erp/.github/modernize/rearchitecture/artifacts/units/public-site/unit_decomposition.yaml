@@ -1,0 +1,11 @@
+unit: public-site
+commit: false
+candidate_splits:
+  - id: alkabar-erp/public/site/index.html:1376-1514
+    drivers: [concern_split]
+    rationale: "Static information sections and service-detail rendering are separate from booking, tracking, contact and embedded portal interactions."
+    source_slice: {file: alkabar-erp/public/site/index.html, lines: [1376, 1514]}
+  - id: alkabar-erp/public/site/index.html:1593-1738
+    drivers: [concern_split, lifecycle_split]
+    rationale: "Public inquiry, booking-reference history, shipment tracking and embedded client authentication have distinct state and API contracts."
+    source_slice: {file: alkabar-erp/public/site/index.html, lines: [1593, 1738]}

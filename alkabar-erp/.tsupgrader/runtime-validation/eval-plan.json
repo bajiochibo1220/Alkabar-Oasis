@@ -1,0 +1,47 @@
+{
+  "generatedAt": "2026-12-09T14:15:00+03:00",
+  "generatedOnPlatform": "win32",
+  "projectType": "server",
+  "setup": [
+    {
+      "command": "npm",
+      "args": ["ci"]
+    }
+  ],
+  "assertions": [
+    {
+      "name": "server-js-syntax",
+      "kind": "process",
+      "command": "node",
+      "args": ["--check", "src/server.js"],
+      "verificationMethod": "exit-code",
+      "expected": "0",
+      "timeoutSeconds": 60
+    },
+    {
+      "name": "erp-route-200",
+      "kind": "http-probe",
+      "startCommand": "npm",
+      "startArgs": ["start"],
+      "env": {
+        "DATABASE_URL": "postgresql://test:test@127.0.0.1:5432/alkabar?sslmode=disable",
+        "JWT_SECRET": "runtime-validation-only-secret",
+        "STAFF_JWT_SECRET": "runtime-validation-only-staff-secret",
+        "PORT": "43123"
+      },
+      "url": "http://localhost:43123/erp/",
+      "verificationMethod": "http-status",
+      "expected": "200",
+      "timeoutSeconds": 120
+    },
+    {
+      "name": "tests-pass",
+      "kind": "process",
+      "command": "npm",
+      "args": ["test"],
+      "verificationMethod": "test-results",
+      "expected": "0",
+      "timeoutSeconds": 300
+    }
+  ]
+}

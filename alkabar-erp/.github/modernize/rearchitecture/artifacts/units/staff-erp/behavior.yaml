@@ -1,0 +1,53 @@
+unit: staff-erp
+side_effects:
+  - source_loc: alkabar-erp/public/erp/index.html:1051
+    effect: "Signs in staff and keeps the JWT/user summary in sessionStorage until logout or a 401."
+    must_preserve: true
+  - source_loc: alkabar-erp/public/erp/index.html:1184
+    effect: "Opens operational files and dispatches file edits, milestone events, containers, trips, documents, cost lines and invoice actions."
+    must_preserve: true
+  - source_loc: alkabar-erp/public/erp/index.html:900
+    effect: "Reviews pending portal users, verification states, delivery readiness and customer linkage before enabling approval."
+    must_preserve: true
+  - source_loc: alkabar-erp/public/erp/index.html:920
+    effect: "Edits site settings, services and Cloudinary-backed site media."
+    must_preserve: true
+branches:
+  - source_loc: alkabar-erp/public/erp/index.html:980
+    condition: "Hash identifies file-<id>, entity-<id>, a known section or an unknown section."
+    behavior: "Renders the matching view; unknown view falls back to dashboard."
+    must_preserve: true
+  - source_loc: alkabar-erp/src/server.js:935
+    condition: "Staff JWT missing/invalid, staff inactive, or requested route role not allowed."
+    behavior: "Returns 401 or 403 and ERP logs out on 401."
+    must_preserve: true
+  - source_loc: alkabar-erp/src/server.js:1050
+    condition: "Milestone stage is 6."
+    behavior: "File stage updates and status becomes completed in same transaction as event insert."
+    must_preserve: true
+  - source_loc: alkabar-erp/src/server.js:1607
+    condition: "Actual cost lines already exist when estimate approval is attempted."
+    behavior: "Returns 409; otherwise estimates are approved and copied to actuals transactionally."
+    must_preserve: true
+  - source_loc: alkabar-erp/src/server.js:1648
+    condition: "No actual income lines exist."
+    behavior: "Invoice creation is rejected; otherwise issued invoice is computed from actual income and due in 30 days."
+    must_preserve: true
+error_paths:
+  - source_loc: alkabar-erp/public/erp/index.html:680
+    trigger: "Staff API returns 401 or another error."
+    outcome: "401 clears session; other failures surface in page message/toast."
+    contract: "Staff API error is shown; the view does not treat an error response as successful."
+    must_preserve: true
+  - source_loc: alkabar-erp/src/server.js:1005
+    trigger: "Portal account approval attempted before both verifications or without active customer entity."
+    outcome: "400; account remains unapproved."
+    contract: "Only verified users linked to an active customer can be activated."
+    must_preserve: true
+concurrency:
+  model: event-loop
+  tx_boundary:
+    source_loc: alkabar-erp/src/server.js:1050
+    scope: "Milestone event creation and job stage/status update are atomic."
+    isolation: "PostgreSQL transaction; configured DB default isolation."
+    must_preserve: true
