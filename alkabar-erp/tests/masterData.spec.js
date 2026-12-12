@@ -3,6 +3,7 @@ import {
   entityFinanceSchema,
   entityRoleKeySchema,
   entityRolesSchema,
+  entityListFilterSchema,
 } from "../src/masterData.js";
 
 describe("entity master data", () => {
@@ -25,5 +26,21 @@ describe("entity master data", () => {
     });
     expect(entityFinanceSchema.safeParse({ credit_standing: "unknown" }).success).toBe(false);
     expect(entityFinanceSchema.safeParse({ finance_approval_status: "unknown" }).success).toBe(false);
+  });
+
+  it("validates customer list filters for finance standing and approval", () => {
+    expect(entityListFilterSchema.parse({
+      role: "customer",
+      country: "Kenya",
+      credit_standing: "watch",
+      finance_approval_status: "pending",
+    })).toMatchObject({
+      role: "customer",
+      country: "Kenya",
+      credit_standing: "watch",
+      finance_approval_status: "pending",
+    });
+    expect(entityListFilterSchema.safeParse({ credit_standing: "unknown" }).success).toBe(false);
+    expect(entityListFilterSchema.safeParse({ finance_approval_status: "unknown" }).success).toBe(false);
   });
 });

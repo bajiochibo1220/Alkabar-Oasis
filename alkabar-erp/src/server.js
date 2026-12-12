@@ -21,12 +21,14 @@ import {
 } from "./excelWorkbook.js";
 import {
   permissionForStaffRoute,
+  staffRoutePath,
   workflowSettingsSchema,
 } from "./adminSecurity.js";
 import {
   entityFinanceSchema,
   entityRolesSchema,
   entityRoleKeySchema,
+  entityListFilterSchema,
 } from "./masterData.js";
 import {
   crmLeadStatusSchema,
@@ -41,15 +43,22 @@ import {
   delayExceptionSchema,
   calendarEventSchema,
   documentRegisterSchema,
+  documentRegisterStatusSchema,
   declarationSchema,
   estimateRuleSchema,
   estimateWorksheetSchema,
+  shipmentTrackingQuerySchema,
+  shipmentTrackingUpdateSchema,
   calculateEstimateOnly,
   estimateOnlyDisclaimer,
 } from "./operations.js";
 import { createFinanceRouter } from "./financeRoutes.js";
 import { createReportsRouter } from "./reports.js";
 import { createHrRouter } from "./hr.js";
+import {
+  portalAgreementCreateSchema,
+  portalAgreementStatusSchema,
+} from "./portalAgreements.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -891,6 +900,39 @@ portal.get(
 );
 
 portal.get(
+  "/documents",
+  requirePortal,
+  h(async (req,res)=>{
+    const result = await asPortal(req.eid,(c)=>c.query(
+      `SELECT r.id,d.id AS document_id,r.file_id,f.ref AS file_ref,r.document_type,
+          r.reference_no,r.title,d.filename,r.issue_date,r.expiry_date,r.received_at
+       FROM operations_document_register r
+       JOIN documents d ON d.id=r.document_id
+       JOIN job_files f ON f.id=r.file_id
+       WHERE r.status='approved' AND d.visible_to_client AND f.customer_id=$1
+       ORDER BY r.received_at DESC NULLS LAST,r.created_at DESC`,
+      [req.eid],
+    ));
+    res.json(result.rows);
+  }),
+);
+
+portal.get(
+  "/agreements",
+  requirePortal,
+  h(async (req,res)=>{
+    const result = await asPortal(req.eid,(c)=>c.query(
+      `SELECT agreement_no,title,category,currency,effective_from,effective_to,status
+       FROM portal_agreements
+       WHERE entity_id=$1 AND status<>'draft'
+       ORDER BY effective_from DESC,agreement_no`,
+      [req.eid],
+    ));
+    res.json(result.rows);
+  }),
+);
+
+portal.get(
   "/files",
   requirePortal,
   h(async (req, res) => {
@@ -1239,7 +1281,10 @@ const need =
         if (!adminRole.rowCount)
           return res.status(403).json({ error: "Forbidden" });
       }
-      const required = permissionForStaffRoute(req.method, req.path);
+      const required = permissionForStaffRoute(
+        req.method,
+        staffRoutePath(req.baseUrl, req.path),
+      );
       if (!permissions.has("staff.access") || !permissions.has(required))
         return res.status(403).json({ error: "Forbidden" });
     } else if (roles.length && !roles.includes(user.role)) {
@@ -1583,6 +1628,51 @@ staff.post("/portal-preview/start", need("admin", "ops_manager"), h(async (req, 
   await previewAudit(session.id, req.staff.sub, entity.id, "start");
   res.status(201).json({ ...session, entity });
 }));
+staff.get("/portal-agreements", need("admin", "ops_manager"), h(async (req,res)=>{
+  const entityId = z.string().uuid().optional().parse(req.query.entity_id);
+  const status = z.enum(["draft","active","expired","terminated"]).optional().parse(req.query.status);
+  const result = await pool.query(
+    `SELECT a.id,a.entity_id,e.name AS entity_name,a.agreement_no,a.title,a.category,
+        a.currency,a.effective_from,a.effective_to,a.status,a.created_at
+     FROM portal_agreements a JOIN entities e ON e.id=a.entity_id
+     WHERE ($1::uuid IS NULL OR a.entity_id=$1)
+       AND ($2::text IS NULL OR a.status=$2)
+     ORDER BY a.effective_from DESC,a.agreement_no`,
+    [entityId || null,status || null],
+  );
+  res.json(result.rows);
+}));
+staff.post("/portal-agreements", need("admin", "ops_manager"), h(async (req,res)=>{
+  const b = portalAgreementCreateSchema.parse(req.body);
+  const result = await pool.query(
+    `INSERT INTO portal_agreements
+      (entity_id,agreement_no,title,category,currency,effective_from,effective_to,status,created_by)
+     SELECT e.id,$2,$3,$4,$5,$6,$7,$8,$9
+     FROM entities e
+     WHERE e.id=$1 AND e.active
+       AND (e.role='customer' OR EXISTS (
+         SELECT 1 FROM entity_role_assignments era
+         WHERE era.entity_id=e.id AND era.role_key='customer'
+       ))
+     RETURNING *`,
+    [b.entity_id,b.agreement_no,b.title,b.category,b.currency,b.effective_from,b.effective_to || null,b.status,req.staff.sub],
+  );
+  if (!result.rowCount) return res.status(400).json({error:"Agreement must belong to an active customer"});
+  await audit("staff",req.staff.sub,"portal.agreement.create",result.rows[0].id,{entity_id:b.entity_id,status:b.status});
+  res.status(201).json(result.rows[0]);
+}));
+staff.patch("/portal-agreements/:id", need("admin", "ops_manager"), h(async (req,res)=>{
+  const id = uuid.parse(req.params.id);
+  const { status } = portalAgreementStatusSchema.parse(req.body);
+  const result = await pool.query(
+    `UPDATE portal_agreements SET status=$2,updated_at=now()
+     WHERE id=$1 RETURNING id,entity_id,agreement_no,status`,
+    [id,status],
+  );
+  if (!result.rowCount) return res.status(404).json({error:"Agreement not found"});
+  await audit("staff",req.staff.sub,"portal.agreement.status",id,{status});
+  res.json(result.rows[0]);
+}));
 staff.get("/portal-preview/:id", need("admin", "ops_manager"), h(async (req, res) => {
   const id = uuid.parse(req.params.id);
   const session = (await pool.query(
@@ -1607,7 +1697,13 @@ staff.get("/portal-preview/:id", need("admin", "ops_manager"), h(async (req, res
           c.query("SELECT id,number,file_id,amount,currency,due_date,status,issued_at FROM invoices WHERE customer_id=$1 AND status IN ('issued','paid','overdue') ORDER BY issued_at DESC", [session.entity_id]),
         ])
       : [{ rows: [] }, { rows: [] }, { rows: [] }, { rows: [] }];
-    return { files: files.rows, work_orders: workOrders.rows, events: events.rows, documents: documents.rows, invoices: invoices.rows };
+    const agreements = await c.query(
+      `SELECT agreement_no,title,category,currency,effective_from,effective_to,status
+       FROM portal_agreements WHERE entity_id=$1 AND status<>'draft'
+       ORDER BY effective_from DESC`,
+      [session.entity_id],
+    );
+    return { files: files.rows, work_orders: workOrders.rows, events: events.rows, documents: documents.rows, invoices: invoices.rows, agreements: agreements.rows };
   });
   await previewAudit(id, req.staff.sub, session.entity_id, "read", {
     files: previewData.files.length,
@@ -1615,6 +1711,7 @@ staff.get("/portal-preview/:id", need("admin", "ops_manager"), h(async (req, res
     events: previewData.events.length,
     documents: previewData.documents.length,
     invoices: previewData.invoices.length,
+    agreements: previewData.agreements.length,
   });
   res.json({
     preview: { id: session.id, started_at: session.started_at, banner: `Read-only portal preview for ${session.name}` },
@@ -2029,9 +2126,10 @@ staff.get(
   "/entities",
   need(),
   h(async (req, res) => {
-    const role = entityRoleKeySchema.optional().parse(req.query.role);
-    const search = `%${z.string().trim().max(100).default("").parse(req.query.search)}%`;
-    const active = z.enum(["true", "false"]).optional().parse(req.query.active);
+    const filters = entityListFilterSchema.parse(req.query);
+    const role = filters.role;
+    const search = `%${filters.search}%`;
+    const active = filters.active;
     const page = z.coerce.number().int().min(1).default(1).parse(req.query.page);
     const limit = z.coerce.number().int().min(1).max(100).default(50).parse(req.query.limit);
     const offset = (page - 1) * limit;
@@ -2043,6 +2141,9 @@ staff.get(
                 OR EXISTS(SELECT 1 FROM entity_role_assignments era
                           WHERE era.entity_id=e.id AND era.role_key=$1::text))
            AND ($2::boolean IS NULL OR e.active=$2)
+           AND ($6::text IS NULL OR e.country=$6)
+           AND ($7::text IS NULL OR e.credit_standing=$7)
+           AND ($8::text IS NULL OR e.finance_approval_status=$8)
            AND (e.name ILIKE $3 OR e.code ILIKE $3 OR coalesce(e.contact_name,'') ILIKE $3
                 OR coalesce(e.email::text,'') ILIKE $3 OR coalesce(e.tin,'') ILIKE $3
                 OR coalesce(e.pin,'') ILIKE $3 OR coalesce(e.gl_account,'') ILIKE $3)
@@ -2058,7 +2159,8 @@ staff.get(
        JOIN entities e ON e.id=f.id
        ORDER BY f.name
        LIMIT $4 OFFSET $5`,
-      [role || null, active === undefined ? null : active === "true", search, limit, offset],
+      [role || null, active === undefined ? null : active === "true", search, limit, offset,
+        filters.country || null,filters.credit_standing || null,filters.finance_approval_status || null],
     );
     const count = await pool.query(
       `SELECT count(*)::int AS count
@@ -2067,10 +2169,14 @@ staff.get(
               OR EXISTS(SELECT 1 FROM entity_role_assignments era
                         WHERE era.entity_id=e.id AND era.role_key=$1::text))
          AND ($2::boolean IS NULL OR e.active=$2)
+         AND ($4::text IS NULL OR e.country=$4)
+         AND ($5::text IS NULL OR e.credit_standing=$5)
+         AND ($6::text IS NULL OR e.finance_approval_status=$6)
          AND (e.name ILIKE $3 OR e.code ILIKE $3 OR coalesce(e.contact_name,'') ILIKE $3
               OR coalesce(e.email::text,'') ILIKE $3 OR coalesce(e.tin,'') ILIKE $3
               OR coalesce(e.pin,'') ILIKE $3 OR coalesce(e.gl_account,'') ILIKE $3)`,
-      [role || null, active === undefined ? null : active === "true", search],
+      [role || null, active === undefined ? null : active === "true", search,
+        filters.country || null,filters.credit_standing || null,filters.finance_approval_status || null],
     );
     res.set("X-Total-Count", String(count.rows[0].count));
     res.json(r.rows);
@@ -3262,6 +3368,55 @@ staff.get("/operations/milestones", need(), h(async (req, res) => {
   res.json(r.rows);
 }));
 
+staff.get("/operations/activity", need(), h(async (req,res)=>{
+  const filters = z.object({
+    search: z.string().trim().max(100).default(""),
+    event_type: z.string().trim().max(40).optional(),
+    from: z.string().date().optional(),
+    to: z.string().date().optional(),
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(50),
+  }).superRefine((value, context)=>{
+    if (value.from && value.to && value.from > value.to)
+      context.addIssue({code:"custom",path:["to"],message:"End date must be on or after start date"});
+  }).parse(req.query);
+  const search = `%${filters.search}%`;
+  const offset = (filters.page - 1) * filters.limit;
+  const where = `WHERE ($1='' OR f.ref ILIKE $2 OR coalesce(f.bl_no,'') ILIKE $2
+      OR en.name ILIKE $2 OR coalesce(w.container_no,'') ILIKE $2
+      OR coalesce(t.public_note,'') ILIKE $2 OR coalesce(t.internal_note,'') ILIKE $2)
+    AND ($3::text IS NULL OR t.event_type=$3)
+    AND ($4::date IS NULL OR t.occurred_at >= ($4::date::timestamp AT TIME ZONE 'Africa/Nairobi'))
+    AND ($5::date IS NULL OR t.occurred_at < (($5::date + 1)::timestamp AT TIME ZONE 'Africa/Nairobi'))`;
+  const [rows,count] = await Promise.all([
+    pool.query(
+      `SELECT t.id,t.file_id,t.work_order_id,t.event_type,t.severity,t.stage,
+          s.name AS stage_name,t.public_note,t.internal_note,t.occurred_at,t.visible_to_client,
+          f.ref AS file_ref,f.bl_no,en.name AS customer,w.wo_no,w.container_no
+       FROM tracking_events t
+       JOIN job_files f ON f.id=t.file_id
+       JOIN entities en ON en.id=f.customer_id
+       JOIN milestone_stages s ON s.code=t.stage
+       LEFT JOIN work_orders w ON w.id=t.work_order_id
+       ${where}
+       ORDER BY t.occurred_at DESC,t.id DESC LIMIT $6 OFFSET $7`,
+      [filters.search,search,filters.event_type||null,filters.from||null,filters.to||null,filters.limit,offset],
+    ),
+    pool.query(
+      `SELECT count(*)::int AS count
+       FROM tracking_events t
+       JOIN job_files f ON f.id=t.file_id
+       JOIN entities en ON en.id=f.customer_id
+       JOIN milestone_stages s ON s.code=t.stage
+       LEFT JOIN work_orders w ON w.id=t.work_order_id
+       ${where}`,
+      [filters.search,search,filters.event_type||null,filters.from||null,filters.to||null],
+    ),
+  ]);
+  const total = count.rows[0].count;
+  res.json({rows:rows.rows,total,page:filters.page,limit:filters.limit,pages:Math.ceil(total/filters.limit)});
+}));
+
 staff.post("/operations/milestones", need("admin", "ops_manager"), h(async (req, res) => {
   const b = milestoneDefinitionSchema.parse(req.body);
   const r = await pool.query(
@@ -3378,6 +3533,19 @@ staff.post("/operations/documents", need("admin", "ops_manager", "clerk"), h(asy
   res.status(201).json(r.rows[0]);
 }));
 
+staff.patch("/operations/documents/:id", need("admin", "ops_manager", "clerk"), h(async (req,res)=>{
+  const id = uuid.parse(req.params.id);
+  const { status } = documentRegisterStatusSchema.parse(req.body);
+  const result = await pool.query(
+    `UPDATE operations_document_register SET status=$2
+     WHERE id=$1 RETURNING id,document_id,status`,
+    [id,status],
+  );
+  if (!result.rowCount) return res.status(404).json({error:"Document register entry not found"});
+  await audit("staff",req.staff.sub,"operations.document.status",id,{status});
+  res.json(result.rows[0]);
+}));
+
 staff.post("/files/:id/declarations", need("admin", "ops_manager", "clerk"), h(async (req, res) => {
   const b = declarationSchema.parse(req.body);
   const r = await pool.query(
@@ -3473,8 +3641,87 @@ staff.put(
   }),
 );
 staff.get("/operations/tracking-fields", need(), h(async (req,res)=>{
-  const r=await pool.query(`SELECT * FROM operations_tracking_field_definitions WHERE active=true AND effective_from<=CURRENT_DATE AND (effective_to IS NULL OR effective_to>=CURRENT_DATE) ORDER BY tracking_set,position`);
+  const trackingSet = z.enum(["20_field", "18_field"]).optional().parse(req.query.tracking_set);
+  const r=await pool.query(`SELECT tracking_set,field_key,label,position
+    FROM operations_tracking_field_definitions
+    WHERE active=true AND effective_from<=CURRENT_DATE AND (effective_to IS NULL OR effective_to>=CURRENT_DATE)
+      AND ($1::text IS NULL OR tracking_set=$1)
+    ORDER BY tracking_set,position`, [trackingSet || null]);
   res.json(r.rows);
+}));
+staff.get("/operations/tracking", need(), h(async (req,res)=>{
+  const filters = shipmentTrackingQuerySchema.parse(req.query);
+  const search = `%${filters.search}%`;
+  const offset = (filters.page - 1) * filters.limit;
+  const where = `WHERE ($1::text IS NULL OR f.status=$1)
+      AND (($2='20_field' AND upper(w.work_order_type)='CONTAINER')
+        OR ($2='18_field' AND upper(w.work_order_type)<>'CONTAINER'))
+      AND ($3='' OR f.ref ILIKE $4 OR coalesce(f.bl_no,'') ILIKE $4
+        OR coalesce(w.container_no,'') ILIKE $4 OR e.name ILIKE $4
+        OR coalesce(t.truck_plate,'') ILIKE $4 OR coalesce(w.tracking_20_fields::text,'') ILIKE $4
+        OR coalesce(w.tracking_18_fields::text,'') ILIKE $4)
+      AND ($5::date IS NULL OR f.eta >= $5)
+      AND ($6::date IS NULL OR f.eta < ($6::date + 1))`;
+  const [rows, count] = await Promise.all([
+    pool.query(
+      `SELECT w.id,w.file_id,w.wo_no,w.container_no,w.size_type,w.work_order_type,w.status,
+          w.tracking_20_fields,w.tracking_18_fields,f.ref AS file_ref,f.bl_no,f.route,
+          f.eta,f.status AS file_status,e.name AS customer,t.truck_plate,t.last_location_text
+       FROM work_orders w
+       JOIN job_files f ON f.id=w.file_id
+       JOIN entities e ON e.id=f.customer_id
+       LEFT JOIN LATERAL (
+         SELECT truck_plate,last_location_text FROM trips
+         WHERE file_id=f.id ORDER BY last_ping_at DESC NULLS LAST LIMIT 1
+       ) t ON true
+       ${where}
+       ORDER BY f.eta NULLS LAST,f.opened_at DESC,w.wo_no
+       LIMIT $7 OFFSET $8`,
+      [filters.status || null,filters.tracking_set,filters.search,search,filters.from || null,filters.to || null,filters.limit,offset],
+    ),
+    pool.query(
+      `SELECT count(*)::int AS count
+       FROM work_orders w
+       JOIN job_files f ON f.id=w.file_id
+       JOIN entities e ON e.id=f.customer_id
+       LEFT JOIN LATERAL (
+         SELECT truck_plate,last_location_text FROM trips
+         WHERE file_id=f.id ORDER BY last_ping_at DESC NULLS LAST LIMIT 1
+       ) t ON true
+       ${where}`,
+      [filters.status || null,filters.tracking_set,filters.search,search,filters.from || null,filters.to || null],
+    ),
+  ]);
+  const total = count.rows[0].count;
+  res.json({ rows: rows.rows, total, page: filters.page, limit: filters.limit, pages: Math.ceil(total / filters.limit) });
+}));
+staff.patch("/operations/work-orders/:id/tracking", need("admin", "ops_manager", "clerk"), h(async (req,res)=>{
+  const id = uuid.parse(req.params.id);
+  const b = shipmentTrackingUpdateSchema.parse(req.body);
+  const field = await pool.query(
+    `SELECT 1 FROM operations_tracking_field_definitions
+      WHERE tracking_set=$1 AND field_key=$2 AND active=true
+        AND effective_from<=CURRENT_DATE AND (effective_to IS NULL OR effective_to>=CURRENT_DATE)`,
+    [b.tracking_set,b.field_key],
+  );
+  if (!field.rowCount) return res.status(400).json({error:"Unknown tracking field"});
+  const updated = await pool.query(
+    `UPDATE work_orders SET
+       tracking_20_fields=CASE WHEN $2='20_field'
+         THEN jsonb_set(tracking_20_fields,ARRAY[$3],to_jsonb($4::text),true)
+         ELSE tracking_20_fields END,
+       tracking_18_fields=CASE WHEN $2='18_field'
+         THEN jsonb_set(tracking_18_fields,ARRAY[$3],to_jsonb($4::text),true)
+         ELSE tracking_18_fields END,
+       updated_at=now()
+     WHERE id=$1 AND (($2='20_field' AND upper(work_order_type)='CONTAINER')
+       OR ($2='18_field' AND upper(work_order_type)<>'CONTAINER'))
+     RETURNING id`,
+    [id,b.tracking_set,b.field_key,b.value],
+  );
+  if (!updated.rowCount) return res.status(404).json({error:"Matching work order not found"});
+  await audit("staff",req.staff.sub,"operations.tracking.update",id,{tracking_set:b.tracking_set,field_key:b.field_key});
+  res.json({ok:true});
 }));
 staff.post(
   "/files/:id/trips",

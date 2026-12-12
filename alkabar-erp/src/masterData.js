@@ -16,6 +16,15 @@ export const entityFinanceSchema = z.object({
   finance_approval_status: z.enum(["pending", "approved", "rejected", "suspended"]).default("pending"),
 });
 
+export const entityListFilterSchema = z.object({
+  role: entityRoleKeySchema.optional(),
+  search: z.string().trim().max(100).default(""),
+  active: z.enum(["true", "false"]).optional(),
+  country: z.string().trim().max(80).optional(),
+  credit_standing: z.enum(["good", "watch", "hold", "blocked"]).optional(),
+  finance_approval_status: z.enum(["pending", "approved", "rejected", "suspended"]).optional(),
+});
+
 export const entityRolesSchema = z
   .array(entityRoleKeySchema)
   .min(1)

@@ -3,6 +3,10 @@ import { z } from "zod";
 const staffPermission = (prefix, method) =>
   `${prefix}.${["GET", "HEAD"].includes(method) ? "read" : "manage"}`;
 
+export function staffRoutePath(baseUrl, path) {
+  return `${baseUrl}${path}`.replace(/^\/api\/staff(?=\/|$)/, "") || "/";
+}
+
 export function permissionForStaffRoute(method, pathname) {
   const verb = method.toUpperCase();
   if (/^\/users(?:\/|$)/.test(pathname))
@@ -14,7 +18,7 @@ export function permissionForStaffRoute(method, pathname) {
   if (pathname === "/audit-logs" || pathname === "/security-logins")
     return "staff.audit.read";
   if (pathname === "/system-status") return "staff.security.read";
-  if (/^\/portal-(?:users|preview)(?:\/|$)/.test(pathname))
+  if (/^\/portal-(?:users|preview|agreements)(?:\/|$)/.test(pathname))
     return "staff.portal.manage";
   if (/^\/quotes\/[^/]+\/convert$/.test(pathname))
     return "staff.operations.manage";

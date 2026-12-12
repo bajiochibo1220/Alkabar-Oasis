@@ -113,6 +113,30 @@ const reportDefinitions = {
         AND ($5::text IS NULL OR f.workflow=$5)
       ORDER BY t.occurred_at DESC,t.id LIMIT 2000`,
   },
+  "event-update-delay": {
+    title: "Event update delay",
+    category: "Operations",
+    access: "operations",
+    description: "Elapsed time between an operational event occurring and being recorded. Historical events without recording timestamps are excluded.",
+    columns: [
+      ["job_ref", "Job reference"], ["customer", "Customer"], ["milestone", "Milestone"],
+      ["occurred_at", "Occurred at"], ["recorded_at", "Recorded at"],
+      ["update_delay_hours", "Update delay (hours)"], ["event_type", "Event type"],
+    ],
+    sql: `SELECT f.ref AS job_ref,e.name AS customer,ms.name AS milestone,
+        t.occurred_at,t.recorded_at,
+        round((extract(epoch FROM (t.recorded_at-t.occurred_at))/3600)::numeric,2)::float AS update_delay_hours,
+        t.event_type
+      FROM tracking_events t JOIN job_files f ON f.id=t.file_id
+      JOIN entities e ON e.id=f.customer_id JOIN milestone_stages ms ON ms.code=t.stage
+      WHERE t.recorded_at IS NOT NULL
+        AND ($1::uuid IS NULL OR f.customer_id=$1)
+        AND ($2::date IS NULL OR t.occurred_at::date >= $2)
+        AND ($3::date IS NULL OR t.occurred_at::date <= $3)
+        AND ($4::text IS NULL OR f.status=$4)
+        AND ($5::text IS NULL OR f.workflow=$5)
+      ORDER BY t.recorded_at DESC,t.id LIMIT 2000`,
+  },
   "delay-statistics": {
     title: "Delay statistics",
     category: "Operations",

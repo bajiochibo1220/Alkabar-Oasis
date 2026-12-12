@@ -11,6 +11,30 @@ export const workOrderSchema = z.object({
   tracking_18_fields: z.record(z.string(), z.unknown()).optional(),
 });
 
+export const shipmentTrackingQuerySchema = z.object({
+  tracking_set: z.enum(["20_field", "18_field"]).default("20_field"),
+  search: z.string().trim().max(100).default(""),
+  status: z.enum(["active", "completed", "closed"]).optional(),
+  from: z.string().date().optional(),
+  to: z.string().date().optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+}).superRefine((value, context) => {
+  if (value.from && value.to && value.from > value.to) {
+    context.addIssue({
+      code: "custom",
+      path: ["to"],
+      message: "End date must be on or after start date",
+    });
+  }
+});
+
+export const shipmentTrackingUpdateSchema = z.object({
+  tracking_set: z.enum(["20_field", "18_field"]),
+  field_key: z.string().trim().min(1).max(40),
+  value: z.string().trim().max(500),
+});
+
 export const milestoneDefinitionSchema = z.object({
   workflow: z.string().trim().min(1).max(80),
   code: z.number().int().min(0).max(1000),
@@ -56,6 +80,10 @@ export const documentRegisterSchema = z.object({
   expiry_date: z.string().date().nullable().optional(),
   received_at: z.string().datetime({ offset: true }).nullable().optional(),
   notes: z.string().trim().max(2000).nullable().optional(),
+});
+
+export const documentRegisterStatusSchema = z.object({
+  status: z.enum(["planned", "received", "submitted", "approved", "rejected", "expired", "archived"]),
 });
 
 export const declarationSchema = z.object({

@@ -28,6 +28,7 @@ describe("operations and finance reports", () => {
       permissions: ["staff.reports.read", "staff.operations.read"],
     });
     expect(clerkReports.map((report) => report.id)).toContain("delay-statistics");
+    expect(clerkReports.map((report) => report.id)).toContain("event-update-delay");
     expect(clerkReports.map((report) => report.id)).not.toContain("job-profitability");
     expect(clerkReports.map((report) => report.id)).not.toContain("user-engagement");
 
@@ -56,6 +57,12 @@ describe("operations and finance reports", () => {
     })).rejects.toMatchObject({ status: 400 });
     await expect(getReportData(pool, "revenue-trend", { status: "issued" }))
       .rejects.toMatchObject({ status: 400 });
+    await getReportData(pool, "event-update-delay", {
+      from: "2026-01-01",
+      to: "2026-01-31",
+    });
+    expect(pool.query.mock.calls.at(-1)[0]).toContain("t.recorded_at IS NOT NULL");
+    expect(pool.query.mock.calls.at(-1)[1]).toEqual([null, "2026-01-01", "2026-01-31", null, null]);
   });
 
   it("binds every placeholder used by all report queries", async () => {

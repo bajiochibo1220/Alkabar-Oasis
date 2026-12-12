@@ -5,6 +5,9 @@ import {
   calendarEventSchema,
   workOrderSchema,
   estimateRuleSchema,
+  shipmentTrackingQuerySchema,
+  shipmentTrackingUpdateSchema,
+  documentRegisterStatusSchema,
 } from "../src/operations.js";
 
 describe("operations management foundations", () => {
@@ -19,6 +22,33 @@ describe("operations management foundations", () => {
       start_at: "2026-12-12T08:00:00+03:00",
       view: "month",
     }).success).toBe(true);
+  });
+
+  it("validates shipment tracking filters and field updates", () => {
+    expect(shipmentTrackingQuerySchema.parse({
+      tracking_set: "18_field",
+      from: "2026-01-01",
+      to: "2026-01-31",
+    })).toMatchObject({ tracking_set: "18_field", page: 1, limit: 50 });
+    expect(shipmentTrackingQuerySchema.safeParse({
+      from: "2026-02-01",
+      to: "2026-01-31",
+    }).success).toBe(false);
+    expect(shipmentTrackingUpdateSchema.safeParse({
+      tracking_set: "20_field",
+      field_key: "field_1",
+      value: "BL-123",
+    }).success).toBe(true);
+    expect(shipmentTrackingUpdateSchema.safeParse({
+      tracking_set: "20_field",
+      field_key: "field_1",
+      value: "x".repeat(501),
+    }).success).toBe(false);
+  });
+
+  it("accepts only defined document register statuses", () => {
+    expect(documentRegisterStatusSchema.parse({ status: "approved" }).status).toBe("approved");
+    expect(documentRegisterStatusSchema.safeParse({ status: "shared" }).success).toBe(false);
   });
 
   it("keeps estimate rules effective-dated and estimates estimate-only", () => {

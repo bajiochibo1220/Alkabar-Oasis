@@ -1,11 +1,21 @@
 import { describe, expect, it } from "vitest";
 import {
   permissionForStaffRoute,
+  staffRoutePath,
   workflowSettingsSchema,
   workflowStepSchema,
 } from "../src/adminSecurity.js";
 
 describe("staff RBAC route permissions", () => {
+  it("preserves the mounted staff-router path for permission checks", () => {
+    expect(staffRoutePath("/api/staff", "/reports/catalog")).toBe(
+      "/reports/catalog",
+    );
+    expect(staffRoutePath("/api/staff/reports", "/catalog")).toBe(
+      "/reports/catalog",
+    );
+  });
+
   it("uses separate read and write permissions for staff accounts and reports", () => {
     expect(permissionForStaffRoute("GET", "/users")).toBe("staff.users.read");
     expect(permissionForStaffRoute("DELETE", "/users/abc")).toBe("staff.users.manage");
@@ -31,6 +41,8 @@ describe("staff RBAC route permissions", () => {
     expect(permissionForStaffRoute("GET", "/operations/declarations")).toBe("staff.operations.read");
     expect(permissionForStaffRoute("POST", "/operations/declarations/abc/kra-cet-estimate")).toBe("staff.operations.manage");
     expect(permissionForStaffRoute("GET", "/portal-preview/abc")).toBe("staff.portal.manage");
+    expect(permissionForStaffRoute("POST", "/portal-agreements")).toBe("staff.portal.manage");
+    expect(permissionForStaffRoute("PATCH", "/portal-agreements/abc")).toBe("staff.portal.manage");
     expect(permissionForStaffRoute("POST", "/quotes/abc/convert")).toBe("staff.operations.manage");
     expect(permissionForStaffRoute("GET", "/dashboard/operations")).toBe("staff.operations.read");
   });

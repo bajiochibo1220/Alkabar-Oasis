@@ -433,7 +433,7 @@
         token = null,
         mode = "register",
         message = "",
-        section = "shipments",
+        section = "dashboard",
         current = null,
         resetToken = "",
         verifyToken = "",
@@ -631,19 +631,48 @@
         }
         const me = await req("/portal/me");
         let view = "";
-        if (section === "quotes") {
+        if (section === "dashboard") {
+          const [files, invoices, documents, agreements] = await Promise.all([
+            req("/portal/files"),
+            req("/portal/invoices"),
+            req("/portal/documents"),
+            req("/portal/agreements"),
+          ]);
+          const openInvoiceCounts = new Map();
+          for (const invoice of invoices) {
+            if (invoice.status === "paid") continue;
+            openInvoiceCounts.set(
+              invoice.currency,
+              (openInvoiceCounts.get(invoice.currency) || 0) + 1,
+            );
+          }
+          view = `<h1>Dashboard</h1><p class="muted">Welcome, ${esc(me.company || me.name)}. Here is your current shipment and account overview.</p>
+            <div class="cards">
+              <article class="card"><h3>${files.filter((file) => file.status === "active").length}</h3><p class="muted">Active consignments</p><button data-section="shipments">View consignments</button></article>
+              <article class="card"><h3>${documents.length}</h3><p class="muted">Verified documents</p><button data-section="documents">View documents</button></article>
+              <article class="card"><h3>${agreements.filter((agreement) => agreement.status === "active").length}</h3><p class="muted">Active agreements</p><button data-section="agreements">View agreements</button></article>
+              <article class="card"><h3>${invoices.length}</h3><p class="muted">Invoices</p>${[...openInvoiceCounts].map(([currency, count]) => `<p class="muted">${count} unpaid/overdue · ${esc(currency)}</p>`).join("")}<button data-section="invoices">View billing</button></article>
+            </div>
+            <h2>Recent consignments</h2><div class="cards">${files.slice(0, 5).map((file) => `<article class="card" data-file="${file.id}" role="button" tabindex="0"><h3>${esc(file.ref)}</h3><p class="muted">${esc(file.route)} · ${esc(file.commodity || "")}</p><span class="pill">${esc(file.stage_name)}</span></article>`).join("") || '<p class="muted">No shipments yet.</p>'}</div>`;
+        } else if (section === "documents") {
+          const documents = await req("/portal/documents");
+          view = `<h1>Documents</h1><p class="muted">Only documents approved by our team and shared with your organization appear here.</p>${documents.map((document) => `<article class="card"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h3>${esc(document.title)}</h3><p class="muted">${esc(document.document_type)} · ${esc(document.file_ref)} · ${esc(document.filename)}</p><p class="muted">Reference ${esc(document.reference_no || "—")} · Issued ${esc(document.issue_date || "—")}</p></div><button data-download-id="${document.document_id}">Download</button></div></article>`).join("") || '<p class="muted">No verified documents yet.</p>'}`;
+        } else if (section === "agreements") {
+          const agreements = await req("/portal/agreements");
+          view = `<h1>Agreements</h1>${agreements.map((agreement) => `<article class="card"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h3>${esc(agreement.title)}</h3><p class="muted">${esc(agreement.agreement_no)} · ${esc(agreement.category)}</p><p class="muted">${esc(agreement.currency)} · Effective ${esc(agreement.effective_from)}${agreement.effective_to ? ` to ${esc(agreement.effective_to)}` : ""}</p></div><span class="pill">${esc(agreement.status)}</span></div></article>`).join("") || '<p class="muted">No agreements are available yet.</p>'}`;
+        } else if (section === "quotes") {
           view = await quotesView();
         } else if (section === "invoices") {
           const l = await req("/portal/invoices");
-          view = `<h1>Invoices</h1>${l.map((i) => `<article class="card"><b>${esc(i.number)}</b><div class="muted">${esc(i.currency)} ${Number(i.amount).toLocaleString()} · Due ${esc(i.due_date || "—")} · ${esc(i.status)}</div></article>`).join("") || '<p class="muted">No invoices yet.</p>'}`;
+          view = `<h1>Billing</h1>${l.map((i) => `<article class="card"><b>${esc(i.number)}</b><div class="muted">${esc(i.currency)} ${Number(i.amount).toLocaleString()} · Due ${esc(i.due_date || "—")} · ${esc(i.status)}</div></article>`).join("") || '<p class="muted">No invoices yet.</p>'}`;
         } else if (current) {
           const f = await req("/portal/files/" + current);
           view = `<button data-action="back">← All shipments</button><article class="card"><h1>${esc(f.ref)}</h1><p class="muted">${esc(f.route)} · ${esc(f.commodity || "")} · BL ${esc(f.bl_no || "—")} · ETA ${esc(f.eta || "TBC")}</p><span class="pill">${esc(f.stage_name)}</span><ul class="timeline">${f.events.map((e) => `<li><b>${esc(e.stage)}</b>${e.public_note ? " · " + esc(e.public_note) : ""}<div class="muted">${new Date(e.occurred_at).toLocaleString()}</div></li>`).join("")}</ul>${f.containers.length ? `<p>Containers: ${f.containers.map((c) => esc(c.container_no)).join(", ")}</p>` : ""}${f.trips.map((t) => `<p class="card">Truck ${esc(t.truck_plate)} · ${esc(t.last_location_text || "Location unavailable")}<div class="bar"><i style="width:${Math.max(0, Math.min(100, t.progress_pct))}%"></i></div>${t.progress_pct}%</p>`).join("")}${f.documents.length ? `<h2>Documents</h2>${f.documents.map((d) => `<article class="card"><b>${esc(d.kind)}</b><p class="muted">${esc(d.filename)}</p><button data-download-id="${d.id}">Download document</button></article>`).join("")}` : ""}</article>`;
         } else {
           const l = await req("/portal/files");
-          view = `<h1>My Shipments</h1><div class="cards">${l.map((f) => `<article class="card" data-file="${f.id}" role="button" tabindex="0"><h3>${esc(f.ref)}</h3><p class="muted">${esc(f.route)} · ${esc(f.commodity || "")}</p><span class="pill">${esc(f.stage_name)}</span></article>`).join("") || '<p class="muted">No shipments yet.</p>'}</div>`;
+          view = `<h1>Consignments</h1><div class="cards">${l.map((f) => `<article class="card" data-file="${f.id}" role="button" tabindex="0"><h3>${esc(f.ref)}</h3><p class="muted">${esc(f.route)} · ${esc(f.commodity || "")}</p><span class="pill">${esc(f.stage_name)}</span></article>`).join("") || '<p class="muted">No shipments yet.</p>'}</div>`;
         }
-        return `<div class="portalapp"><header class="top">${brand()}<div><button data-section="shipments">Shipments</button> <button data-section="quotes">Quotes</button> <button data-section="invoices">Invoices</button> <button data-action="logout">Log out</button></div></header><main class="content"><p class="muted">${esc(me.company || me.name)} · ${esc(me.email)}</p>${message ? `<div class="notice">${esc(message.text || message)}</div>` : ""}${view}</main></div>`;
+        return `<div class="portalapp"><header class="top">${brand()}<div><button data-section="dashboard">Dashboard</button> <button data-section="shipments">Consignments</button> <button data-section="documents">Documents</button> <button data-section="invoices">Billing</button> <button data-section="agreements">Agreements</button> <button data-section="quotes">Quotes</button> <button data-action="logout">Log out</button></div></header><main class="content"><p class="muted">${esc(me.company || me.name)} · ${esc(me.email)}</p>${message ? `<div class="notice">${esc(message.text || message)}</div>` : ""}${view}</main></div>`;
       }
       async function render() {
         try {
