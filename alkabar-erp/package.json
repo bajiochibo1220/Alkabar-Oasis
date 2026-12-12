@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "node --check src/server.js && node --check src/adminSecurity.js && node --check src/masterData.js && node --check src/crmPortal.js && node --check src/dashboard.js && node --check src/operations.js && node --check src/finance.js && node --check src/financeRoutes.js && node --check src/reports.js && node --check src/hr.js && node --check src/dbTask.js",
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "test": "vitest run",
@@ -27,7 +28,13 @@
     "db:migrate:excel-workbooks": "node src/dbTask.js migrate:excel-workbooks",
     "db:migrate:excel-grid": "node src/dbTask.js migrate:excel-grid",
     "db:migrate:remove-termcotank": "node src/dbTask.js migrate:remove-termcotank",
-    "db:migrate:transport-file-type": "node src/dbTask.js migrate:transport-file-type"
+    "db:migrate:transport-file-type": "node src/dbTask.js migrate:transport-file-type",
+    "db:migrate:admin-security": "node src/dbTask.js migrate:admin-security",
+    "db:migrate:system-master-data": "node src/dbTask.js migrate:system-master-data",
+    "db:migrate:operations": "node src/dbTask.js migrate:operations",
+    "db:migrate:crm-portal": "node src/dbTask.js migrate:crm-portal",
+    "db:migrate:finance": "node src/dbTask.js migrate:finance",
+    "db:migrate:hr": "node src/dbTask.js migrate:hr"
   },
   "dependencies": {
     "argon2": "^0.41.1",

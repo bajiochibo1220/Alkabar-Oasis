@@ -26,7 +26,7 @@ async function createAdmin() {
 
     // Re-running this command intentionally restores the selected account's
     // admin role and updates its password.
-    await pool.query(
+    const result = await pool.query(
       `
         INSERT INTO staff_users (email, name, password_hash, role)
         VALUES ($1, $2, $3, 'admin')
@@ -35,8 +35,22 @@ async function createAdmin() {
             password_hash = EXCLUDED.password_hash,
             role = 'admin',
             active = TRUE
+        RETURNING id
       `,
       [ADMIN_EMAIL, ADMIN_NAME, passwordHash],
+    );
+    const rbac = await pool.query("SELECT to_regclass('staff_user_roles') AS table_name");
+    if (rbac.rows[0].table_name) {
+      await pool.query(
+        `INSERT INTO staff_user_roles(staff_user_id,role_key)
+         VALUES ($1,'admin') ON CONFLICT DO NOTHING`,
+        [result.rows[0].id],
+      );
+    }
+    await pool.query(
+      `INSERT INTO audit_logs(actor_type,action,target,meta)
+       VALUES ('system','staff_user.bootstrap',$1,'{"source":"create-admin CLI"}'::jsonb)`,
+      [result.rows[0].id],
     );
 
     console.log("Admin ready:", ADMIN_EMAIL);

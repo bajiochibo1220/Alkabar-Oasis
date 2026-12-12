@@ -19,6 +19,37 @@ import {
   workbookRowLinkSchema,
   excelColumnLabel,
 } from "./excelWorkbook.js";
+import {
+  permissionForStaffRoute,
+  workflowSettingsSchema,
+} from "./adminSecurity.js";
+import {
+  entityFinanceSchema,
+  entityRolesSchema,
+  entityRoleKeySchema,
+} from "./masterData.js";
+import {
+  crmLeadStatusSchema,
+  crmLeadCreateSchema,
+  crmLeadUpdateSchema,
+  previewAuditEventSchema,
+} from "./crmPortal.js";
+import { getDashboardOperations } from "./dashboard.js";
+import {
+  workOrderSchema,
+  milestoneDefinitionSchema,
+  delayExceptionSchema,
+  calendarEventSchema,
+  documentRegisterSchema,
+  declarationSchema,
+  estimateRuleSchema,
+  estimateWorksheetSchema,
+  calculateEstimateOnly,
+  estimateOnlyDisclaimer,
+} from "./operations.js";
+import { createFinanceRouter } from "./financeRoutes.js";
+import { createReportsRouter } from "./reports.js";
+import { createHrRouter } from "./hr.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -168,6 +199,20 @@ const audit = (actorType, actorId, action, target, meta = {}) =>
     "INSERT INTO audit_logs(actor_type,actor_id,action,target,meta) VALUES ($1,$2,$3,$4,$5)",
     [actorType, actorId, action, target, meta],
   );
+const previewAudit = (previewSessionId, staffUserId, entityId, eventType, meta = {}) => {
+  previewAuditEventSchema.parse(eventType);
+  return Promise.all([
+    pool.query(
+      `INSERT INTO portal_preview_audit_events(preview_session_id,staff_user_id,entity_id,event_type,meta)
+       VALUES ($1,$2,$3,$4,$5)`,
+      [previewSessionId, staffUserId, entityId, eventType, meta],
+    ),
+    audit("staff", staffUserId, `portal_preview.${eventType}`, previewSessionId, {
+      entity_id: entityId,
+      ...meta,
+    }),
+  ]);
+};
 function requestSecurityContext(req) {
   const userAgent = req.get("user-agent") || "";
   const deviceType = /iPad|Tablet/i.test(userAgent)
@@ -1074,9 +1119,19 @@ staff.post("/setup-admin", limiter(5, 60), h(async (req, res) => {
       await client.query("ROLLBACK");
       return res.status(409).json({ error: "Initial Super Admin setup has already been completed." });
     }
-    await client.query(
-      "INSERT INTO staff_users(email,name,password_hash,role) VALUES ($1,$2,$3,'admin')",
+    const newAdmin = await client.query(
+      "INSERT INTO staff_users(email,name,password_hash,role) VALUES ($1,$2,$3,'admin') RETURNING id",
       [b.email, b.name, passwordHash],
+    );
+    if ((await client.query("SELECT to_regclass('staff_user_roles') AS table_name")).rows[0].table_name)
+      await client.query(
+        "INSERT INTO staff_user_roles(staff_user_id,role_key) SELECT id,'admin' FROM staff_users WHERE email=$1 ON CONFLICT DO NOTHING",
+        [b.email],
+      );
+    await client.query(
+      `INSERT INTO audit_logs(actor_type,action,target)
+       VALUES ('system','staff_user.bootstrap',$1)`,
+      [newAdmin.rows[0].id],
     );
     await client.query("COMMIT");
     res.status(201).json({ message: "Super Admin account created. Sign in with your email and password." });
@@ -1125,6 +1180,7 @@ staff.post(
       [u.id],
     );
     await recordLogin(req, "staff", u.id, b.email, "success");
+    const permissions = await staffPermissions(u.id);
     res.json({
       token: jwt.sign(
         { sub: u.id, typ: "staff", role: u.role },
@@ -1134,9 +1190,25 @@ staff.post(
       id: u.id,
       name: u.name,
       role: u.role,
+      permissions: permissions ? [...permissions] : [],
     });
   }),
 );
+async function staffPermissions(staffUserId) {
+  try {
+    const result = await pool.query(
+      `SELECT DISTINCT rp.permission_key
+       FROM staff_user_roles ur
+       JOIN staff_role_permissions rp ON rp.role_key=ur.role_key
+       WHERE ur.staff_user_id=$1`,
+      [staffUserId],
+    );
+    return new Set(result.rows.map((row) => row.permission_key));
+  } catch (error) {
+    if (error.code === "42P01") return null;
+    throw error;
+  }
+}
 const need =
   (...roles) =>
   h(async (req, res, next) => {
@@ -1157,13 +1229,54 @@ const need =
     );
     const user = result.rows[0];
     if (!user?.active) return res.status(401).json({ error: "Not signed in" });
-    if (roles.length && !roles.includes(user.role))
+    const permissions = await staffPermissions(p.sub);
+    if (permissions) {
+      if (roles.length === 1 && roles[0] === "admin") {
+        const adminRole = await pool.query(
+          "SELECT 1 FROM staff_user_roles WHERE staff_user_id=$1 AND role_key='admin'",
+          [p.sub],
+        );
+        if (!adminRole.rowCount)
+          return res.status(403).json({ error: "Forbidden" });
+      }
+      const required = permissionForStaffRoute(req.method, req.path);
+      if (!permissions.has("staff.access") || !permissions.has(required))
+        return res.status(403).json({ error: "Forbidden" });
+    } else if (roles.length && !roles.includes(user.role)) {
       return res.status(403).json({ error: "Forbidden" });
-    req.staff = { ...p, role: user.role };
+    }
+    req.staff = { ...p, role: user.role, permissions: permissions ? [...permissions] : [] };
+    if (["POST", "PUT", "PATCH", "DELETE"].includes(req.method) && !req.staffAuditAttached) {
+      req.staffAuditAttached = true;
+      res.once("finish", () => {
+        if (res.statusCode < 400) {
+          const action = req.method === "POST"
+            ? "staff.create"
+            : req.method === "DELETE"
+              ? "staff.delete"
+              : "staff.update";
+          audit("staff", req.staff.sub, action, req.path, {
+            method: req.method,
+            status: res.statusCode,
+            fields: Object.keys(req.body || {}).filter((key) =>
+              !/password|token|secret|signature|code/i.test(key),
+            ).slice(0, 40),
+          }).catch((error) =>
+            console.error("Staff mutation audit write failed:", error.message),
+          );
+        }
+      });
+    }
     next();
   });
+staff.use(need());
 staff.get("/users", need("admin"), h(async (_req, res) => {
-  res.json((await pool.query("SELECT id,email,name,role,active,created_at FROM staff_users ORDER BY created_at")).rows);
+  res.json((await pool.query(
+    `SELECT u.id,u.email,u.name,u.role,u.active,u.created_at,
+       coalesce(array_agg(ur.role_key) FILTER (WHERE ur.role_key IS NOT NULL), '{}') AS role_keys
+     FROM staff_users u LEFT JOIN staff_user_roles ur ON ur.staff_user_id=u.id
+     GROUP BY u.id ORDER BY u.created_at`,
+  )).rows);
 }));
 staff.get("/system-status", need("admin", "ops_manager"), h(async (_req, res) => {
   res.json({ emailVerification: Boolean(mailer), smsVerification: smsReady(), mediaStorage: cloudReady(), secureSiteUrl: SITE_URL.startsWith("https://") });
@@ -1182,13 +1295,344 @@ staff.get("/security-logins", need("admin", "ops_manager"), h(async (_req, res) 
 staff.post("/users", need("admin"), h(async (req, res) => {
   const b = z.object({
     name: z.string().trim().min(2).max(120),
-    email: z.string().trim().email().max(254),
+    email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
     password: z.string().min(12).max(128),
-    role: z.enum(["ops_manager", "clerk", "finance"]),
+    role: z.string().trim().min(1).max(60).regex(/^[a-z0-9][a-z0-9_-]*$/),
+    role_keys: z.array(z.string().trim().min(1).max(60).regex(/^[a-z0-9][a-z0-9_-]*$/)).min(1).max(20).optional(),
   }).parse(req.body);
+  const roleKeys = [...new Set(b.role_keys || [b.role])];
+  const roleExists = await pool.query(
+    "SELECT role_key FROM staff_roles WHERE role_key=ANY($1::text[])",
+    [roleKeys],
+  );
+  if (roleExists.rowCount !== roleKeys.length)
+    return res.status(400).json({ error: "Select one or more configured staff roles." });
+  const legacyRole = ["admin", "ops_manager", "clerk", "finance"].find((role) => roleKeys.includes(role)) || "clerk";
   const hash = await argon2.hash(b.password);
-  await pool.query("INSERT INTO staff_users(email,name,password_hash,role) VALUES ($1,$2,$3,$4)", [b.email,b.name,hash,b.role]);
-  res.status(201).json({ message: "Staff account created." });
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const created = await client.query(
+      "INSERT INTO staff_users(email,name,password_hash,role) VALUES ($1,$2,$3,$4) RETURNING id",
+      [b.email,b.name,hash,legacyRole],
+    );
+    for (const roleKey of roleKeys)
+      await client.query(
+        "INSERT INTO staff_user_roles(staff_user_id,role_key) VALUES ($1,$2)",
+        [created.rows[0].id, roleKey],
+      );
+    await client.query("COMMIT");
+    await audit("staff", req.staff.sub, "staff_user.create", created.rows[0].id, { role_keys: roleKeys });
+    res.status(201).json({ id: created.rows[0].id, message: "Staff account created." });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}));
+staff.put("/users/:id", need("admin"), h(async (req, res) => {
+  const id = uuid.parse(req.params.id);
+  const b = z.object({
+    name: z.string().trim().min(2).max(120).optional(),
+    email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()).optional(),
+    active: z.boolean().optional(),
+    role_keys: z.array(z.string().trim().min(1).max(60).regex(/^[a-z0-9][a-z0-9_-]*$/)).min(1).max(20).optional(),
+    password: z.string().min(12).max(128).optional(),
+  }).refine((value) => Object.keys(value).length > 0, "Provide at least one account field").parse(req.body);
+  if (b.role_keys) {
+    const found = await pool.query("SELECT role_key FROM staff_roles WHERE role_key=ANY($1::text[])", [b.role_keys]);
+    if (found.rowCount !== new Set(b.role_keys).size)
+      return res.status(400).json({ error: "Select one or more configured staff roles." });
+  }
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(72419032)");
+    const current = (await client.query(
+      "SELECT id,name,email,active FROM staff_users WHERE id=$1 FOR UPDATE",
+      [id],
+    )).rows[0];
+    if (!current) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Staff account not found." });
+    }
+    current.role_keys = (await client.query(
+      "SELECT role_key FROM staff_user_roles WHERE staff_user_id=$1",
+      [id],
+    )).rows.map((row) => row.role_key);
+    const nextRoles = b.role_keys || current.role_keys;
+    const removingLastAdmin = current.active && current.role_keys.includes("admin") &&
+      (!nextRoles.includes("admin") || b.active === false);
+    if (removingLastAdmin) {
+      const activeAdmins = await client.query(
+        `SELECT count(DISTINCT u.id)::int AS count FROM staff_users u
+         JOIN staff_user_roles ur ON ur.staff_user_id=u.id
+         WHERE u.active AND ur.role_key='admin'`,
+      );
+      if (activeAdmins.rows[0].count <= 1) {
+        await client.query("ROLLBACK");
+        return res.status(409).json({ error: "At least one active Super Admin must remain." });
+      }
+    }
+    const legacyRole = ["admin", "ops_manager", "clerk", "finance"].find((role) => nextRoles.includes(role)) || "clerk";
+    const passwordHash = b.password ? await argon2.hash(b.password) : null;
+    await client.query(
+      `UPDATE staff_users SET name=coalesce($2,name),email=coalesce($3,email),
+         active=coalesce($4,active),role=$5,
+         password_hash=coalesce($6,password_hash),failed_logins=CASE WHEN $6::text IS NULL THEN failed_logins ELSE 0 END,
+         locked_until=CASE WHEN $6::text IS NULL THEN locked_until ELSE NULL END
+       WHERE id=$1`,
+      [id,b.name || null,b.email || null,b.active ?? null,legacyRole,passwordHash],
+    );
+    if (b.role_keys) {
+      await client.query("DELETE FROM staff_user_roles WHERE staff_user_id=$1", [id]);
+      for (const roleKey of [...new Set(b.role_keys)])
+        await client.query("INSERT INTO staff_user_roles(staff_user_id,role_key) VALUES ($1,$2)", [id,roleKey]);
+    }
+    await client.query("COMMIT");
+    await audit("staff", req.staff.sub, "staff_user.update", id, {
+      changed_fields: Object.keys(b).filter((key) => key !== "password"),
+      role_keys: b.role_keys,
+    });
+    res.json({ ok: true });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}));
+staff.delete("/users/:id", need("admin"), h(async (req, res) => {
+  const id = uuid.parse(req.params.id);
+  if (id === req.staff.sub)
+    return res.status(409).json({ error: "You cannot deactivate your own staff account." });
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(72419032)");
+    const target = await client.query(
+      "SELECT id,active FROM staff_users WHERE id=$1 FOR UPDATE",
+      [id],
+    );
+    if (!target.rowCount) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Staff account not found." });
+    }
+    const isAdmin = await client.query(
+      "SELECT 1 FROM staff_user_roles WHERE staff_user_id=$1 AND role_key='admin'",
+      [id],
+    );
+    if (target.rows[0].active && isAdmin.rowCount) {
+      const count = await client.query(
+        `SELECT count(DISTINCT u.id)::int AS count FROM staff_users u
+         JOIN staff_user_roles ur ON ur.staff_user_id=u.id
+         WHERE u.active AND ur.role_key='admin'`,
+      );
+      if (count.rows[0].count <= 1) {
+        await client.query("ROLLBACK");
+        return res.status(409).json({ error: "At least one active Super Admin must remain." });
+      }
+    }
+    await client.query("UPDATE staff_users SET active=false WHERE id=$1", [id]);
+    await client.query("COMMIT");
+    await audit("staff", req.staff.sub, "staff_user.deactivate", id);
+    res.json({ ok: true, active: false });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}));
+staff.get("/permissions", need("admin"), h(async (_req, res) => {
+  res.json((await pool.query("SELECT permission_key,description FROM staff_permissions ORDER BY permission_key")).rows);
+}));
+staff.get("/roles", need("admin"), h(async (_req, res) => {
+  res.json((await pool.query(
+    `SELECT r.role_key,r.name,r.built_in,
+       coalesce(array_agg(rp.permission_key) FILTER (WHERE rp.permission_key IS NOT NULL), '{}') AS permissions,
+       (SELECT count(*)::int FROM staff_user_roles ur WHERE ur.role_key=r.role_key) AS staff_count
+     FROM staff_roles r LEFT JOIN staff_role_permissions rp ON rp.role_key=r.role_key
+     GROUP BY r.role_key ORDER BY r.built_in DESC,r.name`,
+  )).rows);
+}));
+staff.post("/roles", need("admin"), h(async (req, res) => {
+  const b = z.object({
+    role_key: z.string().trim().min(2).max(60).regex(/^[a-z0-9][a-z0-9_-]*$/),
+    name: z.string().trim().min(2).max(80),
+    permissions: z.array(z.string().trim().min(1).max(100)).max(100),
+  }).parse(req.body);
+  const permissions = [...new Set([...b.permissions, "staff.access"])];
+  const found = await pool.query("SELECT permission_key FROM staff_permissions WHERE permission_key=ANY($1::text[])", [permissions]);
+  if (found.rowCount !== permissions.length)
+    return res.status(400).json({ error: "One or more permissions are not available." });
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("INSERT INTO staff_roles(role_key,name) VALUES ($1,$2)", [b.role_key,b.name]);
+    for (const permission of permissions)
+      await client.query("INSERT INTO staff_role_permissions(role_key,permission_key) VALUES ($1,$2)", [b.role_key,permission]);
+    await client.query("COMMIT");
+    await audit("staff", req.staff.sub, "staff_role.create", b.role_key, { permissions });
+    res.status(201).json({ role_key: b.role_key, name: b.name, permissions });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}));
+staff.put("/roles/:roleKey", need("admin"), h(async (req, res) => {
+  const roleKey = z.string().trim().min(2).max(60).regex(/^[a-z0-9][a-z0-9_-]*$/).parse(req.params.roleKey);
+  const b = z.object({
+    name: z.string().trim().min(2).max(80).optional(),
+    permissions: z.array(z.string().trim().min(1).max(100)).max(100),
+  }).parse(req.body);
+  const permissions = [...new Set([...b.permissions, "staff.access"])];
+  const found = await pool.query("SELECT permission_key FROM staff_permissions WHERE permission_key=ANY($1::text[])", [permissions]);
+  if (found.rowCount !== permissions.length)
+    return res.status(400).json({ error: "One or more permissions are not available." });
+  if (roleKey === "admin" &&
+      !["staff.access", "staff.users.manage", "staff.roles.manage"].every((key) => permissions.includes(key)))
+    return res.status(400).json({ error: "The Super Admin role must retain access to manage staff users and roles." });
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const current = (await client.query("SELECT built_in FROM staff_roles WHERE role_key=$1 FOR UPDATE", [roleKey])).rows[0];
+    if (!current) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Staff role not found." });
+    }
+    if (current.built_in && b.name) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "Built-in role names cannot be changed." });
+    }
+    if (b.name) await client.query("UPDATE staff_roles SET name=$2 WHERE role_key=$1", [roleKey,b.name]);
+    await client.query("DELETE FROM staff_role_permissions WHERE role_key=$1", [roleKey]);
+    for (const permission of permissions)
+      await client.query("INSERT INTO staff_role_permissions(role_key,permission_key) VALUES ($1,$2)", [roleKey,permission]);
+    await client.query("COMMIT");
+    await audit("staff", req.staff.sub, "staff_role.update", roleKey, { permissions });
+    res.json({ ok: true, role_key: roleKey, permissions });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}));
+staff.delete("/roles/:roleKey", need("admin"), h(async (req, res) => {
+  const roleKey = z.string().trim().min(2).max(60).regex(/^[a-z0-9][a-z0-9_-]*$/).parse(req.params.roleKey);
+  const role = (await pool.query("SELECT built_in FROM staff_roles WHERE role_key=$1", [roleKey])).rows[0];
+  if (!role) return res.status(404).json({ error: "Staff role not found." });
+  if (role.built_in) return res.status(409).json({ error: "Built-in roles cannot be deleted." });
+  const assigned = await pool.query("SELECT 1 FROM staff_user_roles WHERE role_key=$1 LIMIT 1", [roleKey]);
+  if (assigned.rowCount) return res.status(409).json({ error: "Remove this role from staff accounts before deleting it." });
+  await pool.query("DELETE FROM staff_roles WHERE role_key=$1", [roleKey]);
+  await audit("staff", req.staff.sub, "staff_role.delete", roleKey);
+  res.json({ ok: true });
+}));
+staff.get("/workflow-settings", need("admin"), h(async (_req, res) => {
+  res.json((await pool.query(
+    "SELECT workflow_key,name,step_count,steps,updated_by,updated_at FROM workflow_settings ORDER BY workflow_key",
+  )).rows);
+}));
+staff.put("/workflow-settings", need("admin"), h(async (req, res) => {
+  const b = workflowSettingsSchema.parse(req.body);
+  const steps = b.steps.map((label, index) => ({ step: index + 1, label, enabled: true }));
+  const result = await pool.query(
+    `INSERT INTO workflow_settings(workflow_key,name,step_count,steps,updated_by)
+     VALUES ($1,$2,$3,$4,$5)
+     ON CONFLICT (workflow_key) DO UPDATE SET name=EXCLUDED.name,step_count=EXCLUDED.step_count,
+       steps=EXCLUDED.steps,updated_by=EXCLUDED.updated_by,updated_at=now()
+     RETURNING workflow_key,name,step_count,steps,updated_at`,
+    [b.workflow_key,b.name,steps.length,steps,req.staff.sub],
+  );
+  await audit("staff", req.staff.sub, "workflow_settings.update", b.workflow_key, {
+    step_count: steps.length,
+  });
+  res.json(result.rows[0]);
+}));
+staff.get("/audit-logs", need("admin"), h(async (req, res) => {
+  const limit = z.coerce.number().int().min(1).max(1000).default(250).parse(req.query.limit);
+  const result = await pool.query(
+    `SELECT id,actor_type,actor_id,action,target,meta,at
+     FROM audit_logs ORDER BY at DESC,id DESC LIMIT $1`,
+    [limit],
+  );
+  res.json({ rows: result.rows, count: result.rowCount });
+}));
+staff.post("/portal-preview/start", need("admin", "ops_manager"), h(async (req, res) => {
+  const { entity_id } = z.object({ entity_id: z.string().uuid() }).parse(req.body);
+  const entity = (await pool.query(
+    `SELECT e.id,e.code,e.name
+     FROM entities e
+     WHERE e.id=$1 AND e.active
+       AND (e.role='customer' OR EXISTS(
+         SELECT 1 FROM entity_role_assignments era
+         WHERE era.entity_id=e.id AND era.role_key='customer'
+       ))`,
+    [entity_id],
+  )).rows[0];
+  if (!entity) return res.status(404).json({ error: "Active customer entity not found." });
+  const session = (await pool.query(
+    "INSERT INTO portal_preview_sessions(staff_user_id,entity_id) VALUES ($1,$2) RETURNING id,started_at",
+    [req.staff.sub,entity.id],
+  )).rows[0];
+  await previewAudit(session.id, req.staff.sub, entity.id, "start");
+  res.status(201).json({ ...session, entity });
+}));
+staff.get("/portal-preview/:id", need("admin", "ops_manager"), h(async (req, res) => {
+  const id = uuid.parse(req.params.id);
+  const session = (await pool.query(
+    `SELECT s.id,s.entity_id,s.started_at,s.ended_at,e.code,e.name
+     FROM portal_preview_sessions s JOIN entities e ON e.id=s.entity_id
+     WHERE s.id=$1 AND s.staff_user_id=$2 AND s.ended_at IS NULL`,
+    [id,req.staff.sub],
+  )).rows[0];
+  if (!session) return res.status(404).json({ error: "Active preview session not found." });
+  const previewData = await asPortal(session.entity_id, async (c) => {
+    const files = await c.query(
+      `SELECT id,ref,file_type,bl_no,route,carrier,vessel,commodity,stage,status,eta,opened_at
+       FROM job_files WHERE customer_id=$1 ORDER BY opened_at DESC LIMIT 500`,
+      [session.entity_id],
+    );
+    const fileIds = files.rows.map((file) => file.id);
+    const [workOrders, events, documents, invoices] = fileIds.length
+      ? await Promise.all([
+          c.query("SELECT id,file_id,container_no,size_type,stage FROM work_orders WHERE file_id=ANY($1::uuid[]) ORDER BY id", [fileIds]),
+          c.query("SELECT id,file_id,stage,public_note,occurred_at FROM tracking_events WHERE file_id=ANY($1::uuid[]) AND visible_to_client ORDER BY occurred_at DESC", [fileIds]),
+          c.query("SELECT id,file_id,kind,filename,created_at FROM documents WHERE file_id=ANY($1::uuid[]) AND visible_to_client ORDER BY created_at DESC", [fileIds]),
+          c.query("SELECT id,number,file_id,amount,currency,due_date,status,issued_at FROM invoices WHERE customer_id=$1 AND status IN ('issued','paid','overdue') ORDER BY issued_at DESC", [session.entity_id]),
+        ])
+      : [{ rows: [] }, { rows: [] }, { rows: [] }, { rows: [] }];
+    return { files: files.rows, work_orders: workOrders.rows, events: events.rows, documents: documents.rows, invoices: invoices.rows };
+  });
+  await previewAudit(id, req.staff.sub, session.entity_id, "read", {
+    files: previewData.files.length,
+    work_orders: previewData.work_orders.length,
+    events: previewData.events.length,
+    documents: previewData.documents.length,
+    invoices: previewData.invoices.length,
+  });
+  res.json({
+    preview: { id: session.id, started_at: session.started_at, banner: `Read-only portal preview for ${session.name}` },
+    entity: { code: session.code, name: session.name },
+    ...previewData,
+  });
+}));
+staff.post("/portal-preview/:id/stop", need("admin", "ops_manager"), h(async (req, res) => {
+  const id = uuid.parse(req.params.id);
+  const result = await pool.query(
+    `UPDATE portal_preview_sessions SET ended_at=now()
+     WHERE id=$1 AND staff_user_id=$2 AND ended_at IS NULL
+     RETURNING id,entity_id,ended_at`,
+    [id,req.staff.sub],
+  );
+  if (!result.rowCount) return res.status(404).json({ error: "Active preview session not found." });
+  await previewAudit(id, req.staff.sub, result.rows[0].entity_id, "stop");
+  res.json({ ok: true, ended_at: result.rows[0].ended_at });
 }));
 staff.get(
   "/portal-users",
@@ -1351,7 +1795,7 @@ staff.get(
   "/leads",
   need("admin", "ops_manager"),
   h(async (req, res) => {
-    const status = z.enum(["New", "Contacted", "Qualified", "Proposal Sent", "Won", "Lost"]).optional().parse(req.query.status);
+    const status = crmLeadStatusSchema.optional().parse(req.query.status);
     const source = z.string().trim().max(80).optional().parse(req.query.source);
     const search = `%${z.string().trim().max(100).default("").parse(req.query.search)}%`;
     res.json((await pool.query(
@@ -1364,16 +1808,7 @@ staff.get(
   }),
 );
 staff.post("/leads", need("admin", "ops_manager"), h(async (req, res) => {
-  const b = z.object({
-    company: z.string().trim().max(160).optional(),
-    contact: z.string().trim().min(2).max(120),
-    email: z.string().trim().email().max(200).optional(),
-    phone: z.string().trim().max(40).optional(),
-    message: z.string().trim().max(2000).optional(),
-    source: z.enum(["Website", "Referral", "Cold Call", "Exhibition", "Existing Customer", "Other"]).default("Other"),
-    estimated_value: z.number().min(0).max(999999999999).default(0),
-    assigned_to: z.string().uuid().optional(),
-  }).parse(req.body);
+  const b = crmLeadCreateSchema.parse(req.body);
   const r = await pool.query(
     `INSERT INTO leads(company,contact,email,phone,message,source,estimated_value,assigned_to) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
     [b.company || null, b.contact, b.email || null, b.phone || null, b.message || null, b.source, b.estimated_value, b.assigned_to || null],
@@ -1382,16 +1817,58 @@ staff.post("/leads", need("admin", "ops_manager"), h(async (req, res) => {
   res.status(201).json(r.rows[0]);
 }));
 staff.patch("/leads/:id", need("admin", "ops_manager"), h(async (req, res) => {
-  const b = z.object({
-    status: z.enum(["New", "Contacted", "Qualified", "Proposal Sent", "Won", "Lost"]).optional(),
-    estimated_value: z.number().min(0).max(999999999999).optional(),
-    assigned_to: z.string().uuid().nullable().optional(),
-  }).refine((x) => Object.keys(x).length > 0).parse(req.body);
+  const b = crmLeadUpdateSchema.parse(req.body);
   const id = uuid.parse(req.params.id);
   const r = await pool.query("UPDATE leads SET status=coalesce($2,status), estimated_value=coalesce($3,estimated_value), assigned_to=CASE WHEN $4 THEN $5 ELSE assigned_to END WHERE id=$1 RETURNING id", [id, b.status || null, b.estimated_value ?? null, Object.hasOwn(b,"assigned_to"), b.assigned_to || null]);
   if (!r.rowCount) return res.status(404).json({ error: "Lead not found" });
   await audit("staff", req.staff.sub, "lead.update", req.params.id, b);
   res.json({ ok: true });
+}));
+staff.post("/leads/:id/convert", need("admin", "ops_manager"), h(async (req, res) => {
+  const id = uuid.parse(req.params.id);
+  const c = await pool.connect();
+  try {
+    await c.query("BEGIN");
+    const lead = (await c.query("SELECT * FROM leads WHERE id=$1 FOR UPDATE", [id])).rows[0];
+    if (!lead) {
+      await c.query("ROLLBACK");
+      return res.status(404).json({ error: "Lead not found" });
+    }
+    if (lead.converted_entity_id) {
+      await c.query("ROLLBACK");
+      const entity = (await pool.query("SELECT id,code,name FROM entities WHERE id=$1", [lead.converted_entity_id])).rows[0];
+      return res.json({ ok: true, entity, already_converted: true });
+    }
+    const name = (lead.company || lead.contact || "").trim();
+    if (name.length < 2) {
+      await c.query("ROLLBACK");
+      return res.status(422).json({ error: "A company or contact name is required to convert this lead." });
+    }
+    const entity = (await c.query(
+      `INSERT INTO entities(code,name,role,contact_name,email,phone,currency,active)
+       VALUES ('ENT-' || lpad(nextval('entity_seq')::text, 4, '0'),$1,'customer',$2,$3,$4,'USD',true)
+       RETURNING id,code,name`,
+      [name, lead.contact || null, lead.email || null, lead.phone || null],
+    )).rows[0];
+    await c.query(
+      `INSERT INTO entity_role_assignments(entity_id,role_key)
+       VALUES ($1,'customer') ON CONFLICT DO NOTHING`,
+      [entity.id],
+    );
+    await c.query(
+      `UPDATE leads SET status='Won',converted_entity_id=$2,converted_at=coalesce(converted_at,now())
+       WHERE id=$1`,
+      [id, entity.id],
+    );
+    await c.query("COMMIT");
+    await audit("staff", req.staff.sub, "lead.convert", id, { entity_id: entity.id, entity_code: entity.code });
+    res.status(201).json({ ok: true, entity, already_converted: false });
+  } catch (error) {
+    await c.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    c.release();
+  }
 }));
 staff.get(
   "/quotes",
@@ -1552,28 +2029,62 @@ staff.get(
   "/entities",
   need(),
   h(async (req, res) => {
-    const role = z.enum(["customer", "shipper", "receiver", "carrier", "transporter", "bond_agent", "clearing_agent", "bank", "authority", "other"]).optional().parse(req.query.role);
+    const role = entityRoleKeySchema.optional().parse(req.query.role);
     const search = `%${z.string().trim().max(100).default("").parse(req.query.search)}%`;
     const active = z.enum(["true", "false"]).optional().parse(req.query.active);
-    res.json(
-      (
-        await pool.query(
-          `SELECT e.id,e.code,e.name,e.role,e.country,e.contact_name,e.email,e.phone,e.currency,e.credit_limit,e.active,
-             EXISTS(SELECT 1 FROM portal_users u WHERE u.entity_id=e.id AND u.status='active') AS portal_access
-           FROM entities e
-           WHERE ($1::entity_role IS NULL OR e.role=$1) AND ($2::boolean IS NULL OR e.active=$2)
-             AND (e.name ILIKE $3 OR e.code ILIKE $3 OR coalesce(e.contact_name,'') ILIKE $3 OR coalesce(e.email::text,'') ILIKE $3)
-           ORDER BY e.name LIMIT 500`,
-          [role || null, active === undefined ? null : active === "true", search],
-        )
-      ).rows,
+    const page = z.coerce.number().int().min(1).default(1).parse(req.query.page);
+    const limit = z.coerce.number().int().min(1).max(100).default(50).parse(req.query.limit);
+    const offset = (page - 1) * limit;
+    const r = await pool.query(
+      `WITH filtered AS (
+         SELECT e.*
+         FROM entities e
+         WHERE ($1::text IS NULL OR e.role::text=$1
+                OR EXISTS(SELECT 1 FROM entity_role_assignments era
+                          WHERE era.entity_id=e.id AND era.role_key=$1::text))
+           AND ($2::boolean IS NULL OR e.active=$2)
+           AND (e.name ILIKE $3 OR e.code ILIKE $3 OR coalesce(e.contact_name,'') ILIKE $3
+                OR coalesce(e.email::text,'') ILIKE $3 OR coalesce(e.tin,'') ILIKE $3
+                OR coalesce(e.pin,'') ILIKE $3 OR coalesce(e.gl_account,'') ILIKE $3)
+       )
+       SELECT f.id,f.code,f.name,f.role,f.country,f.tin,f.pin,f.contact_name,e.email,e.phone,
+              f.currency,f.credit_limit,f.credit_standing,f.payment_terms,f.gl_account,f.profit_center,
+              f.finance_approval_status,f.finance_approved_by,f.finance_approved_at,f.active,
+              EXISTS(SELECT 1 FROM portal_users u WHERE u.entity_id=f.id AND u.status='active') AS portal_access,
+              COALESCE((SELECT jsonb_agg(jsonb_build_object('role_key',er.role_key,'name',er.name,'built_in',er.built_in)
+                         FROM entity_role_assignments era JOIN entity_roles er ON er.role_key=era.role_key
+                         WHERE era.entity_id=f.id ORDER BY er.name), '[]'::jsonb) AS roles
+       FROM filtered f
+       JOIN entities e ON e.id=f.id
+       ORDER BY f.name
+       LIMIT $4 OFFSET $5`,
+      [role || null, active === undefined ? null : active === "true", search, limit, offset],
     );
+    const count = await pool.query(
+      `SELECT count(*)::int AS count
+       FROM entities e
+       WHERE ($1::text IS NULL OR e.role::text=$1
+              OR EXISTS(SELECT 1 FROM entity_role_assignments era
+                        WHERE era.entity_id=e.id AND era.role_key=$1::text))
+         AND ($2::boolean IS NULL OR e.active=$2)
+         AND (e.name ILIKE $3 OR e.code ILIKE $3 OR coalesce(e.contact_name,'') ILIKE $3
+              OR coalesce(e.email::text,'') ILIKE $3 OR coalesce(e.tin,'') ILIKE $3
+              OR coalesce(e.pin,'') ILIKE $3 OR coalesce(e.gl_account,'') ILIKE $3)`,
+      [role || null, active === undefined ? null : active === "true", search],
+    );
+    res.set("X-Total-Count", String(count.rows[0].count));
+    res.json(r.rows);
   }),
 );
 staff.get("/entities/:id", need(), h(async (req, res) => {
   const r = await pool.query(
-    `SELECT e.id,e.code,e.name,e.role,e.country,e.tin,e.contact_name,e.email,e.phone,e.currency,e.credit_limit,e.active,
-       EXISTS(SELECT 1 FROM portal_users u WHERE u.entity_id=e.id AND u.status='active') AS portal_access
+    `SELECT e.id,e.code,e.name,e.role,e.country,e.tin,e.pin,e.contact_name,e.email,e.phone,
+       e.currency,e.credit_limit,e.credit_standing,e.payment_terms,e.gl_account,e.profit_center,
+       e.finance_approval_status,e.finance_approved_by,e.finance_approved_at,e.active,
+       EXISTS(SELECT 1 FROM portal_users u WHERE u.entity_id=e.id AND u.status='active') AS portal_access,
+       COALESCE((SELECT jsonb_agg(jsonb_build_object('role_key',er.role_key,'name',er.name,'built_in',er.built_in)
+                  FROM entity_role_assignments era JOIN entity_roles er ON er.role_key=era.role_key
+                  WHERE era.entity_id=e.id ORDER BY er.name), '[]'::jsonb) AS roles
      FROM entities e WHERE e.id=$1`, [uuid.parse(req.params.id)]);
   if (!r.rowCount) return res.status(404).json({ error: "Entity not found" });
   res.json(r.rows[0]);
@@ -1866,19 +2377,41 @@ staff.post(
   need("admin", "ops_manager", "finance"),
   h(async (req, res) => {
     const id = uuid.parse(req.params.id);
-    const r = await pool.query(
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const r = await client.query(
       `INSERT INTO invoices(number,file_id,customer_id,amount,due_date,status,issued_at)
      SELECT 'INV-' || extract(year from now()) || '-' || lpad(nextval('invoice_seq')::text, 4, '0'), f.id, f.customer_id,
             (SELECT coalesce(sum(rate*qty),0) FROM cost_lines WHERE file_id=f.id AND kind='actual' AND account_type='income'), current_date + 30, 'issued', now()
-       FROM job_files f WHERE f.id=$1 AND EXISTS (SELECT 1 FROM cost_lines WHERE file_id=f.id AND kind='actual' AND account_type='income') RETURNING number, amount`,
-      [id],
-    );
-    if (!r.rows[0])
-      return res.status(400).json({
-        error: "Approve the estimate first (no actual income to invoice)",
+       FROM job_files f WHERE f.id=$1 AND EXISTS (SELECT 1 FROM cost_lines WHERE file_id=f.id AND kind='actual' AND account_type='income')
+       RETURNING id,number,amount,customer_id,file_id,currency,due_date`,
+        [id],
+      );
+      if (!r.rows[0]) {
+        await client.query("ROLLBACK");
+        return res.status(400).json({
+          error: "Approve the estimate first (no actual income to invoice)",
+        });
+      }
+      const invoice = r.rows[0];
+      await client.query(
+        `INSERT INTO finance_receivables(invoice_id,entity_id,file_id,original_amount,open_amount,currency,due_date,status)
+         VALUES ($1,$2,$3,$4,$4,$5,$6,'open') ON CONFLICT (invoice_id) DO NOTHING`,
+        [invoice.id, invoice.customer_id, invoice.file_id, invoice.amount, invoice.currency, invoice.due_date],
+      );
+      await client.query("COMMIT");
+      await audit("staff", req.staff.sub, "invoice.create", id, {
+        number: invoice.number,
+        amount: invoice.amount,
       });
-    await audit("staff", req.staff.sub, "invoice.create", id, r.rows[0]);
-    res.status(201).json(r.rows[0]);
+      res.status(201).json({ number: invoice.number, amount: invoice.amount });
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
   }),
 );
 
@@ -2152,7 +2685,7 @@ staff.get(
         `SELECT count(*)::int n FROM job_files WHERE status='active'`,
       ),
       closed_files: await n("SELECT count(*)::int n FROM job_files WHERE status IN ('completed','closed')"),
-      opened_this_month: await n("SELECT count(*)::int n FROM job_files WHERE opened_at >= date_trunc('month',now())"),
+      opened_this_month: await n("SELECT count(*)::int n FROM job_files WHERE opened_at >= (date_trunc('month',now() AT TIME ZONE 'Africa/Nairobi') AT TIME ZONE 'Africa/Nairobi')"),
       containers: await n("SELECT count(*)::int n FROM work_orders w JOIN job_files f ON f.id=w.file_id WHERE f.status='active'"),
       trucks: await n(
         `SELECT count(*)::int n FROM trips WHERE status<>'delivered'`,
@@ -2170,6 +2703,13 @@ staff.get(
       by_type: byType.rows,
       recent: recent.rows,
     });
+  }),
+);
+staff.get(
+  "/dashboard/operations",
+  need(),
+  h(async (req, res) => {
+    res.json(await getDashboardOperations(pool, req.query));
   }),
 );
 staff.get("/charges/:accountName", need(), h(async (req, res) => {
@@ -2559,6 +3099,41 @@ staff.get("/reports/job-status", need(), h(async (req, res) => {
   );
   res.json({ rows: r.rows, count: r.rowCount });
 }));
+staff.get("/entity-roles", need(), h(async (req, res) => {
+  const r = await pool.query(
+    `SELECT role_key,name,built_in,active FROM entity_roles
+     WHERE active=true ORDER BY name`,
+  );
+  res.json(r.rows);
+}));
+staff.post("/entity-roles", need("admin", "ops_manager"), h(async (req, res) => {
+  const b = z.object({
+    role_key: entityRoleKeySchema,
+    name: z.string().trim().min(2).max(80),
+  }).parse(req.body);
+  const r = await pool.query(
+    `INSERT INTO entity_roles(role_key,name,built_in,active)
+     VALUES ($1,$2,false,true)
+     ON CONFLICT (role_key) DO UPDATE SET name=EXCLUDED.name,active=true
+     RETURNING role_key,name,built_in,active`,
+    [b.role_key,b.name],
+  );
+  await audit("staff", req.staff.sub, "entity-role.create", b.role_key);
+  res.status(201).json(r.rows[0]);
+}));
+staff.put("/entities/:id/roles", need("admin", "ops_manager"), h(async (req, res) => {
+  const id = uuid.parse(req.params.id);
+  const roles = entityRolesSchema.parse(req.body.roles);
+  await pool.query("DELETE FROM entity_role_assignments WHERE entity_id=$1", [id]);
+  await pool.query(
+    `INSERT INTO entity_role_assignments(entity_id, role_key)
+     SELECT $1, unnest($2::text[])
+     ON CONFLICT DO NOTHING`,
+    [id, roles],
+  );
+  await audit("staff", req.staff.sub, "entity.roles.update", String(id));
+  res.json({ ok: true, roles });
+}));
 staff.post(
   "/entities",
   need("admin", "ops_manager"),
@@ -2576,6 +3151,8 @@ staff.post(
           "clearing_agent",
           "bank",
           "authority",
+          "supplier",
+          "intermediary",
           "other",
         ]),
         country: z.string().max(60).optional(),
@@ -2583,15 +3160,41 @@ staff.post(
         email: z.string().trim().email().max(200).optional(),
         phone: z.string().trim().max(40).optional(),
         tin: z.string().trim().max(60).optional(),
+        pin: z.string().trim().max(60).optional(),
         currency: z.enum(["KES", "USD", "UGX", "TZS"]).default("USD"),
         credit_limit: z.number().min(0).max(999999999999).default(0),
+        gl_account: z.string().trim().max(80).optional(),
+        profit_center: z.string().trim().max(80).optional(),
+        payment_terms: z.string().trim().max(160).optional(),
+        credit_standing: z.enum(["good", "watch", "hold", "blocked"]).default("good"),
+        finance_approval_status: z.enum(["pending", "approved", "rejected", "suspended"]).default("pending"),
+        roles: entityRolesSchema.optional(),
       })
       .parse(req.body);
     const r = await pool.query(
-      `INSERT INTO entities(code,name,role,country,contact_name,email,phone,tin,currency,credit_limit)
-       VALUES ('ENT-' || lpad(nextval('entity_seq')::text, 4, '0'),$1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id, code`,
-      [b.name, b.role, b.country || null, b.contact_name || null, b.email || null, b.phone || null, b.tin || null, b.currency, b.credit_limit],
+      `INSERT INTO entities(code,name,role,country,contact_name,email,phone,tin,pin,currency,credit_limit,
+                            gl_account,profit_center,payment_terms,credit_standing,finance_approval_status,
+                            finance_approved_by,finance_approved_at)
+       VALUES ('ENT-' || lpad(nextval('entity_seq')::text, 4, '0'),$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,
+               CASE WHEN $15='approved' THEN $16::uuid ELSE NULL END,
+               CASE WHEN $15='approved' THEN now() ELSE NULL END)
+       RETURNING id, code`,
+      [b.name,b.role,b.country||null,b.contact_name||null,b.email||null,b.phone||null,b.tin||null,b.pin||null,
+       b.currency,b.credit_limit,b.gl_account||null,b.profit_center||null,b.payment_terms||null,b.credit_standing,b.finance_approval_status,
+       req.staff.sub],
     );
+    if (b.roles?.length) {
+      await pool.query(
+        `INSERT INTO entity_role_assignments(entity_id, role_key)
+         SELECT $1, unnest($2::text[]) ON CONFLICT DO NOTHING`,
+        [r.rows[0].id, b.roles],
+      );
+    } else {
+      await pool.query(
+        `INSERT INTO entity_role_assignments(entity_id, role_key) VALUES ($1,$2) ON CONFLICT DO NOTHING`,
+        [r.rows[0].id,b.role],
+      );
+    }
     await audit("staff", req.staff.sub, "entity.create", r.rows[0].code);
     res.status(201).json(r.rows[0]);
   }),
@@ -2599,14 +3202,21 @@ staff.post(
 staff.put("/entities/:id", need("admin", "ops_manager"), h(async (req, res) => {
   const b = z.object({
     name: z.string().trim().min(2).max(160),
-    role: z.enum(["customer", "shipper", "receiver", "carrier", "transporter", "bond_agent", "clearing_agent", "bank", "authority", "other"]),
+    role: z.enum(["customer", "shipper", "receiver", "carrier", "transporter", "bond_agent", "clearing_agent", "bank", "authority", "supplier", "intermediary", "other"]),
     country: z.string().trim().max(60).optional(),
     contact_name: z.string().trim().max(120).optional(),
     email: z.string().trim().email().max(200).optional().or(z.literal("")),
     phone: z.string().trim().max(40).optional(),
     tin: z.string().trim().max(60).optional(),
+    pin: z.string().trim().max(60).optional(),
     currency: z.enum(["KES", "USD", "UGX", "TZS"]),
     credit_limit: z.number().min(0).max(999999999999),
+    gl_account: z.string().trim().max(80).optional(),
+    profit_center: z.string().trim().max(80).optional(),
+    payment_terms: z.string().trim().max(160).optional(),
+    credit_standing: z.enum(["good", "watch", "hold", "blocked"]),
+    finance_approval_status: z.enum(["pending", "approved", "rejected", "suspended"]),
+    roles: entityRolesSchema.optional(),
     active: z.boolean(),
   }).parse(req.body);
   const id = uuid.parse(req.params.id);
@@ -2617,29 +3227,255 @@ staff.put("/entities/:id", need("admin", "ops_manager"), h(async (req, res) => {
   if(linkedActiveUsers.rowCount)
     return res.status(409).json({error:"Suspend the linked client portal account before changing this entity's role or status."});
   const r = await pool.query(
-    `UPDATE entities SET name=$2,role=$3,country=$4,contact_name=$5,email=$6,phone=$7,tin=$8,currency=$9,credit_limit=$10,active=$11 WHERE id=$1 RETURNING code`,
-    [id,b.name,b.role,b.country || null,b.contact_name || null,b.email || null,b.phone || null,b.tin || null,b.currency,b.credit_limit,b.active]);
+    `UPDATE entities SET name=$2,role=$3,country=$4,contact_name=$5,email=$6,phone=$7,tin=$8,pin=$9,
+       currency=$10,credit_limit=$11,gl_account=$12,profit_center=$13,payment_terms=$14,
+       credit_standing=$15,finance_approval_status=$16,
+       finance_approved_by=CASE WHEN $16='approved' THEN COALESCE(finance_approved_by,$17::uuid) ELSE finance_approved_by END,
+       finance_approved_at=CASE WHEN $16='approved' THEN COALESCE(finance_approved_at,now()) ELSE finance_approved_at END,
+       active=$18
+     WHERE id=$1 RETURNING code`,
+    [id,b.name,b.role,b.country||null,b.contact_name||null,b.email||null,b.phone||null,b.tin||null,b.pin||null,
+     b.currency,b.credit_limit,b.gl_account||null,b.profit_center||null,b.payment_terms||null,b.credit_standing,
+     b.finance_approval_status,req.staff.sub,b.active]);
   if (!r.rowCount) return res.status(404).json({ error: "Entity not found" });
+  if (b.roles?.length) {
+    await pool.query("DELETE FROM entity_role_assignments WHERE entity_id=$1", [id]);
+    await pool.query(
+      `INSERT INTO entity_role_assignments(entity_id, role_key)
+       SELECT $1, unnest($2::text[]) ON CONFLICT DO NOTHING`,
+      [id, b.roles],
+    );
+  }
   await audit("staff", req.staff.sub, "entity.update", r.rows[0].code);
   res.json({ ok: true });
 }));
+staff.get("/operations/milestones", need(), h(async (req, res) => {
+  const workflow = z.string().trim().max(80).optional().parse(req.query.workflow);
+  const r = await pool.query(
+    `SELECT * FROM operations_milestone_definitions
+      WHERE active=true AND ($1::text IS NULL OR workflow=$1)
+      AND effective_from<=CURRENT_DATE
+      AND (effective_to IS NULL OR effective_to>=CURRENT_DATE)
+      ORDER BY workflow,effective_from DESC,stage_order`,
+    [workflow || null],
+  );
+  res.json(r.rows);
+}));
+
+staff.post("/operations/milestones", need("admin", "ops_manager"), h(async (req, res) => {
+  const b = milestoneDefinitionSchema.parse(req.body);
+  const r = await pool.query(
+    `INSERT INTO operations_milestone_definitions
+      (workflow,code,name,stage_order,active,effective_from,effective_to)
+     VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+    [b.workflow,b.code,b.name,b.stage_order,b.active,b.effective_from,b.effective_to||null],
+  );
+  await audit("staff",req.staff.sub,"operations.milestone.define",r.rows[0].id,{workflow:b.workflow,name:b.name});
+  res.status(201).json(r.rows[0]);
+}));
+
+staff.post("/operations/delays", need("admin", "ops_manager", "clerk"), h(async (req, res) => {
+  const b = delayExceptionSchema.parse(req.body);
+  const r = await pool.query(
+    `INSERT INTO operations_delay_exceptions
+      (file_id,work_order_id,reason,cause_code,status,resolution_note,created_by,resolved_by,resolved_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,
+       CASE WHEN $5='resolved' THEN $7 ELSE NULL END,
+       CASE WHEN $5='resolved' THEN now() ELSE NULL END)
+     RETURNING *`,
+    [b.file_id,b.work_order_id||null,b.reason,b.cause_code||null,b.status,b.resolution_note||null,req.staff.sub],
+  );
+  await pool.query(
+    `INSERT INTO tracking_events
+      (file_id,work_order_id,stage,public_note,internal_note,visible_to_client,created_by,event_type,severity,exception_id,source)
+     SELECT $1,$2,stage,'Delay exception recorded',$3,false,$4,'exception','warning',$5,'staff'
+       FROM job_files WHERE id=$1`,
+    [b.file_id,b.work_order_id||null,b.reason,req.staff.sub,r.rows[0].id],
+  ).catch(() => undefined);
+  await audit("staff",req.staff.sub,"operations.delay.create",r.rows[0].id,{file_id:b.file_id,status:b.status});
+  res.status(201).json(r.rows[0]);
+}));
+
+staff.get("/operations/delays", need(), h(async (req, res) => {
+  const status = z.enum(["open","monitoring","resolved","cancelled"]).optional().parse(req.query.status);
+  const r = await pool.query(
+    `SELECT d.*,f.ref AS file_ref,w.wo_no
+       FROM operations_delay_exceptions d
+       JOIN job_files f ON f.id=d.file_id
+       LEFT JOIN work_orders w ON w.id=d.work_order_id
+      WHERE ($1::text IS NULL OR d.status=$1)
+      ORDER BY d.started_at DESC LIMIT 500`,
+    [status||null],
+  );
+  res.json(r.rows);
+}));
+
+staff.post("/operations/delays/:id/resolve", need("admin", "ops_manager", "clerk"), h(async (req, res) => {
+  const b = z.object({ resolution_note:z.string().trim().max(1000).optional() }).parse(req.body);
+  const r = await pool.query(
+    `UPDATE operations_delay_exceptions
+      SET status='resolved',resolved_at=now(),resolution_note=$2,resolved_by=$3
+      WHERE id=$1 RETURNING *`,
+    [uuid.parse(req.params.id),b.resolution_note||null,req.staff.sub],
+  );
+  if (!r.rowCount) return res.status(404).json({error:"Delay exception not found"});
+  await audit("staff",req.staff.sub,"operations.delay.resolve",r.rows[0].id);
+  res.json(r.rows[0]);
+}));
+
+staff.get("/operations/calendar", need(), h(async (req, res) => {
+  const view = z.enum(["month","week","agenda"]).default("agenda").parse(req.query.view);
+  const from = z.string().date().optional().parse(req.query.from);
+  const to = z.string().date().optional().parse(req.query.to);
+  const r = await pool.query(
+    `SELECT e.*,f.ref AS file_ref,w.wo_no
+       FROM operations_calendar_events e
+       LEFT JOIN job_files f ON f.id=e.file_id
+       LEFT JOIN work_orders w ON w.id=e.work_order_id
+      WHERE ($1::date IS NULL OR e.start_at >= ($1::date::timestamp AT TIME ZONE 'Africa/Nairobi'))
+        AND ($2::date IS NULL OR e.start_at < (($2::date + 1)::timestamp AT TIME ZONE 'Africa/Nairobi'))
+      ORDER BY e.start_at,e.id LIMIT 1000`,
+    [from||null,to||null],
+  );
+  res.json({view,rows:r.rows});
+}));
+
+staff.post("/operations/calendar", need("admin", "ops_manager", "clerk"), h(async (req, res) => {
+  const b = calendarEventSchema.parse(req.body);
+  const r = await pool.query(
+    `INSERT INTO operations_calendar_events
+      (file_id,work_order_id,title,event_type,start_at,end_at,all_day,status,location,notes,created_by)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
+    [b.file_id||null,b.work_order_id||null,b.title,b.event_type,b.start_at,b.end_at||null,b.all_day,b.status,b.location||null,b.notes||null,req.staff.sub],
+  );
+  await audit("staff",req.staff.sub,"operations.calendar.create",r.rows[0].id,{title:b.title});
+  res.status(201).json(r.rows[0]);
+}));
+
+staff.get("/operations/documents", need(), h(async (req, res) => {
+  const fileId = z.string().uuid().optional().parse(req.query.file_id);
+  const r = await pool.query(
+    `SELECT d.*,f.ref AS file_ref,w.wo_no
+       FROM operations_document_register d
+       LEFT JOIN job_files f ON f.id=d.file_id
+       LEFT JOIN work_orders w ON w.id=d.work_order_id
+      WHERE ($1::uuid IS NULL OR d.file_id=$1)
+      ORDER BY d.created_at DESC LIMIT 1000`,
+    [fileId||null],
+  );
+  res.json(r.rows);
+}));
+
+staff.post("/operations/documents", need("admin", "ops_manager", "clerk"), h(async (req, res) => {
+  const b = documentRegisterSchema.parse(req.body);
+  const r = await pool.query(
+    `INSERT INTO operations_document_register
+      (file_id,work_order_id,document_id,register_no,document_type,reference_no,title,status,issue_date,expiry_date,received_at,notes,uploaded_by)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *`,
+    [b.file_id||null,b.work_order_id||null,b.document_id||null,b.register_no||null,b.document_type,b.reference_no||null,b.title,b.status,b.issue_date||null,b.expiry_date||null,b.received_at||null,b.notes||null,req.staff.sub],
+  );
+  await audit("staff",req.staff.sub,"operations.document.register",r.rows[0].id,{title:b.title,document_type:b.document_type});
+  res.status(201).json(r.rows[0]);
+}));
+
+staff.post("/files/:id/declarations", need("admin", "ops_manager", "clerk"), h(async (req, res) => {
+  const b = declarationSchema.parse(req.body);
+  const r = await pool.query(
+    `INSERT INTO operations_declarations
+      (file_id,declaration_no,declaration_date,hs_code,origin_country,customs_value,currency,exchange_rate,duty_basis,status,created_by)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
+    [uuid.parse(req.params.id),b.declaration_no||null,b.declaration_date||null,b.hs_code||null,b.origin_country||null,b.customs_value||null,b.currency,b.exchange_rate,b.duty_basis||null,b.status,req.staff.sub],
+  );
+  await audit("staff",req.staff.sub,"operations.declaration.create",r.rows[0].id,{estimate_only:true});
+  res.status(201).json(r.rows[0]);
+}));
+
+staff.get("/operations/declarations", need(), h(async (req, res) => {
+  const r = await pool.query(
+    `SELECT d.*,f.ref AS file_ref
+       FROM operations_declarations d JOIN job_files f ON f.id=d.file_id
+      ORDER BY d.created_at DESC LIMIT 500`,
+  );
+  res.json(r.rows);
+}));
+
+staff.post("/operations/estimate-rules", need("admin", "finance"), h(async (req, res) => {
+  const b = estimateRuleSchema.parse(req.body);
+  const r = await pool.query(
+    `INSERT INTO operations_estimate_rule_versions
+      (jurisdiction,rule_type,rule_key,label,rate,fixed_amount,currency,effective_from,effective_to,active,source_note,created_by)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`,
+    [b.jurisdiction,b.rule_type,b.rule_key,b.label,b.rate,b.fixed_amount,b.currency,b.effective_from,b.effective_to||null,b.active,b.source_note||null,req.staff.sub],
+  );
+  await audit("staff",req.staff.sub,"operations.estimate_rule.create",r.rows[0].id,{effective_from:b.effective_from});
+  res.status(201).json(r.rows[0]);
+}));
+
+staff.get("/operations/estimate-rules", need("admin","finance","ops_manager","clerk"), h(async (req,res)=>{
+  const r=await pool.query(`SELECT * FROM operations_estimate_rule_versions ORDER BY effective_from DESC,rule_type,rule_key`);
+  res.json(r.rows);
+}));
+
+staff.post("/operations/declarations/:id/kra-cet-estimate", need("admin", "ops_manager", "clerk", "finance"), h(async (req,res)=>{
+  const b=estimateWorksheetSchema.parse(req.body);
+  const estimate=await calculateEstimateOnly(pool,uuid.parse(req.params.id),b.effective_date);
+  const r=await pool.query(
+    `INSERT INTO operations_kra_cet_estimates
+      (declaration_id,estimate_only,worksheet,currency,estimated_total,effective_date,rule_version_refs,disclaimer,created_by)
+     VALUES ($1,true,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+    [req.params.id,estimate.worksheet,estimate.currency,estimate.estimated_total,b.effective_date,JSON.stringify(estimate.rule_version_refs),estimateOnlyDisclaimer,req.staff.sub],
+  );
+  await audit("staff",req.staff.sub,"operations.kra_cet_estimate.create",r.rows[0].id,{estimate_only:true,effective_date:b.effective_date});
+  res.status(201).json({...r.rows[0],estimate_only:true,disclaimer:estimateOnlyDisclaimer});
+}));
+
 staff.post(
   "/files/:id/work-orders",
   need("admin", "ops_manager", "clerk"),
   h(async (req, res) => {
-    const b = z
-      .object({
-        container_no: z.string().min(4).max(20),
-        size_type: z.string().max(20).optional(),
-      })
-      .parse(req.body);
-    await pool.query(
-      `INSERT INTO work_orders(file_id,wo_no,container_no,size_type) VALUES ($1, 'WO-' || (SELECT count(*)+1 FROM work_orders WHERE file_id=$1), $2, $3)`,
-      [uuid.parse(req.params.id), b.container_no.toUpperCase(), b.size_type],
+    const b = z.object({
+      container_no: z.string().min(4).max(20).optional(),
+      size_type: z.string().max(20).optional(),
+      ...workOrderSchema.shape,
+    }).parse(req.body);
+    const r = await pool.query(
+      `INSERT INTO work_orders
+        (file_id,wo_no,container_no,size_type,work_order_type,description,priority,assigned_to,due_at,status,tracking_20_fields,tracking_18_fields)
+       VALUES ($1,'WO-'||(SELECT count(*)+1 FROM work_orders WHERE file_id=$1),$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+       RETURNING *`,
+      [uuid.parse(req.params.id),b.container_no?.toUpperCase()||null,b.size_type||null,b.work_order_type,b.description||null,b.priority,b.assigned_to||null,b.due_at||null,b.status,b.tracking_20_fields||{},b.tracking_18_fields||{}],
     );
-    res.status(201).json({ ok: true });
+    await audit("staff",req.staff.sub,"operations.work_order.create",r.rows[0].id,{file_id:req.params.id});
+    res.status(201).json(r.rows[0]);
   }),
 );
+staff.put(
+  "/operations/work-orders/:id",
+  need("admin", "ops_manager", "clerk"),
+  h(async (req, res) => {
+    const b = z.object({
+      container_no: z.string().min(4).max(20).optional().nullable(),
+      size_type: z.string().max(20).optional().nullable(),
+      ...workOrderSchema.shape,
+    }).parse(req.body);
+    const r = await pool.query(
+      `UPDATE work_orders SET
+        container_no=COALESCE($2,container_no),
+        size_type=COALESCE($3,size_type),
+        work_order_type=$4,description=$5,priority=$6,assigned_to=$7,due_at=$8,status=$9,
+        tracking_20_fields=$10,tracking_18_fields=$11,updated_at=now()
+       WHERE id=$1 RETURNING *`,
+      [uuid.parse(req.params.id),b.container_no?.toUpperCase()||null,b.size_type||null,b.work_order_type,b.description||null,b.priority,b.assigned_to||null,b.due_at||null,b.status,b.tracking_20_fields||{},b.tracking_18_fields||{}],
+    );
+    if (!r.rowCount) return res.status(404).json({error:"Work order not found"});
+    await audit("staff",req.staff.sub,"operations.work_order.update",r.rows[0].id,{status:b.status});
+    res.json(r.rows[0]);
+  }),
+);
+staff.get("/operations/tracking-fields", need(), h(async (req,res)=>{
+  const r=await pool.query(`SELECT * FROM operations_tracking_field_definitions WHERE active=true AND effective_from<=CURRENT_DATE AND (effective_to IS NULL OR effective_to>=CURRENT_DATE) ORDER BY tracking_set,position`);
+  res.json(r.rows);
+}));
 staff.post(
   "/files/:id/trips",
   need("admin", "ops_manager", "clerk"),
@@ -2690,6 +3526,18 @@ staff.post(
     res.status(201).json({ ok: true });
   }),
 );
+staff.use(
+  "/finance",
+  createFinanceRouter({ pool, need, audit }),
+);
+staff.use(
+  "/reports",
+  createReportsRouter({ pool, need }),
+);
+staff.use(
+  "/hr",
+  createHrRouter({ pool, need, audit }),
+);
 app.use("/api/staff", staff);
 
 // ====================== website + ERP (served by this same server) ======================
@@ -2715,6 +3563,8 @@ app.use((err, req, res, next) => {
       error: "Invalid input",
       details: err.issues.map((i) => `${i.path.join(".")}: ${i.message}`),
     });
+  if (Number.isInteger(err.status) && err.status >= 400 && err.status < 600)
+    return res.status(err.status).json({ error: err.message });
   console.error(err);
   res.status(500).json({ error: "Server error" });
 });

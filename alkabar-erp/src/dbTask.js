@@ -28,6 +28,12 @@ const tasks = {
   "migrate:excel-grid": "db/migrations/013_excel_grid_defaults.sql",
   "migrate:remove-termcotank": "db/migrations/015_remove_termcotank.sql",
   "migrate:transport-file-type": "db/migrations/014_transport_file_type.sql",
+  "migrate:admin-security": "db/migrations/016_admin_security.sql",
+  "migrate:system-master-data": "db/migrations/017_system_master_data.sql",
+  "migrate:operations": "db/migrations/018_operations_management.sql",
+  "migrate:crm-portal": "db/migrations/019_crm_portal_preview.sql",
+  "migrate:finance": "db/migrations/020_finance_foundations.sql",
+  "migrate:hr": "db/migrations/021_hr.sql",
 };
 const task = process.argv[2];
 if (!tasks[task])
@@ -37,7 +43,15 @@ if (!process.env.DATABASE_URL) throw new Error("Set DATABASE_URL in .env");
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 try {
   // Each schema, seed, or migration file is a single PostgreSQL task.
-  const sql = await readFile(path.join(root, tasks[task]), "utf8");
+  let sql = await readFile(path.join(root, tasks[task]), "utf8");
+  if (task === "schema") {
+    sql += `\n${await readFile(path.join(root, tasks["migrate:admin-security"]), "utf8")}`;
+    sql += `\n${await readFile(path.join(root, tasks["migrate:system-master-data"]), "utf8")}`;
+    sql += `\n${await readFile(path.join(root, tasks["migrate:operations"]), "utf8")}`;
+    sql += `\n${await readFile(path.join(root, tasks["migrate:crm-portal"]), "utf8")}`;
+    sql += `\n${await readFile(path.join(root, tasks["migrate:finance"]), "utf8")}`;
+    sql += `\n${await readFile(path.join(root, tasks["migrate:hr"]), "utf8")}`;
+  }
   const quoteSeed =
     task === "seed"
       ? await readFile(path.join(root, tasks["seed-quotes"]), "utf8")
