@@ -48,6 +48,10 @@ describe("operations dashboard queries", () => {
     expect(pool.query).toHaveBeenCalledTimes(2);
     expect(pool.query.mock.calls[0][1]).toEqual(["%MBA%", "im", 10, 10]);
     expect(pool.query.mock.calls[1][1]).toEqual(["%MBA%", "im"]);
+    expect(pool.query.mock.calls[0][0]).toContain(
+      "(SELECT count(*)::int FROM work_orders w WHERE w.file_id=f.id) AS work_orders",
+    );
+    expect(pool.query.mock.calls[0][0]).not.toContain("LEFT JOIN work_orders w");
     expect(pool.query.mock.calls[1][0]).toContain("count(DISTINCT f.id)::int");
   });
 });

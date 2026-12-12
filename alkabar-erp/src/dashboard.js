@@ -22,14 +22,14 @@ const operationsViews = {
     fromWhere: `FROM job_files f
       JOIN entities e ON e.id=f.customer_id
       JOIN milestone_stages st ON st.code=f.stage
-      LEFT JOIN work_orders w ON w.file_id=f.id
       WHERE f.status='active'
         AND (f.ref ILIKE $1 OR coalesce(f.bl_no,'') ILIKE $1 OR e.name ILIKE $1
           OR coalesce(f.route,'') ILIKE $1
           OR EXISTS (SELECT 1 FROM work_orders sw WHERE sw.file_id=f.id AND coalesce(sw.container_no,'') ILIKE $1))
         AND ${categoryFilter}`,
     select: `SELECT f.id,f.ref,f.file_type,f.workflow,f.stage,f.status,f.opened_at,f.eta,
-        e.name AS customer,st.name AS stage_name,count(DISTINCT w.id)::int AS work_orders
+        e.name AS customer,st.name AS stage_name,
+        (SELECT count(*)::int FROM work_orders w WHERE w.file_id=f.id) AS work_orders
       `,
     order: "ORDER BY f.opened_at DESC,f.id",
   },

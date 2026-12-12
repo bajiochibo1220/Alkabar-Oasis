@@ -2051,9 +2051,9 @@ staff.get(
               f.currency,f.credit_limit,f.credit_standing,f.payment_terms,f.gl_account,f.profit_center,
               f.finance_approval_status,f.finance_approved_by,f.finance_approved_at,f.active,
               EXISTS(SELECT 1 FROM portal_users u WHERE u.entity_id=f.id AND u.status='active') AS portal_access,
-              COALESCE((SELECT jsonb_agg(jsonb_build_object('role_key',er.role_key,'name',er.name,'built_in',er.built_in)
+              COALESCE((SELECT jsonb_agg(jsonb_build_object('role_key',er.role_key,'name',er.name,'built_in',er.built_in) ORDER BY er.name)
                          FROM entity_role_assignments era JOIN entity_roles er ON er.role_key=era.role_key
-                         WHERE era.entity_id=f.id ORDER BY er.name), '[]'::jsonb) AS roles
+                         WHERE era.entity_id=f.id), '[]'::jsonb) AS roles
        FROM filtered f
        JOIN entities e ON e.id=f.id
        ORDER BY f.name
