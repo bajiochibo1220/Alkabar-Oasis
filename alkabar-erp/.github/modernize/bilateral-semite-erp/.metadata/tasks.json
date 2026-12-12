@@ -1,0 +1,197 @@
+{
+  "$schema": "../../create-modernization-plan/tasks-schema.json",
+  "description": "Actionable implementation tasks for the Bilateral Semite ERP modules in the existing Alkabar ERP.",
+  "tasks": [
+    {
+      "type": "setupBaseline",
+      "id": "001-setup-baseline",
+      "description": "Freeze the existing Alkabar ERP baseline before implementation.",
+      "reason": "Preserve existing behavior and data while enabling regression comparison.",
+      "requirements": "Snapshot the project source, capture existing API/UI behavior, database migration inventory, portal isolation behavior, and external dependency/mock strategy. Do not modify or replace existing database data.",
+      "snapshotFolder": ".",
+      "dependencies": [],
+      "successCriteria": {
+        "passBuild": "true",
+        "generateNewUnitTests": "false",
+        "passUnitTests": "true"
+      },
+      "status": "success",
+      "taskSummary": "Frozen behavior spec and synthetic fixtures created from a pre-analysis temporary snapshot. Snapshot syntax check passed; existing Vitest run passed 4/4. One mocked browser smoke passed and three existing mocked browser smoke scripts failed; these baseline failures are recorded in the spec. No database or production source was modified. The create-test-baseline skill endpoint was unavailable in the loaded tool catalog, so the snapshot-based procedure was completed directly.",
+      "successCriteriaStatus": {
+        "passBuild": "Not applicable: package.json has no build script; node --check src/server.js passed.",
+        "generateNewUnitTests": "Satisfied: no test code generated in setupBaseline.",
+        "passUnitTests": "Passed: Vitest 4/4; known browser-smoke results are recorded separately."
+      }
+    },
+    {
+      "type": "transform",
+      "id": "002-module-7-admin-security",
+      "description": "Build Module 7 admin security and governance capabilities.",
+      "reason": "Authentication and RBAC must secure every subsequent module.",
+      "requirements": "Addresses PDF 167.7 (Module 7): add staff user management, role and permission administration, workflow settings for configurable 44/51-step milestones, and immutable append-only audit logs for create/update/delete and portal preview start/stop. Apply RBAC to every staff route and preserve existing admin behavior.",
+      "dependencies": ["001-setup-baseline"],
+      "successCriteria": {
+        "passBuild": "true",
+        "generateNewUnitTests": "true",
+        "passUnitTests": "true"
+      },
+      "status": "success",
+      "taskSummary": "Added staff user and role/permission administration, configurable 44/51-step workflows, immutable audit records, and scoped read-only portal preview. Protected staff routes and audited admin bootstrap and governance actions."
+    },
+    {
+      "type": "transform",
+      "id": "003-module-6-system-master-data",
+      "description": "Add Module 6 entity and finance master-data management.",
+      "reason": "All ERP relationships require reusable, multi-role entities.",
+      "requirements": "Addresses PDF 156.1-156.3 (Module 6): add additive entity records and many-to-many entity-role mappings, role tabs, filter/search/pagination, TIN/PIN, GL, profit center, currency, terms, credit limit and standing, and finance approval fields. Preserve existing customer/agent records and avoid destructive schema changes.",
+      "dependencies": ["002-module-7-admin-security"],
+      "successCriteria": {
+        "passBuild": "true",
+        "generateNewUnitTests": "true",
+        "passUnitTests": "true"
+      },
+      "status": "success",
+      "taskSummary": "Added additive reusable entity-role records and many-to-many assignments, backfilled existing entity roles, TIN/PIN, GL and profit-center fields, payment terms, credit standing and finance approval fields, searchable/paginated entity APIs, role tabs and entity profile controls. Existing customer/agent records and primary roles are preserved."
+    },
+    {
+      "type": "transform",
+      "id": "004-module-1-dashboard",
+      "description": "Implement Module 1 operations control-tower dashboard.",
+      "reason": "Staff need a live operational landing view and shortcuts.",
+      "requirements": "Addresses PDF 61.1-61.5 (Module 1): add the control-tower route/UI, EAT clock and greeting context, shortcuts, collapsible file statistics, IM/Exp/Termco/Trans category cards, active consignment/convoy/delay/activity views, pagination and server-side filtering. Derive values from existing and additive job/work-order data.",
+      "dependencies": ["003-module-6-system-master-data"],
+      "successCriteria": {
+        "passBuild": "true",
+        "generateNewUnitTests": "true",
+        "passUnitTests": "true"
+      },
+      "status": "success",
+      "taskSummary": "Added an RBAC-protected, read-only operations control tower using existing jobs, work orders, trips, and tracking events. The dashboard now has an EAT clock/greeting, shortcuts, IM/Exp/Termco/Trans category cards, collapsible file statistics, active consignment/convoy/delay/activity views, and parameterized server-side search, category filtering, and pagination. No database changes or operational records were made."
+    },
+    {
+      "type": "transform",
+      "id": "005-module-3-operations",
+      "description": "Extend Module 3 operations files, milestones, exceptions and tracking.",
+      "reason": "Operations is the core lifecycle for clearing and forwarding consignments.",
+      "requirements": "Addresses PDF 103.1-123.7 (Module 3): add job/file and work-order management, configurable milestone definitions and event history, delay exceptions, month/week/agenda event calendar, document register, 20/18-field containerized tracking foundations, and a KRA/CET estimate worksheet linked to declarations. Preserve existing shipments and milestones through additive migrations. Do not mark unverified statutory rates as authoritative or enable filing/eTIMS. Add an explicit estimate-only label and configurable effective-dated rule tables.",
+      "dependencies": ["004-module-1-dashboard"],
+      "successCriteria": {
+        "passBuild": "true",
+        "generateNewUnitTests": "true",
+        "passUnitTests": "true"
+      },
+      "status": "success",
+      "taskSummary": "Completed operations work orders, milestones, delays, calendar, document register, tracking foundations, declarations and estimate-only KRA/CET controls."
+    },
+    {
+      "type": "transform",
+      "id": "006-module-2-crm-portal",
+      "description": "Complete Module 2 CRM and audited client-portal preview.",
+      "reason": "Commercial leads and entity-linked client self-service extend existing CRM/portal capabilities.",
+      "requirements": "Addresses PDF 82.1-82.4 (Module 2): add commercial lead pipeline, customer/agent master-directory actions, entity conversion and existing portal consistency. Implement staff admin portal preview as read-only: require an entity scope, show a persistent preview banner, hide staff-only costs/margins/notes, prevent writes, and append immutable preview start/stop and read-audit records.",
+      "dependencies": ["005-module-3-operations"],
+      "successCriteria": {
+        "passBuild": "true",
+        "generateNewUnitTests": "true",
+        "passUnitTests": "true"
+      },
+      "status": "success",
+      "taskSummary": "Completed commercial lead pipeline actions, lead-to-customer entity conversion, customer/agent master-directory parity, RLS-scoped read-only portal preview, persistent preview banner, and append-only preview start/read/stop audit records."
+    },
+    {
+      "type": "transform",
+      "id": "007-module-4-finance",
+      "description": "Add Module 4 estimates, costing and finance foundations.",
+      "reason": "Job profitability and billing require an additive financial ledger.",
+      "requirements": "Addresses PDF 134.1-145.5 (Module 4): add estimates, job revenue/cost/disbursement events, invoices, receivable/payable/bill records, entity statements, chart-of-accounts and close foundations, effective-dated tax configuration, banking reconciliation hooks, fixed assets, and finance-fed job profitability data. Preserve existing invoice and costing behavior.",
+      "dependencies": ["006-module-2-crm-portal"],
+      "successCriteria": {
+        "passBuild": "true",
+        "generateNewUnitTests": "true",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "type": "transform",
+      "id": "008-module-5-reports",
+      "description": "Build Module 5 operations and finance report suite.",
+      "reason": "Cross-module reporting must expose KPI, dwell, throughput and finance insight.",
+      "requirements": "Addresses PDF 145.1-145.3 (Module 5): add job status, milestone, active WO ageing/throughput, event lead time, delay statistics, dwell and guarantee analytics, KPI scorecards/trends, data-quality/user-engagement views, job profitability, revenue trend, work-not-billed, invoicing turnaround and DSO. Add RBAC-scoped CSV, Excel, PDF and print exports.",
+      "dependencies": ["007-module-4-finance"],
+      "successCriteria": {
+        "passBuild": "true",
+        "generateNewUnitTests": "true",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "type": "transform",
+      "id": "009-module-8-hr",
+      "description": "Implement Module 8 employee master and attendance.",
+      "reason": "Complete the eight-module specification with HR foundations.",
+      "requirements": "Addresses PDF 168.1 (Module 8): add additive employee master records linked to staff users, attendance time tracking for port/CFS staff, filtering, reporting and RBAC. Do not alter existing staff-account records.",
+      "dependencies": ["008-module-5-reports"],
+      "successCriteria": {
+        "passBuild": "true",
+        "generateNewUnitTests": "true",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "type": "integrationTest",
+      "id": "010-integrationTest",
+      "description": "Build integration tests for the migrated ERP modules and run post-change verification.",
+      "reason": "Validate module convergence and preserve existing behavior.",
+      "requirements": "Use mock mode for external dependencies. Run PostgreSQL migration and row-isolation tests where a test database is available; otherwise use transaction-local mocks and assert the same RLS/role policy contracts. Cover additive migrations, existing data preservation, RBAC, portal entity isolation, read-only audited impersonation, milestone/event flows, finance calculations, report exports, and estimate-only KRA labeling.",
+      "dependencies": [
+        "001-setup-baseline",
+        "002-module-7-admin-security",
+        "003-module-6-system-master-data",
+        "004-module-1-dashboard",
+        "005-module-3-operations",
+        "006-module-2-crm-portal",
+        "007-module-4-finance",
+        "008-module-5-reports",
+        "009-module-8-hr"
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "generateNewUnitTests": "true",
+        "passUnitTests": "true"
+      },
+      "status": "success",
+      "taskSummary": "Added the append-only tests/erpPostMigrationIT.spec.js suite based on the frozen test-cases contract. The 6 post-migration integration cases passed; the complete Vitest suite passed 41/41 across 10 files, and npm run build passed. Mocked checks covered additive/non-destructive migration contracts and preservation backfills, RBAC and report export authorization, portal scope and audited read-only preview contracts, milestone/delay event linkage, finance totals, report exports, and estimate-only KRA/CET disclosure. No real PostgreSQL connection was used in the requested mock mode.",
+      "successCriteriaStatus": {
+        "passBuild": "Passed: npm run build completed successfully.",
+        "generateNewUnitTests": "Satisfied: generated 6 PostMigrationIT cases in tests/erpPostMigrationIT.spec.js and executed them.",
+        "passUnitTests": "Passed: npm test reported 10 files and 41/41 tests passed; PostMigrationIT direct run reported 6/6 passed."
+      }
+    },
+    {
+      "type": "security",
+      "id": "011-security-cve-remediation",
+      "description": "Scan dependencies and review RBAC and audit security.",
+      "reason": "The full ERP surface expands privileged and financial access.",
+      "requirements": "Scan npm dependencies for known CVEs and remediate affected direct dependencies. Review staff route authorization, portal RLS/column grants, impersonation preview read-only controls, audit immutability, secret handling and export authorization. Preserve existing behavior while fixing verified vulnerabilities.",
+      "dependencies": ["010-integrationTest"],
+      "skills": [
+        {
+          "name": "cve-remediation",
+          "location": "builtin"
+        }
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "generateNewUnitTests": "true",
+        "passUnitTests": "true"
+      }
+    }
+  ],
+  "metadata": {
+    "planName": "bilateral-semite-erp",
+    "projectName": "Alkabar ERP",
+    "language": "javascript",
+    "createdAt": "2026-12-12T12:56:10.541+03:00",
+    "version": "1.0"
+  }
+}

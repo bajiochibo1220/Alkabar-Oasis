@@ -1,0 +1,41 @@
+{
+  "tasks": [
+    {
+      "taskId": "001-setup-baseline",
+      "taskType": "setupBaseline",
+      "status": "success",
+      "taskSummary": "Frozen behavior spec and synthetic fixtures created from a pre-analysis temporary snapshot. Snapshot syntax check passed; existing Vitest run passed 4/4. One mocked browser smoke passed and three existing mocked browser smoke scripts failed; these baseline failures are documented. No database or production source was modified. The create-test-baseline skill endpoint was unavailable in the loaded tool catalog, so the snapshot-based procedure was completed directly.",
+      "goalStatus": {
+        "totalTestCases": 8,
+        "passed": 5,
+        "failed": 3,
+        "allCasesPassed": false,
+        "testCasesFile": ".github/modernize/bilateral-semite-erp/test-cases/test-cases.md"
+      },
+      "risks": [
+        "Three pre-existing mocked browser smoke scripts fail: footer-link count mismatch, forgot-password request not recorded before assertion, and missing KPA port charges navigation link."
+      ],
+      "followUps": [
+        "Investigate the three pre-existing browser-smoke failures separately; do not amend the frozen baseline without an explicit re-freeze cycle."
+      ]
+    },
+    {
+      "taskId": "010-integrationTest",
+      "taskType": "integrationTest",
+      "status": "success",
+      "taskSummary": "Generated and ran the post-migration integration suite against the frozen behavior spec using mock mode. Build passed; complete Vitest run passed 41/41 tests and dedicated PostMigrationIT run passed 6/6.",
+      "goalStatus": {
+        "totalTestCases": 41,
+        "passed": 41,
+        "failed": 0,
+        "testCasesFile": ".github/modernize/bilateral-semite-erp/test-cases/test-cases.md"
+      },
+      "risks": [
+        "Real PostgreSQL migrations and RLS isolation were not exercised in the requested mock mode; migration and portal policy contracts were checked in mock/static mode."
+      ],
+      "followUps": [
+        "Run the additive migrations and db/test_isolation.sql against a disposable PostgreSQL instance when live database validation is scheduled."
+      ]
+    }
+  ]
+}

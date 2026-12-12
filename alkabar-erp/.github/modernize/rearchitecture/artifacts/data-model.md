@@ -30,7 +30,7 @@ Source of truth inspected: `alkabar-erp/db/schema.sql`; the 11 ordered SQL migra
 | `leads` | `id uuid PK`, `public_ref text UNIQUE`, `company`, `contact`, `email`, `phone`, `message`, `estimated_value numeric(14,2) NOT NULL`, `assigned_to uuid FK staff_users`, `source text NOT NULL`, `status text NOT NULL`, `created_at timestamptz NOT NULL` |
 | `audit_logs` | `id bigserial PK`, `actor_type text NOT NULL`, `actor_id uuid`, `action text NOT NULL`, `target`, `meta jsonb`, `at timestamptz NOT NULL` |
 
-Enums: `staff_role` (`admin`, `ops_manager`, `clerk`, `finance`); `entity_role` (customer, shipper, receiver, carrier, transporter, bond/clearing agent, bank, authority, other); `file_type` (`IM`, `EX`, `TRANSIT`, `TERMCO`, `TRANS`); `portal_status` (`pending`, `active`, `suspended`); `quote_status` (`requested`, `sent`, `accepted`, `declined`, `converted`, `expired`).
+Enums: `staff_role` (`admin`, `ops_manager`, `clerk`, `finance`); `entity_role` (customer, shipper, receiver, carrier, transporter, bond/clearing agent, bank, authority, other); `file_type` (`IM`, `EX`, `TRANSIT`, `TRANS`, `TRANSPORT`); `portal_status` (`pending`, `active`, `suspended`); `quote_status` (`requested`, `sent`, `accepted`, `declined`, `converted`, `expired`).
 
 ## Relationships and operational rules
 

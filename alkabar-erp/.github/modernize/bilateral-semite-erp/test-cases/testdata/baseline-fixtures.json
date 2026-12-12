@@ -1,0 +1,71 @@
+{
+  "description": "Synthetic fixtures for reproducing the frozen baseline; no production data, credentials, or service identifiers.",
+  "publicSite": {
+    "settings": {
+      "hero_title": "Synthetic logistics home",
+      "hero_tagline": "Building tomorrow.",
+      "company_introduction": "Synthetic company introduction.",
+      "vision": "Synthetic vision",
+      "mission": "Synthetic mission",
+      "contact_email": "info@example.test",
+      "contact_location": "Mombasa, Kenya"
+    },
+    "services": [
+      {
+        "id": "00000000-0000-4000-8000-000000000101",
+        "title": "Synthetic freight service",
+        "summary": "Example service summary",
+        "details": "Example service detail text",
+        "active": true
+      }
+    ]
+  },
+  "portalRegistration": {
+    "name": "Test Client",
+    "company": "Example Ltd",
+    "email": "client@example.test",
+    "phone": "+254700000001",
+    "client_type": "Importer",
+    "password": "<test-only-placeholder>",
+    "terms_accepted": true
+  },
+  "portalScope": {
+    "customerA": {
+      "entity_code": "CUS-001",
+      "visible_file_refs": ["SYN-IM-001"],
+      "hidden_internal_note": "Synthetic internal-only note"
+    },
+    "customerB": {
+      "entity_code": "CUS-002",
+      "visible_file_refs": ["SYN-EX-001"]
+    }
+  },
+  "workbook": {
+    "name": "Daily logistics",
+    "column_label": "Supplier",
+    "cell_value": "Synthetic port clearance",
+    "expected_previous_value": "",
+    "row_count_limit": 100,
+    "cell_length_limit": 5000
+  },
+  "mockResponses": {
+    "registrationDeliveryFailure": {
+      "status": 503,
+      "body": {
+        "error": "Synthetic verification delivery failure"
+      }
+    },
+    "invalidPhoneCode": {
+      "status": 400,
+      "body": {
+        "error": "The code is invalid or expired."
+      }
+    },
+    "passwordRecovery": {
+      "status": 202,
+      "body": {
+        "message": "If that email has a portal account, a reset link will be sent."
+      }
+    }
+  }
+}

@@ -1,0 +1,111 @@
+batch_id: "009-module-8-hr"
+required_endpoints: []
+completed_tasks: ["009-module-8-hr"]
+blocked_tasks: []
+files_changed:
+  "009-module-8-hr":
+    - file: "db/migrations/021_hr.sql"
+      change_type: "created"
+      description: "Added additive employee and attendance tables, indexes, and HR permissions; does not update staff account records."
+    - file: "src/hr.js"
+      change_type: "created"
+      description: "Implemented employee master, account linking, port/CFS clock-in/out, filtering, and attendance report APIs."
+    - file: "src/server.js"
+      change_type: "modified"
+      description: "Mounted HR routes behind existing staff authentication and RBAC middleware."
+    - file: "src/adminSecurity.js"
+      change_type: "modified"
+      description: "Added dedicated HR read/manage route permission mapping."
+    - file: "src/dbTask.js"
+      change_type: "modified"
+      description: "Registered the HR migration for existing and fresh databases."
+    - file: "package.json"
+      change_type: "modified"
+      description: "Added the HR migration command and source syntax check."
+    - file: "public/erp/index.html"
+      change_type: "modified"
+      description: "Added an RBAC-filtered employee directory, port/CFS time tracking, and attendance report filters and summaries."
+    - file: "tests/hr.spec.js"
+      change_type: "created"
+      description: "Covered schemas, employee list/create behavior, clock-in/out, and attendance report results."
+    - file: "tests/adminSecurity.spec.js"
+      change_type: "modified"
+      description: "Verified HR route authorization mapping."
+    - file: "README.md"
+      change_type: "modified"
+      description: "Documented HR migration, capabilities, permissions, and account preservation."
+    - file: ".github/modernize/bilateral-semite-erp/checkpoints/tasks-to-impl.yaml"
+      change_type: "modified"
+      description: "Recorded task traceability and completion."
+    - file: ".github/modernize/bilateral-semite-erp/batch-report.yaml"
+      change_type: "modified"
+      description: "Recorded implementation and validation outcomes."
+upstream_artifacts_consumed:
+  "009-module-8-hr":
+    - artifact: ".github/modernize/bilateral-semite-erp/plan.md"
+      used_for: "Additive changes, preservation of existing behavior, and HR module traceability."
+    - artifact: ".github/modernize/bilateral-semite-erp/.metadata/tasks.json#009-module-8-hr"
+      used_for: "Employee master, attendance, filtering/reporting, RBAC, and staff-account preservation requirements."
+    - artifact: "db/migrations/016_admin_security.sql"
+      used_for: "Existing staff user, role/permission, and audit-log relationships."
+    - artifact: "src/adminSecurity.js"
+      used_for: "Existing staff route-to-permission policy."
+evidence_mapping:
+  "009-module-8-hr":
+    - upstream: "tasks.json#009-module-8-hr/additive employee master linked to staff users"
+      output: "db/migrations/021_hr.sql#hr_employees; src/hr.js#/employees"
+      evidence: "HR API inserts only hr_employees; test asserts no staff_users update/delete."
+    - upstream: "tasks.json#009-module-8-hr/attendance for port and CFS staff"
+      output: "src/hr.js#/attendance/clock-in and /attendance/:id/clock-out"
+      evidence: "HTTP router tests verify EAT date handling, duplicate prevention, and clock-out."
+    - upstream: "tasks.json#009-module-8-hr/filtering, reporting, and RBAC"
+      output: "src/hr.js#/employees and /attendance/report; src/adminSecurity.js#permissionForStaffRoute"
+      evidence: "Tests verify pagination/date filters, attendance summaries, and HR read/manage permission mapping."
+traceability:
+  - requirement: "PDF 168.1: additive employee records linked to staff users; port/CFS attendance time tracking, filters, reporting, and RBAC; preserve existing staff accounts"
+    plan_item: "Module 8 employee master and attendance"
+    task: "009-module-8-hr"
+    files:
+      - "db/migrations/021_hr.sql"
+      - "src/hr.js"
+      - "src/server.js"
+      - "src/adminSecurity.js"
+      - "src/dbTask.js"
+      - "public/erp/index.html"
+      - "tests/hr.spec.js"
+      - "tests/adminSecurity.spec.js"
+      - "README.md"
+    status: "completed"
+protocol_violation: false
+errors: []
+warnings:
+  - severity: "MEDIUM"
+    message: "No PostgreSQL test database was available; migration execution and live database-backed endpoint probes were not run."
+endpoint_probes:
+  - method: GET
+    path: /api/staff/hr/employees
+    status: 200
+    result: "PASS (mocked router HTTP test)"
+  - method: POST
+    path: /api/staff/hr/employees
+    status: 201
+    result: "PASS (mocked router HTTP test)"
+  - method: POST
+    path: /api/staff/hr/attendance/clock-in
+    status: 201
+    result: "PASS (mocked router HTTP test)"
+  - method: POST
+    path: /api/staff/hr/attendance/:id/clock-out
+    status: 200
+    result: "PASS (mocked router HTTP test)"
+  - method: GET
+    path: /api/staff/hr/attendance/report
+    status: 200
+    result: "PASS (mocked router HTTP test)"
+test_results:
+  "009-module-8-hr":
+    command: "npm.cmd run build && npm.cmd test -- --reporter=dot; ERP inline JavaScript syntax; git diff --check"
+    passed: 35
+    failed: 0
+    skipped: 0
+    failures: []

@@ -1,0 +1,562 @@
+metadata:
+  generated: "2026-12-12"
+  source_tasks: ".github/modernize/bilateral-semite-erp/.metadata/tasks.json"
+  last_updated: "2026-12-12"
+
+summary:
+  total_tasks: 11
+  completed_tasks: 9
+  in_progress_tasks: 0
+  pending_tasks: 2
+  completion_percentage: 81.82
+
+tasks:
+  - task_id: "001-setup-baseline"
+    description: "Freeze the existing Alkabar ERP baseline before implementation."
+    status: "completed"
+    implementation:
+      files_changed: []
+    verification:
+      build_passed: true
+      test_results:
+        command: "Baseline snapshot validation; Vitest"
+        passed: 4
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "Completed by the coordinator before this implementation batch."
+    upstream_trace:
+      plan_item: "Verification baseline"
+      requirements: ["Preserve existing behavior and data"]
+      full_trace: "Baseline preservation → 001-setup-baseline → frozen behavior specification"
+  - task_id: "002-module-7-admin-security"
+    description: "Build Module 7 admin security and governance capabilities."
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "db/migrations/016_admin_security.sql"
+          changes:
+            - change_type: "added"
+              description: "Add roles, permissions, workflow templates, preview sessions, and append-only audit enforcement."
+        - file: "src/adminSecurity.js"
+          changes:
+            - change_type: "added"
+              description: "Map staff routes to permission keys and validate 44/51-step workflows."
+        - file: "src/server.js"
+          changes:
+            - change_type: "modified"
+              description: "Apply RBAC and expose staff user/role/workflow/audit/portal-preview endpoints."
+        - file: "src/createAdmin.js"
+          changes:
+            - change_type: "modified"
+              description: "Keep CLI admin provisioning compatible with RBAC and append bootstrap audit events."
+        - file: "src/dbTask.js"
+          changes:
+            - change_type: "modified"
+              description: "Register migration and apply it to fresh schemas."
+        - file: "package.json"
+          changes:
+            - change_type: "modified"
+              description: "Add migration script."
+        - file: "public/erp/index.html"
+          changes:
+            - change_type: "modified"
+              description: "Expose staff user/role/workflow/audit/preview administration in the ERP."
+        - file: "tests/adminSecurity.spec.js"
+          changes:
+            - change_type: "added"
+              description: "Cover permission routing and valid/invalid workflow step counts."
+        - file: "README.md"
+          changes:
+            - change_type: "modified"
+              description: "Document the new migration and administration model."
+    verification:
+      build_passed: true
+      test_results:
+        command: "npm.cmd test"
+        passed: 10
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "JavaScript syntax and inline ERP script parsing passed. Database migration and HTTP endpoint probes were not run because no test database was available."
+    upstream_trace:
+      plan_item: "Foundation: RBAC, immutable audit, users/roles/workflow settings"
+      requirements: ["PDF 167.7"]
+      full_trace: "PDF 167.7 → Foundation RBAC and governance → 002-module-7-admin-security → admin security APIs/UI, migration, and tests"
+  - task_id: "003-module-6-system-master-data"
+    description: "Add reusable entity and finance master-data management."
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "db/migrations/017_system_master_data.sql"
+          changes:
+            - change_type: "added"
+              description: "Add entity role tables and additive TIN/PIN, GL, profit-center, terms, credit, and approval fields."
+        - file: "src/masterData.js"
+          changes:
+            - change_type: "added"
+              description: "Add Zod schemas for reusable entity roles and finance master data."
+        - file: "src/server.js"
+          changes:
+            - change_type: "modified"
+              description: "Add role assignment APIs and extended paginated/searchable entity create/read/update behavior."
+        - file: "src/dbTask.js"
+          changes:
+            - change_type: "modified"
+              description: "Register and include the system master-data migration in fresh schemas."
+        - file: "public/erp/index.html"
+          changes:
+            - change_type: "modified"
+              description: "Add role tabs and TIN/PIN, GL, profit-center, terms, standing, and approval controls."
+        - file: "tests/masterData.spec.js"
+          changes:
+            - change_type: "added"
+              description: "Test reusable role and finance field validation."
+    verification:
+      build_passed: true
+      test_results:
+        command: "npm.cmd test"
+        passed: 12
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "Vitest, JavaScript build, and ERP inline-script parsing pass. No live PostgreSQL database or HTTP endpoint was available."
+    upstream_trace:
+      plan_item: "Foundation: reusable entity and finance master data"
+      requirements: ["PDF 156.1-156.3"]
+      full_trace: "PDF 156.1-156.3 → Module 6 master data → 003-module-6-system-master-data → migration, APIs, UI, and tests"
+  - task_id: "004-module-1-dashboard"
+    description: "Implement Module 1 operations control-tower dashboard."
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "src/dashboard.js"
+          changes:
+            - change_type: "added"
+              description: "Add validated dashboard operation filters and safe server-side pagination for four operational views."
+        - file: "src/server.js"
+          changes:
+            - change_type: "modified"
+              description: "Add the staff-authorized dashboard operations endpoint and EAT month boundary for dashboard statistics."
+        - file: "src/adminSecurity.js"
+          changes:
+            - change_type: "modified"
+              description: "Map dashboard routes to staff.operations.read."
+        - file: "public/erp/index.html"
+          changes:
+            - change_type: "modified"
+              description: "Implement EAT context, shortcuts, category cards, collapsible statistics, filters, and paginated active operations views."
+        - file: "tests/dashboard.spec.js"
+          changes:
+            - change_type: "added"
+              description: "Test dashboard query validation, pagination, separate total counts, and parameterized filters."
+        - file: "tests/adminSecurity.spec.js"
+          changes:
+            - change_type: "modified"
+              description: "Cover dashboard route permission mapping."
+        - file: "package.json"
+          changes:
+            - change_type: "modified"
+              description: "Add the dashboard module to build syntax checks."
+        - file: "README.md"
+          changes:
+            - change_type: "modified"
+              description: "Document dashboard views, EAT context, and read-only derivation from existing operational data."
+    verification:
+      build_passed: true
+      test_results:
+        command: "npm.cmd test"
+        passed: 14
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "JavaScript build, ERP inline-script parsing, and git diff --check pass. No database was connected; live SQL/API queries were not run."
+    upstream_trace:
+      plan_item: "Core operations: dashboard and work queues"
+      requirements: ["PDF 61.1-61.5"]
+      full_trace: "PDF 61.1-61.5 → Core operations control tower → 004-module-1-dashboard → read-only paginated dashboard API, ERP UI, and focused tests"
+
+  - task_id: "005-module-3-operations"
+    description: "Extend Module 3 operations files, milestones, exceptions and tracking."
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "db/migrations/018_operations_management.sql"
+          changes:
+            - change_type: "added"
+              description: "Additive job/work-order tracking, milestone definitions, delay exceptions, calendar events, document register, 20/18-field foundations, declarations and effective-dated estimate rules."
+        - file: "src/operations.js"
+          changes:
+            - change_type: "added"
+              description: "Operations validation schemas and estimate-only KRA/CET worksheet calculation."
+        - file: "src/server.js"
+          changes:
+            - change_type: "modified"
+              description: "Add RBAC operations APIs for work orders, milestones, delays, calendar, documents, declarations and estimate rules."
+        - file: "src/dbTask.js"
+          changes:
+            - change_type: "modified"
+              description: "Register migration 018 for existing databases and fresh schemas."
+        - file: "tests/operations.spec.js"
+          changes:
+            - change_type: "added"
+              description: "Test work-order/calendar validation and estimate-only effective-dated calculation."
+    verification:
+      build_passed: true
+      test_results:
+        command: "npm.cmd run build && npm.cmd test"
+        passed: 16
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "Build and Vitest pass. No live PostgreSQL migration or endpoint probe was run."
+    upstream_trace:
+      plan_item: "Core operations and control"
+      requirements: ["PDF 103.1-123.7"]
+      full_trace: "PDF 103.1-123.7 → operations lifecycle and estimate-only controls → 005-module-3-operations → additive migration, API routes, and tests"
+
+  - task_id: "006-module-2-crm-portal"
+    description: "Complete Module 2 CRM and audited client-portal preview."
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "db/migrations/019_crm_portal_preview.sql"
+          changes:
+            - change_type: "added"
+              description: "Add lead conversion fields, customer role enum compatibility, and append-only preview audit events."
+        - file: "src/crmPortal.js"
+          changes:
+            - change_type: "added"
+              description: "Add lead and preview audit validation."
+        - file: "src/server.js"
+          changes:
+            - change_type: "modified"
+              description: "Add lead conversion and RLS-scoped, read-only, audited preview behavior."
+        - file: "public/erp/index.html"
+          changes:
+            - change_type: "modified"
+              description: "Add lead conversion controls and persistent preview banner."
+        - file: "tests/crmPortal.spec.js"
+          changes:
+            - change_type: "added"
+              description: "Test CRM lead, entity role, and preview audit validation."
+    verification:
+      build_passed: true
+      test_results:
+        command: "npm.cmd run build && npm.cmd test -- --reporter=dot"
+        passed: 19
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "Build and Vitest pass. No live PostgreSQL migration or HTTP endpoint probe was available."
+    upstream_trace:
+      plan_item: "Control and commerce"
+      requirements: ["PDF 82.1-82.4"]
+      full_trace: "PDF 82.1-82.4 → CRM and audited preview → 006-module-2-crm-portal → migration, API, ERP UI, and tests"
+  - task_id: "007-module-4-finance"
+    description: "Add Module 4 estimates, costing and finance foundations."
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "db/migrations/020_finance_foundations.sql"
+          changes:
+            - change_type: "added"
+              description: "Add estimates, finance events, receivable/payable and bill records, chart of accounts, close periods, effective-dated tax versions, reconciliation hooks, and fixed-asset depreciation without replacing existing invoices or cost lines."
+        - file: "src/finance.js"
+          changes:
+            - change_type: "added"
+              description: "Validate finance records and calculate estimate tax snapshots and straight-line depreciation."
+        - file: "src/financeRoutes.js"
+          changes:
+            - change_type: "added"
+              description: "Add staff-RBAC finance routes for estimates, events, billing, payments, statements, profitability, account configuration, close periods, reconciliation, and assets."
+        - file: "src/server.js"
+          changes:
+            - change_type: "modified"
+              description: "Mount finance routes and create receivable records for legacy invoice issuance while preserving the original response shape."
+        - file: "src/adminSecurity.js"
+          changes:
+            - change_type: "modified"
+              description: "Map finance GET endpoints to read permission and mutations to finance manage permission."
+        - file: "src/dbTask.js"
+          changes:
+            - change_type: "modified"
+              description: "Register migration 020 and apply it for fresh schemas."
+        - file: "package.json"
+          changes:
+            - change_type: "modified"
+              description: "Add finance migration command and JavaScript syntax checks."
+        - file: "public/erp/index.html"
+          changes:
+            - change_type: "modified"
+              description: "Expose finance estimate, event, invoice, receivable, payable, statement, account, close, tax, reconciliation, asset, and profitability views."
+        - file: "tests/finance.spec.js"
+          changes:
+            - change_type: "added"
+              description: "Test effective tax snapshots, estimate calculations, asset validation, and depreciation limits."
+        - file: "tests/adminSecurity.spec.js"
+          changes:
+            - change_type: "modified"
+              description: "Test finance read/write permission mapping."
+        - file: "README.md"
+          changes:
+            - change_type: "modified"
+              description: "Document finance migration ordering, capabilities, and estimate-only tax constraints."
+        - file: ".github/modernize/bilateral-semite-erp/batch-report.yaml"
+          changes:
+            - change_type: "modified"
+              description: "Record task 007 implementation and verification."
+        - file: ".github/modernize/bilateral-semite-erp/checkpoints/tasks-to-impl.yaml"
+          changes:
+            - change_type: "modified"
+              description: "Record task 007 traceability and mark it complete."
+    verification:
+      build_passed: true
+      test_results:
+        command: "npm.cmd run build && npm.cmd test -- --reporter=dot; ERP inline script node --check"
+        passed: 22
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "Build, Vitest, inline ERP JavaScript syntax, and git diff --check pass. No PostgreSQL test database was used, so migration execution and live HTTP/database integration were not run."
+    upstream_trace:
+      plan_item: "Finance: estimates, job costing, invoicing, receivable/payable, tax, reconciliation, and fixed assets"
+      requirements: ["PDF 134.1-145.5", "Preserve existing invoice and costing behavior"]
+      full_trace: "PDF 134.1-145.5 → Finance foundations → 007-module-4-finance → additive migration, RBAC APIs, ERP screens, and focused tests"
+  - task_id: "008-module-5-reports"
+    description: "Build Module 5 operations and finance report suite."
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "src/reports.js"
+          changes:
+            - change_type: "added"
+              description: "Add validated operations/finance reports, domain-aware RBAC, entity/date filters, and CSV/XLS/PDF/print renderers."
+        - file: "src/server.js"
+          changes:
+            - change_type: "modified"
+              description: "Mount report catalog, report-data, and filtered export endpoints while preserving the existing Job Status route."
+        - file: "public/erp/index.html"
+          changes:
+            - change_type: "modified"
+              description: "Add role-filtered report suite, KPI summaries, entity/date/status/workflow filters, and CSV/Excel/PDF/print actions."
+        - file: "tests/reports.spec.js"
+          changes:
+            - change_type: "added"
+              description: "Test report filters, permission separation, safe exports, and authorized HTTP export routes."
+        - file: "tests/adminSecurity.spec.js"
+          changes:
+            - change_type: "modified"
+              description: "Cover report catalog and export route RBAC mapping."
+        - file: "package.json"
+          changes:
+            - change_type: "modified"
+              description: "Include the reports module in the existing syntax-check build."
+        - file: "README.md"
+          changes:
+            - change_type: "modified"
+              description: "Document available reports, domain permissions, and filtered export behavior."
+    verification:
+      build_passed: true
+      test_results:
+        command: "npm.cmd run build && npm.cmd test -- --reporter=dot; ERP inline script node --check; git diff --check"
+        passed: 27
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "Build, full Vitest suite, ERP inline JavaScript syntax, and whitespace checks pass. No PostgreSQL test database was available, so live query execution was not verified."
+    upstream_trace:
+      plan_item: "Insight and HR: operations/report suite and finance-fed reports"
+      requirements: ["PDF 145.1-145.3", "RBAC/entity-scoped CSV, Excel, PDF, and print exports"]
+      full_trace: "PDF 145.1-145.3 → operations and finance reporting → 008-module-5-reports → report APIs, ERP report suite, scoped exports, and focused tests"
+  - task_id: "009-module-8-hr"
+    description: "Implement Module 8 employee master and attendance."
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "db/migrations/021_hr.sql"
+          changes:
+            - change_type: "added"
+              description: "Add employee and port/CFS attendance tables, indexes, and HR read/manage permissions without changing staff-account records."
+        - file: "src/hr.js"
+          changes:
+            - change_type: "added"
+              description: "Add validated employee, attendance, filtered reporting, time-clock APIs, and mutation audit events."
+        - file: "src/server.js"
+          changes:
+            - change_type: "modified"
+              description: "Mount HR endpoints behind staff authentication and permission checks."
+        - file: "src/adminSecurity.js"
+          changes:
+            - change_type: "modified"
+              description: "Map HR reads, management, and staff-account selection to explicit HR permissions."
+        - file: "src/dbTask.js"
+          changes:
+            - change_type: "modified"
+              description: "Register the HR migration and include it in fresh schema creation."
+        - file: "package.json"
+          changes:
+            - change_type: "modified"
+              description: "Add the HR migration command and HR module syntax check."
+        - file: "public/erp/index.html"
+          changes:
+            - change_type: "modified"
+              description: "Add role-protected employee directory, port/CFS clock-in/out, filters, and attendance report summaries."
+        - file: "tests/hr.spec.js"
+          changes:
+            - change_type: "added"
+              description: "Test HR validation, filtering/pagination, additive employee creation, attendance clocking, and reporting."
+        - file: "tests/adminSecurity.spec.js"
+          changes:
+            - change_type: "modified"
+              description: "Cover HR route read/manage permission mapping."
+        - file: "README.md"
+          changes:
+            - change_type: "modified"
+              description: "Document HR migration order, attendance behavior, RBAC, and staff-account preservation."
+    verification:
+      build_passed: true
+      test_results:
+        command: "npm.cmd run build && npm.cmd test -- --reporter=dot; ERP inline JavaScript syntax; git diff --check"
+        passed: 35
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "Build, full Vitest suite, ERP inline JavaScript syntax, and whitespace checks pass. No PostgreSQL test database was available, so the migration and live DB endpoint behavior were not exercised."
+    upstream_trace:
+      plan_item: "Insight and HR: employee master and port/CFS attendance"
+      requirements: ["PDF 168.1", "Additive employee master records linked to staff users", "Attendance time tracking, filtering, reporting, and RBAC", "Preserve existing staff-account records"]
+      full_trace: "PDF 168.1 → HR foundations → 009-module-8-hr → additive migration, RBAC APIs, ERP employee/attendance screens, and focused tests"
+
+pending_tasks:
+  - task_id: "010-integrationTest"
+    description: "Build integration tests and post-change verification."
+    blocked_by:
+      - "002-module-7-admin-security"
+      - "003-module-6-system-master-data"
+      - "004-module-1-dashboard"
+      - "005-module-3-operations"
+      - "006-module-2-crm-portal"
+      - "007-module-4-finance"
+      - "008-module-5-reports"
+      - "009-module-8-hr"
+    priority: "P1"
+  - task_id: "011-security-cve-remediation"
+    description: "Scan dependencies and review RBAC and audit security."
+    blocked_by: ["010-integrationTest"]
+    priority: "P1"
+
+untracked_changes: []
+
+traceability_chain:
+  - chain_id: "TRACE-M7-ADMIN-SECURITY"
+    requirement: "PDF 167.7"
+    plan_phase: "Foundation"
+    plan_item: "RBAC, immutable audit, users/roles/workflow settings"
+    tasks: ["002-module-7-admin-security"]
+    files:
+      - "db/migrations/016_admin_security.sql"
+      - "src/adminSecurity.js"
+      - "src/server.js"
+      - "public/erp/index.html"
+      - "tests/adminSecurity.spec.js"
+    status: "complete"
+  - chain_id: "TRACE-M6-SYSTEM-MASTER-DATA"
+    requirement: "PDF 156.1-156.3"
+    plan_phase: "Foundation"
+    plan_item: "Reusable entity and finance master data"
+    tasks: ["003-module-6-system-master-data"]
+    files:
+      - "db/migrations/017_system_master_data.sql"
+      - "src/masterData.js"
+      - "src/server.js"
+      - "src/dbTask.js"
+      - "public/erp/index.html"
+      - "tests/masterData.spec.js"
+    status: "complete"
+  - chain_id: "TRACE-M1-OPERATIONS-CONTROL-TOWER"
+    requirement: "PDF 61.1-61.5"
+    plan_phase: "Core operations"
+    plan_item: "Operations control tower, work queues, and EAT context"
+    tasks: ["004-module-1-dashboard"]
+    files:
+      - "src/dashboard.js"
+      - "src/server.js"
+      - "src/adminSecurity.js"
+      - "public/erp/index.html"
+      - "tests/dashboard.spec.js"
+    status: "complete"
+  - chain_id: "TRACE-M3-OPERATIONS"
+    requirement: "PDF 103.1-123.7"
+    plan_phase: "Core operations"
+    plan_item: "Job/work-order, milestone, exception, calendar, document and estimate foundations"
+    tasks: ["005-module-3-operations"]
+    files:
+      - "db/migrations/018_operations_management.sql"
+      - "src/operations.js"
+      - "src/server.js"
+      - "tests/operations.spec.js"
+    status: "complete"
+  - chain_id: "TRACE-M2-CRM-PORTAL"
+    requirement: "PDF 82.1-82.4"
+    plan_phase: "Control and commerce"
+    plan_item: "CRM lead pipeline and audited read-only portal preview"
+    tasks: ["006-module-2-crm-portal"]
+    files:
+      - "db/migrations/019_crm_portal_preview.sql"
+      - "src/crmPortal.js"
+      - "src/server.js"
+      - "public/erp/index.html"
+      - "tests/crmPortal.spec.js"
+    status: "complete"
+  - chain_id: "TRACE-M4-FINANCE"
+    requirement: "PDF 134.1-145.5"
+    plan_phase: "Finance"
+    plan_item: "Estimates, job finances, AR/AP, statements, close, tax, reconciliation, assets, and profitability"
+    tasks: ["007-module-4-finance"]
+    files:
+      - "db/migrations/020_finance_foundations.sql"
+      - "src/finance.js"
+      - "src/financeRoutes.js"
+      - "src/server.js"
+      - "src/adminSecurity.js"
+      - "src/dbTask.js"
+      - "public/erp/index.html"
+      - "tests/finance.spec.js"
+    status: "complete"
+  - chain_id: "TRACE-M5-REPORTS"
+    requirement: "PDF 145.1-145.3"
+    plan_phase: "Insight and HR"
+    plan_item: "Operations/finance reports and filtered exports"
+    tasks: ["008-module-5-reports"]
+    files:
+      - "src/reports.js"
+      - "src/server.js"
+      - "public/erp/index.html"
+      - "tests/reports.spec.js"
+      - "tests/adminSecurity.spec.js"
+      - "README.md"
+    status: "complete"
+  - chain_id: "TRACE-M8-HR"
+    requirement: "PDF 168.1"
+    plan_phase: "Insight and HR"
+    plan_item: "Employee master records and port/CFS attendance"
+    tasks: ["009-module-8-hr"]
+    files:
+      - "db/migrations/021_hr.sql"
+      - "src/hr.js"
+      - "src/server.js"
+      - "src/adminSecurity.js"
+      - "src/dbTask.js"
+      - "public/erp/index.html"
+      - "tests/hr.spec.js"
+      - "tests/adminSecurity.spec.js"
+      - "README.md"
+    status: "complete"
+
+validation:
+  passed: true
+  errors: []
+  warnings:
+    - "PostgreSQL migration execution and HTTP endpoint integration tests require a dedicated test database."
+  blocking_issues: []
