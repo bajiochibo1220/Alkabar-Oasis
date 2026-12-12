@@ -52,7 +52,7 @@ export function permissionForStaffRoute(method, pathname) {
     return staffPermission("staff.workbooks", verb);
   if (/^\/(?:files|trips|documents)(?:\/|$)/.test(pathname))
     return staffPermission("staff.operations", verb);
-  return "staff.access";
+  return null;
 }
 
 export const workflowStepSchema = z

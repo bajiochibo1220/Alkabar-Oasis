@@ -35,8 +35,9 @@ describe("staff RBAC route permissions", () => {
     expect(permissionForStaffRoute("GET", "/dashboard/operations")).toBe("staff.operations.read");
   });
 
-  it("requires the general staff permission for unmatched routes", () => {
-    expect(permissionForStaffRoute("GET", "/unmapped-route")).toBe("staff.access");
+  it("denies routes that do not have an explicit permission mapping", () => {
+    expect(permissionForStaffRoute("GET", "/unmapped-route")).toBeNull();
+    expect(permissionForStaffRoute("GET", "/USERS")).toBeNull();
   });
 });
 
