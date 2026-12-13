@@ -1218,6 +1218,14 @@
         if (persist) { try { localStorage.setItem("alkabar-erp-theme", value); } catch {} }
       }
       try { setErpTheme(localStorage.getItem("alkabar-erp-theme") || "light", false); } catch { setErpTheme("light", false); }
+      const canAdminPermission = (permission) =>
+        U?.role === "admin" || (U?.permissions || []).includes(permission);
+      const canViewEntityBankAccount = () =>
+        U?.permissions?.includes("staff.finance.read") ||
+        (!U?.permissions?.length && ["admin", "ops_manager", "finance"].includes(U?.role));
+      const canManageEntityBankAccount = () =>
+        U?.permissions?.includes("staff.finance.manage") ||
+        (!U?.permissions?.length && ["admin", "ops_manager", "finance"].includes(U?.role));
       const NAV = [
         ["Dashboard", "dash"],
         ["CRM", [
@@ -3336,14 +3344,6 @@ ${tbl(["Company","Contact","Source","Est. Value","Status","Assigned to","Actions
                 return value !== undefined && value !== null && value !== "";
               }),
             );
-      const canAdminPermission = (permission) =>
-            U?.role === "admin" || (U?.permissions || []).includes(permission);
-      const canViewEntityBankAccount = () =>
-            U?.permissions?.includes("staff.finance.read") ||
-            (!U?.permissions?.length && ["admin", "ops_manager", "finance"].includes(U?.role));
-      const canManageEntityBankAccount = () =>
-            U?.permissions?.includes("staff.finance.manage") ||
-            (!U?.permissions?.length && ["admin", "ops_manager", "finance"].includes(U?.role));
             const values = populatedRows.map((row) => [
               row.job_ref || "",
               ...workbook.columns.map((column) => row.cells[column.id] ?? ""),
