@@ -18,7 +18,14 @@ describe("staff RBAC route permissions", () => {
 
   it("uses separate read and write permissions for staff accounts and reports", () => {
     expect(permissionForStaffRoute("GET", "/users")).toBe("staff.users.read");
+    expect(permissionForStaffRoute("POST", "/users")).toBe("staff.users.manage");
     expect(permissionForStaffRoute("DELETE", "/users/abc")).toBe("staff.users.manage");
+    expect(permissionForStaffRoute("GET", "/roles")).toBe("staff.roles.manage");
+    expect(permissionForStaffRoute("POST", "/roles")).toBe("staff.roles.manage");
+    expect(permissionForStaffRoute("GET", "/permissions")).toBe("staff.roles.manage");
+    expect(permissionForStaffRoute("GET", "/workflow-settings")).toBe("staff.workflow.manage");
+    expect(permissionForStaffRoute("PUT", "/workflow-settings")).toBe("staff.workflow.manage");
+    expect(permissionForStaffRoute("GET", "/audit-logs")).toBe("staff.audit.read");
     expect(permissionForStaffRoute("GET", "/reports/job-status")).toBe("staff.reports.read");
     expect(permissionForStaffRoute("GET", "/reports/catalog")).toBe("staff.reports.read");
     expect(permissionForStaffRoute("GET", "/reports/dso/export")).toBe("staff.reports.read");

@@ -465,6 +465,60 @@ const reportDefinitions = {
 const reportColumns = (definition) =>
   definition.columns.map(([key, label]) => ({ key, label }));
 
+const jobStatusWorkOrderFilterSchema = z.object({
+  workflow: z.string().trim().max(80).optional(),
+  customer: z.string().uuid().optional(),
+  entity_id: z.string().uuid().optional(),
+  status: z.enum(["active", "completed", "closed"]).optional(),
+  from: z.string().date().optional(),
+  to: z.string().date().optional(),
+}).strict().refine((filters) => !filters.from || !filters.to || filters.from <= filters.to, {
+  path: ["to"],
+  message: "Must not precede from",
+});
+const parseJobStatusWorkOrderFilters = (query) => {
+  const { format: _format, ...filters } = query;
+  return jobStatusWorkOrderFilterSchema.parse(filters);
+};
+
+const jobStatusWorkOrderSql = `SELECT w.id AS work_order_id,f.id AS file_id,ev.id AS event_id,
+    w.wo_no,w.container_no,f.ref AS job_ref,f.workflow,e.name AS customer,
+    coalesce(nullif(ev.public_note,''),ev.name,'No event recorded') AS last_event,
+    coalesce(w.next_action,'') AS next_action,ev.occurred_at AS event_at,f.status
+  FROM job_files f JOIN entities e ON e.id=f.customer_id
+  JOIN work_orders w ON w.file_id=f.id
+  LEFT JOIN LATERAL (
+    SELECT t.id,st.name,t.public_note,t.occurred_at FROM tracking_events t
+    JOIN milestone_stages st ON st.code=t.stage
+    WHERE t.file_id=f.id ORDER BY t.occurred_at DESC,t.id DESC LIMIT 1
+  ) ev ON true
+  WHERE ($1::text IS NULL OR f.workflow=$1) AND ($2::uuid IS NULL OR f.customer_id=$2)
+    AND ($3::text IS NULL OR f.status=$3) AND ($4::date IS NULL OR coalesce(ev.occurred_at,f.opened_at)::date >= $4)
+    AND ($5::date IS NULL OR coalesce(ev.occurred_at,f.opened_at)::date <= $5)
+  ORDER BY f.workflow,e.name,f.ref,w.wo_no LIMIT 2000`;
+
+const jobStatusWorkOrderColumns = [
+  { key: "wo_no", label: "WO #" },
+  { key: "container_no", label: "Container no." },
+  { key: "job_ref", label: "Job / T/D number" },
+  { key: "customer", label: "Customer" },
+  { key: "last_event", label: "Last event recorded" },
+  { key: "next_action", label: "Next action" },
+  { key: "event_at", label: "Event timestamp" },
+  { key: "status", label: "Status" },
+];
+
+async function getJobStatusWorkOrderRows(pool, filters) {
+  const result = await pool.query(jobStatusWorkOrderSql, [
+    filters.workflow || null,
+    filters.customer || filters.entity_id || null,
+    filters.status || null,
+    filters.from || null,
+    filters.to || null,
+  ]);
+  return result.rows;
+}
+
 export function parseReportFilters(input) {
   return reportFilterSchema.parse(input);
 }
@@ -657,6 +711,32 @@ export function createReportsRouter({ pool, need }) {
   };
   router.get("/catalog", need(), async (req, res) => {
     res.json(getReportCatalog(req.staff));
+  });
+  router.get("/job-status/export", need(), async (req, res) => {
+    const filters = parseJobStatusWorkOrderFilters(req.query);
+    const format = z.enum(["csv", "excel", "pdf", "print"]).parse(req.query.format);
+    const rows = await getJobStatusWorkOrderRows(pool, filters);
+    const report = {
+      title: "Job Status Report",
+      description: "Work orders grouped by workflow and their current (last) milestone event.",
+      count: rows.length,
+      columns: jobStatusWorkOrderColumns,
+      rows,
+    };
+    if (format === "csv") {
+      res.type("text/csv").attachment("alkabar-job-status.csv").send(reportCsv(report));
+    } else if (format === "excel") {
+      res.type("application/vnd.ms-excel").attachment("alkabar-job-status.xls").send(reportExcelHtml(report));
+    } else if (format === "pdf") {
+      res.type("application/pdf").attachment("alkabar-job-status.pdf").send(reportPdf(report));
+    } else {
+      res.type("html").send(reportPrintHtml(report));
+    }
+  });
+  router.get("/job-status", need(), async (req, res) => {
+    const filters = parseJobStatusWorkOrderFilters(req.query);
+    const rows = await getJobStatusWorkOrderRows(pool, filters);
+    res.json({ rows, count: rows.length });
   });
   router.get("/:reportId/export", need(), async (req, res) => {
     const reportId = z.string().regex(/^[a-z0-9-]+$/).parse(req.params.reportId);

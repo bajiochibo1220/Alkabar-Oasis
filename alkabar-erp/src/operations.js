@@ -50,6 +50,7 @@ export const delayExceptionSchema = z.object({
   work_order_id: z.string().uuid().nullable().optional(),
   reason: z.string().trim().min(3).max(1000),
   cause_code: z.string().trim().max(80).nullable().optional(),
+  severity: z.enum(["low", "medium", "high", "critical"]).default("medium"),
   status: z.enum(["open", "monitoring", "resolved", "cancelled"]).default("open"),
   resolution_note: z.string().trim().max(1000).nullable().optional(),
 });

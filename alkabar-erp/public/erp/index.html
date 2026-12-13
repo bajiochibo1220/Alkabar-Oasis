@@ -130,6 +130,13 @@
         padding: 11px 18px;
         color: #dfe3ff;
       }
+      .nav-admin-icon {
+        display: inline-block;
+        width: 22px;
+        margin-right: 7px;
+        color: #b6c4dc;
+        text-align: center;
+      }
       .dd > div a:hover,
       .dd > div a.on {
         background: rgba(255, 255, 255, 0.08);
@@ -711,10 +718,16 @@
       @media(max-width:1100px) { .tower-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } }
       .calendar-scroll { overflow-x:auto; }
       .calendar-grid { display:grid; grid-template-columns:repeat(7,minmax(110px,1fr)); min-width:790px; gap:5px; }
-      .calendar-day { min-height:104px; padding:7px; border:1px solid var(--bd); border-radius:8px; background:var(--card); }
+      .calendar-day { min-height:104px; padding:7px; border:1px solid var(--bd); border-radius:8px; background:var(--card); cursor:pointer; }
       .calendar-day.today { border-color:var(--ac); box-shadow:inset 0 0 0 1px var(--ac); }
+      .calendar-day.selected { background:rgba(39,112,185,.08); }
       .calendar-day.outside { opacity:.55; }
       .calendar-event { display:block; margin-top:5px; padding:4px 5px; border-radius:5px; background:rgba(242,106,27,.12); font-size:11px; overflow-wrap:anywhere; }
+      .calendar-controls,.calendar-categories { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+      .calendar-layout { display:grid; grid-template-columns:minmax(0,3fr) minmax(230px,1fr); gap:12px; align-items:start; }
+      .calendar-category.on { color:#fff; background:var(--navy); }
+      .calendar-day-event { margin:8px 0; padding:9px; border:1px solid var(--bd); border-radius:8px; background:var(--card); }
+      @media(max-width:900px) { .calendar-layout { grid-template-columns:1fr; } }
       @media(max-width:700px) { .tower-hero { align-items:flex-start; flex-direction:column; } .tower-categories { grid-template-columns:repeat(2,minmax(0,1fr)); } }
       body.open .top { z-index:60; }
       @media(max-width:1040px) {
@@ -823,6 +836,14 @@
       .report-sidebar-group { padding:6px 0; border-top:1px solid var(--bd); }
       .report-sidebar-group>b { display:block; padding:6px 14px 2px; color:var(--mu); font-size:10px; letter-spacing:.06em; text-transform:uppercase; }
       .report-content { min-width:0; }
+      .report-last-event { color:#27834b; font-weight:600; }
+      .report-job-status-toolbar { display:flex; flex-wrap:wrap; gap:7px; }
+      .report-job-status-filters { display:grid; grid-template-columns:repeat(5,minmax(120px,1fr)); gap:10px; align-items:end; }
+      .report-job-status-filters label { font-size:11px; }
+      .report-job-status-results h2 { margin:0; }
+      .report-workflow-group>.row { border-left:3px solid var(--ac); padding-left:10px; }
+      .report-status-table th { font-size:10px; text-transform:uppercase; white-space:nowrap; }
+      .report-status-next-action { display:inline-block; padding:3px 8px; border:1px solid var(--bd); border-radius:14px; background:var(--bg); }
       .portal-preview-shell { display:grid; grid-template-columns:220px minmax(0,1fr); min-height:calc(100vh - 180px); overflow:hidden; background:#f7f9fc; border:1px solid var(--bd); border-radius:9px; }
       .portal-preview-nav { display:flex; flex-direction:column; gap:4px; padding:16px 10px; background:#10395f; color:#fff; }
       .portal-preview-brand { display:flex; align-items:center; gap:10px; margin:0 6px 20px; padding:6px; overflow:hidden; }
@@ -930,6 +951,7 @@
         .report-sidebar { position:static; display:flex; gap:4px; overflow-x:auto; padding:8px; }
         .report-sidebar h2 { display:none; }
         .report-sidebar a { flex:none; white-space:nowrap; border-radius:5px; }
+        .report-job-status-filters { grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); }
         .portal-preview-shell { grid-template-columns:1fr; }
         .portal-preview-nav { display:flex; flex-direction:row; overflow-x:auto; padding:8px; }
         .portal-preview-brand,.portal-preview-readonly { display:none; }
@@ -1027,15 +1049,15 @@
         SITE = { settings: {}, services: [], stages: [] },
         tab = "ms",
         q = "",
-        er = "customer",
+        er = "",
         pu = "pending",
         fileFilter = { search: "", workflow: "", file_type: "", status: "", clerk: "" },
         entityFilter = { search: "", role: "", active: "", country: "", credit_standing: "", finance_approval_status: "" },
         entityView = "list",
-        systemEntitySearch = "",
+        systemEntityFilters = { search: "", country: "", finance_approval_status: "", credit_standing: "", active: "" },
         systemEntityPage = 1,
         leadFilter = { search: "", status: "", source: "" };
-      let reportFilter = { workflow: "", customer: "", status: "", from: "", to: "" };
+      let reportFilter = { workflow: "", customer: "", status: "active", from: "", to: "" };
       let missingDocsFilter = { entity_id: "", from: "", to: "", status: "", workflow: "" };
       let hrEmployeeFilter = { search: "", status: "", location: "", page: 1 },
         hrAttendanceFilter = { employee_id: "", location: "", from: "", to: "", page: 1 };
@@ -1050,6 +1072,7 @@
         selectedWorkbookRowId = null,
         workbookExpansionPromise = null,
         portalPreviewId = sessionStorage.getItem("portalPreviewId"),
+        portalPreviewEntitySelection = "",
         portalPreviewSection = "dashboard",
         portalPreviewData = null,
         portalPreviewSearch = "",
@@ -1058,11 +1081,14 @@
         portalPreviewCurrentFileId = "",
         eatClockRefreshTimer = null,
         financeStatementEntity = "",
+        financeBillEntity = "",
         dashboardFilter = { view: "consignments", search: "", category: "", page: 1 },
         trackingFilter = { tracking_set: "20_field", search: "", status: "", from: "", to: "", page: 1 },
         activityFilter = { search: "", event_type: "", from: "", to: "", page: 1 },
-        calendarFilter = { view: "agenda", from: "", to: "" },
+        calendarFilter = { view: "month", from: "", to: "", category: "all", selectedDay: "" },
         delayStatus = "",
+        delaySearch = "",
+        delaySeverity = "",
         kraEstimate = null;
       const $ = (s) => document.querySelector(s),
         v = (id) => ($("#" + id) || {}).value || "",
@@ -1134,6 +1160,19 @@
         ["intermediary", "Intermediaries"],
         ["other", "Other entities"],
       ];
+      const ENTITY_MANAGER_ROLES = [
+        ["", "All Entities"],
+        ["customer", "Customer"],
+        ["shipper", "Shipper"],
+        ["receiver", "Receiver"],
+        ["carrier", "Carrier / Line"],
+        ["transporter", "Transporter"],
+        ["bond_agent", "Bond Agent"],
+        ["clearing_agent", "Clearing Agent"],
+        ["bank", "Bank"],
+        ["authority", "Authority"],
+        ["other", "Other"],
+      ];
       const QUOTE_CHARGES = [
         "KPA port charges",
         "Clearing agent",
@@ -1187,22 +1226,29 @@
           ["Client Portal", "portal-preview"],
         ]],
         ["Operations", [
-          ["File management", "files"],
-          ["Port & CFS", "shipment-tracking"],
-          ["Events & data stream", "operations-activity"],
-          ["Delay exceptions", "operations-delays"],
-          ["Operations calendar", "operations-calendar"],
-          ["Missing documents", "missing-documents"],
-          ["Customs declarations", "kra-calculator"],
+          ["Files", "files"],
+          ["Milestones & Activity Log", "operations-activity"],
+          ["Delay Tracking", "operations-delays"],
+          ["Event Calendar", "operations-calendar"],
+          ["Documents", "operations-documents"],
+          ["KRA Customs Calculator", "kra-calculator"],
+          ["Shipment Tracking", "shipment-tracking"],
         ]],
         ["Finance", [
           ["Financial Reports", "report-suite"],
           ["Statement of Account", "finance-statements"],
-          ["Job Costing", "job-costing"],
-          ["Revenue & Receivables", [["Estimates", "finance-estimates"], ["Job revenue / cost events", "finance-events"], ["Invoices", "finance-invoices"], ["Receivables", "finance-receivables"]]],
-          ["Payables & Banking", [["Bills", "finance-bills"], ["Payment register", "finance-payables"], ["Bank reconciliation", "finance-reconciliation"]]],
-          ["General Ledger & Close", [["Chart of accounts", "finance-accounts"], ["Period close", "finance-periods"]]],
-          ["Tax", "finance-tax"],
+          ["Job Costing", [
+            ["Job Costing Overview", "job-costing"],
+            ["KPA Port Charges", "kpa-port-charges"],
+            ["KPA Storage", "kpa-storage"],
+            ["Shipping Line Demurrage Rent", "shipping-line-demurrage-rent"],
+            ["KRA F147", "kra-f147"],
+            ["Transport Charges", "transport-charger"],
+          ]],
+          ["Revenue & Receivables", [["Estimates", "finance-estimates"], ["Job Revenue / Cost Events", "finance-events"], ["Invoices", "finance-invoices"], ["Receivables", "finance-receivables"]]],
+          ["Payables & Banking", [["Bills", "finance-bills"], ["Payment Register", "finance-payables"], ["Bank Reconciliation", "finance-reconciliation"]]],
+          ["General Ledger & Close", [["Chart of Accounts", "finance-accounts"], ["Period Close", "finance-periods"]]],
+          ["Tax", [["Tax Configuration", "finance-tax"]]],
           ["Asset Management", "finance-assets"],
           ["Finance Configuration", "finance-configuration"],
         ]],
@@ -1214,17 +1260,22 @@
           ["Role Management", "roles"],
           ["Workflow Settings", "workflow-settings"],
           ["Audit Logs", "audit-logs"],
-          ["Other administration", [["Website content", "site"], ["Security login activity", "security-logins"]]],
         ]],
       ];
+      const ADMIN_NAV_ICONS = {
+        staff: "♙",
+        roles: "♧",
+        "workflow-settings": "⚙",
+        "audit-logs": "◴",
+      };
       function nav(h) {
         const on = (k) =>
           h === k ||
           (k === "files" && h.startsWith("file-")) ||
           (k === "report-excel" && h.startsWith("excel-"));
-        const can = (permission) => U?.role === "admin" || (U?.permissions || []).includes(permission);
+        const can = canAdminPermission;
         const allowed = (k) =>
-          (k !== "staff" || (can("staff.users.read") && can("staff.roles.manage"))) &&
+          (k !== "staff" || can("staff.users.read")) &&
           (k !== "roles" || can("staff.roles.manage")) &&
           (k !== "workflow-settings" || can("staff.workflow.manage")) &&
           (k !== "audit-logs" || can("staff.audit.read")) &&
@@ -1236,7 +1287,9 @@
           (!k.startsWith("hr-") || can("staff.hr.read")) &&
           (!(k === "report-status" || k === "report-suite") || can("staff.reports.read")) &&
           (k !== "report-excel" || can("staff.workbooks.read")) &&
-          (!(k === "job-costing" || k.startsWith("finance-")) || can("staff.finance.read"));
+          (!(k === "job-costing" || k.startsWith("finance-") ||
+            ["kpa-port-charges", "kpa-storage", "shipping-line-demurrage-rent", "kra-f147", "transport-charger"].includes(k)) ||
+            can("staff.finance.read"));
         const filterItems = (items) => items.map(([label, target]) => [
           label,
           Array.isArray(target) ? filterItems(target) : target,
@@ -1253,7 +1306,7 @@
         const itemMarkup = (items) => items.map(([label, target]) =>
           Array.isArray(target)
             ? `<div class="nav-group"><button type="button" class="nav-group-label">${label}<span aria-hidden="true">›</span></button><div class="nav-nested">${itemMarkup(target)}</div></div>`
-            : `<a href="#${target}" class="${on(target) ? "on" : ""}">${label}</a>`,
+            : `<a href="#${target}" class="${on(target) ? "on" : ""}">${ADMIN_NAV_ICONS[target] ? `<span class="nav-admin-icon" aria-hidden="true">${ADMIN_NAV_ICONS[target]}</span>` : ""}${label}</a>`,
         ).join("");
         $("#nav").innerHTML = menu.map(([t, x], i) => {
           if (typeof x === "string") return `<a href="#${x}" class="${on(x) ? "on" : ""}">${t}</a>`;
@@ -1279,35 +1332,59 @@
         `<div class="c sc rs"><table><tr>${h.map((x) => `<th>${x}</th>`).join("")}</tr>${rows.join("") || `<tr><td colspan="${h.length}" class="mu">${esc(emptyMessage)}</td></tr>`}</table></div>`;
       const td = (l, x) => `<td data-l="${l}">${x}</td>`;
       const crmWorkspaceNav = () => "";
-      const operationsWorkspaceNav = (active) =>
-        `<nav class="tabs operations-workspace-nav" aria-label="Operations workspace">
-          ${[["files","File Management"],["shipment-tracking","Port & CFS"],["operations-activity","Events & Data Stream"],["operations-delays","Delay Exceptions"],["operations-calendar","Calendar"],["missing-documents","Missing Documents"],["operations-documents","Document Register"],["kra-calculator","Customs"]].map(([key,label])=>`<a class="b s ${active===key?"":"l"}" href="#${key}">${label}</a>`).join("")}
-        </nav>`;
+      const operationsWorkspaceNav = () => "";
       const reportQuery = () =>
         new URLSearchParams(
           Object.fromEntries(Object.entries(reportFilter).filter(([, value]) => value)),
         ).toString();
       const reportRowsMarkup = (rows) =>
         rows.map((row) => `<tr>
-          <td>${esc(row.wo_no || "—")}</td>
+          <td><b>${esc(row.wo_no || "—")}</b></td>
           <td>${esc(row.container_no || "—")}</td>
-          <td><a href="#file-${row.file_id}">${esc(row.job_ref)}</a><div class="mu">${esc(row.workflow)}</div></td>
+          <td><a href="#file-${row.file_id}">${esc(row.job_ref)}</a></td>
           <td>${esc(row.customer)}</td>
-          <td>${esc(row.last_event)}</td>
-          <td>${esc(row.next_action || "—")}</td>
-          <td>${row.event_at ? esc(new Date(row.event_at).toLocaleString()) : "—"}</td>
-          <td>${esc(row.status)}</td>
-        </tr>`).join("") || '<tr><td colspan="8" class="mu">No job rows match these filters.</td></tr>';
+          <td><span class="report-last-event">${esc(row.last_event)}</span></td>
+          <td><span class="report-status-next-action">${esc(row.next_action || "—")}</span></td>
+          <td>${row.event_at ? esc(eatDate(row.event_at)) : "—"}</td>
+          <td><span class="p ${row.status === "active" ? "g" : ""}">${esc(row.status)}</span></td>
+        </tr>`).join("") || '<tr><td colspan="8" class="mu">No work orders match these filters.</td></tr>';
       const reportTableMarkup = (rows) =>
-        `<table><thead><tr>${["WO #", "Container no.", "Job / T/D number", "Customer", "Last event", "Next action", "Event timestamp", "Status"].map((label) => `<th>${label}</th>`).join("")}</tr></thead><tbody>${reportRowsMarkup(rows)}</tbody></table>`;
+        `<table class="report-status-table"><thead><tr>${["WO #", "Container no.", "Job / T/D number", "Customer", "Last event recorded", "Next action", "Event timestamp", "Status"].map((label) => `<th>${label}</th>`).join("")}</tr></thead><tbody>${reportRowsMarkup(rows)}</tbody></table>`;
       const reportSidebarMarkup = (catalog, activeId) => {
         const categories = new Map();
+        const categoryFor = {
+          "dwell-guarantees": "Dwell & Container",
+          "kpi-trends": "KPIs",
+          "data-quality": "Data & Users",
+          "event-update-delay": "Data & Users",
+          "user-engagement": "Data & Users",
+        };
+        const titleFor = {
+          "milestone-performance": "Milestone Report",
+          "work-order-ageing": "Active WO Ageing & Throughput",
+          "delay-statistics": "Delay Tracking Statistics",
+          "kpi-trends": "KPI Scorecard & Trends",
+          "event-lead-time": "Event Lead Time",
+          "job-profitability": "Job Profitability",
+          "revenue-trend": "Revenue Trend",
+          "work-not-billed": "Work Not Invoiced or Billed",
+          "invoicing-turnaround": "Invoicing Turnaround",
+          dso: "Days Sales Outstanding",
+          "event-update-delay": "Event Update Delay",
+          "data-quality": "Data Quality",
+          "user-engagement": "User Engagement",
+        };
         for (const report of catalog) {
           if (report.id === "job-status") continue;
-          if (!categories.has(report.category)) categories.set(report.category, []);
-          categories.get(report.category).push(report);
+          const category = categoryFor[report.id] || report.category;
+          if (!categories.has(category)) categories.set(category, []);
+          categories.get(category).push({
+            ...report,
+            title: titleFor[report.id] || report.title,
+          });
         }
-        return `<aside class="report-sidebar"><h2>Reports</h2><a href="#report-status" class="${activeId === "job-status" ? "on" : ""}">Job Status</a>${[...categories.entries()].map(([category,reports])=>`<div class="report-sidebar-group"><b>${esc(category)}</b>${reports.map((report)=>`<a href="#report-suite" class="${activeId===report.id?"on":""}" onclick="A.selectSuiteReport('${esc(report.id)}')">${esc(report.title)}</a>`).join("")}</div>`).join("")}<a href="#report-excel" class="${activeId === "excel" ? "on" : ""}">Excel Workbooks</a></aside>`;
+        const categoryOrder = ["Operations", "Dwell & Container", "KPIs", "Finance", "Data & Users", "Governance"];
+        return `<aside class="report-sidebar"><h2>Reports</h2><a href="#report-status" class="${activeId === "job-status" ? "on" : ""}">Job Status</a>${categoryOrder.filter((category)=>categories.has(category)).map((category)=>`<div class="report-sidebar-group"><b>${esc(category)}</b>${categories.get(category).map((report)=>`<a href="#report-suite" class="${activeId===report.id?"on":""}" onclick="A.selectSuiteReport('${esc(report.id)}')">${esc(report.title)}</a>`).join("")}</div>`).join("")}<a href="#report-excel" class="${activeId === "excel" ? "on" : ""}">Excel Workbooks</a></aside>`;
       };
       const reportGroupsMarkup = (rows) => {
         const groups = new Map();
@@ -1317,7 +1394,10 @@
           groups.get(workflow).push(row);
         }
         if (!groups.size) return '<div class="c mu">No job rows match these filters.</div>';
-        return [...groups.entries()].map(([workflow,items])=>`<section class="c report-workflow-group"><div class="row"><h3>${esc(workflow)}</h3><span class="p">${items.length} jobs</span></div><div class="sc">${reportTableMarkup(items)}</div></section>`).join("");
+        return [...groups.entries()].map(([workflow,items])=>{
+          const containers = new Set(items.map((item)=>item.container_no).filter(Boolean)).size;
+          return `<section class="c report-workflow-group"><div class="row"><h3>${esc(workflow)}</h3><span class="p">${containers} Container(s)</span></div><div class="sc">${reportTableMarkup(items)}</div></section>`;
+        }).join("");
       };
       const canManageWorkbook = (workbook) =>
         workbook.can_manage || workbook.created_by === U?.id || U?.role === "admin";
@@ -1456,10 +1536,20 @@ ${d.rows.length?'':'<div class="c mu">No cost lines have been recorded under ${e
         "transport-charger": function() { return V.charge("Transport charger-Road/Railway/Air"); },
         "clearing-agent": function() { return V.clearingAgent(); },
         async staff() {
-          const [users, roles] = await Promise.all([api("/users"), api("/roles")]);
-          return `<h1>Staff user management</h1><p class="mu">Create and update staff accounts, assign one or more roles, reset credentials, or deactivate access. Deactivation retains the account and its audit history.</p>
-<div class="c"><h2>Create staff account</h2><div class="g2"><div><label>Full name</label><input id="st_name" autocomplete="name" minlength="2" maxlength="120" required></div><div><label>Email</label><input id="st_email" type="email" autocomplete="email" maxlength="254" required></div><div><label>Temporary password (12–128 characters)</label><input id="st_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></div><div><label>Roles</label><select id="st_role" multiple size="4">${roles.map(role=>`<option value="${esc(role.role_key)}" ${role.role_key==="clerk"?"selected":""}>${esc(role.name)}</option>`).join("")}</select></div></div><button class="b" onclick="A.createStaff()">Create staff account</button></div>
-${users.map(user=>`<div class="c"><div class="row"><div><h2>${esc(user.name)}</h2><p class="mu">${esc(user.email)} · ${user.active?"Active":"Deactivated"} · legacy role ${esc(user.role)}</p></div></div><div class="g2"><div><label>Name</label><input id="su_name_${user.id}" value="${esc(user.name)}"><label>Email</label><input id="su_email_${user.id}" type="email" value="${esc(user.email)}"></div><div><label>Role assignments</label><select id="su_roles_${user.id}" multiple size="4">${roles.map(role=>`<option value="${esc(role.role_key)}" ${user.role_keys.includes(role.role_key)?"selected":""}>${esc(role.name)}</option>`).join("")}</select><label><input type="checkbox" id="su_active_${user.id}" ${user.active?"checked":""}> Account active</label><label>Optional password reset (12–128 characters)</label><input id="su_password_${user.id}" type="password" autocomplete="new-password" minlength="12" maxlength="128"></div></div><button class="b" onclick="A.updateStaff('${user.id}')">Save account</button>${user.active?` <button class="b s d" onclick="A.deactivateStaff('${user.id}')">Deactivate</button>`:""}</div>`).join("")}`;
+          const canManageUsers = canAdminPermission("staff.users.manage");
+          const canManageRoles = canAdminPermission("staff.roles.manage");
+          const canManageStaffAccess = canManageUsers && canManageRoles;
+          const [users, roles] = await Promise.all([
+            api("/users"),
+            canManageRoles ? api("/roles") : Promise.resolve([]),
+          ]);
+          const activeUsers = users.filter((user) => user.active).length;
+          const createForm = canManageStaffAccess ? `<div class="c"><h2>Create staff account</h2><p class="mu">New accounts receive the selected roles and a temporary password. Passwords must be at least 12 characters.</p><div class="g2"><div><label for="st_name">Full name</label><input id="st_name" autocomplete="name" minlength="2" maxlength="120" required></div><div><label for="st_email">Email</label><input id="st_email" type="email" autocomplete="email" maxlength="254" required></div><div><label for="st_password">Temporary password (12–128 characters)</label><input id="st_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></div><div><label for="st_role">Roles</label><select id="st_role" multiple size="4">${roles.map(role=>`<option value="${esc(role.role_key)}" ${role.role_key==="clerk"?"selected":""}>${esc(role.name)}</option>`).join("")}</select></div></div><button class="b" onclick="A.createStaff()">Create staff account</button></div>` : "";
+          const userCards = users.map(user => canManageStaffAccess
+            ? `<div class="c"><div class="row"><div><h2>${esc(user.name)}</h2><p class="mu">${esc(user.email)} · ${user.active?"Active":"Deactivated"} · legacy role ${esc(user.role)}</p></div><span class="p ${user.active?"g":""}">${user.active?"Active":"Deactivated"}</span></div><div class="g2"><div><label for="su_name_${user.id}">Name</label><input id="su_name_${user.id}" value="${esc(user.name)}"><label for="su_email_${user.id}">Email</label><input id="su_email_${user.id}" type="email" value="${esc(user.email)}"></div><div><label for="su_roles_${user.id}">Role assignments</label><select id="su_roles_${user.id}" multiple size="4">${roles.map(role=>`<option value="${esc(role.role_key)}" ${user.role_keys.includes(role.role_key)?"selected":""}>${esc(role.name)}</option>`).join("")}</select><label><input type="checkbox" id="su_active_${user.id}" ${user.active?"checked":""}> Account active</label><label for="su_password_${user.id}">Optional password reset (12–128 characters)</label><input id="su_password_${user.id}" type="password" autocomplete="new-password" minlength="12" maxlength="128"></div></div><button class="b" onclick="A.updateStaff('${user.id}')">Save account</button>${user.active?` <button class="b s d" onclick="A.deactivateStaff('${user.id}')">Deactivate</button>`:""}</div>`
+            : `<div class="c"><div class="row"><div><h2>${esc(user.name)}</h2><p class="mu">${esc(user.email)} · ${esc((user.role_names||user.role_keys||[user.role]).join(", "))}</p></div><span class="p ${user.active?"g":""}">${user.active?"Active":"Deactivated"}</span></div></div>`
+          ).join("");
+          return `<div class="row"><div><h1>Admin: User Management</h1><p class="mu">Manage staff identities and access. Deactivation preserves account history; credential resets require a temporary password.${canManageUsers&&!canManageRoles?" Role assignment and account changes also require Role Management permission.":""}</p></div></div><div class="cards">${[[users.length,"Staff accounts"],[activeUsers,"Active"],[users.length-activeUsers,"Deactivated"]].map(([value,label])=>`<div class="c st"><b>${value}</b><span class="mu">${label}</span></div>`).join("")}</div>${createForm}<div class="row"><h2>Staff directory</h2><span class="mu">${users.length} accounts</span></div>${userCards||'<div class="c mu">No staff accounts found.</div>'}`;
         },
         async roles() {
           const [roles, permissions] = await Promise.all([api("/roles"), api("/permissions")]);
@@ -1583,7 +1673,7 @@ ${users.map(user=>`<div class="c"><div class="row"><div><h2>${esc(user.name)}</h
             return `<div class="portal-preview-shell"><header class="client-preview-top"><div class="client-preview-brand"><span class="client-preview-mark">BSSL</span><span class="client-preview-brand-name">${esc(clientName)}</span><span class="client-preview-badge">CLIENT PORTAL</span></div><nav class="client-preview-tabs" aria-label="Client portal">${sections.map(([key,label])=>`<button class="${selectedSection===key?"on":""}" aria-current="${selectedSection===key?"page":"false"}" onclick="A.portalPreviewTab('${key}')">${label}</button>`).join("")}</nav><div class="client-preview-user"><span class="staff-label">${esc(U?.name||"Staff")}</span><button onclick="A.stopPortalPreview()">↶ Return to Admin</button></div></header><div class="client-preview-banner"><span>◉ &nbsp; You are currently previewing this portal as <b>${esc(clientName)}</b>. All displayed tracking, verified documents, and invoices reflect this account's scope.</span><button class="b s" onclick="A.stopPortalPreview()">↶ Return to Admin</button></div><div class="client-preview-body"><div class="row" style="margin-bottom:8px"><div><h1 style="display:inline;font-size:16px;margin:0">${esc(clientName)}</h1> <span class="p">${esc(roleLabel)}</span><div class="mu">Real-time consignment tracking, corridor milestones, documents, and billing.</div></div>${selectedSection==="dashboard"?`<div class="client-preview-actions"><button class="b s l" onclick="A.exportPortalPreview()">Export CSV</button><span class="mu">Preview:</span><span class="p">${esc(clientName)}⌄</span></div>`:""}</div><section class="client-preview-content">${sectionContent[selectedSection]}</section></div></div>`;
           }
           const customers = await api("/entities?role=customer&active=true");
-          return `${crmWorkspaceNav("portal-preview")}<div class="row"><div><h1>Client Portal Preview</h1><p class="mu">Open a read-only view of the selected customer's portal. Preview data is restricted to that customer's client-visible files, documents, milestones, invoices and agreements.</p></div></div><div class="c portal-preview-start"><h2>Preview a customer account</h2><label for="preview_entity">Customer</label><select id="preview_entity"><option value="">Select a customer</option>${opt(customers,"id","name")}</select><button class="b" onclick="A.startPortalPreview()">Start read-only preview</button></div>`;
+          return `${crmWorkspaceNav("portal-preview")}<div class="row"><div><h1>Client Portal Preview</h1><p class="mu">Open a read-only view of the selected customer's portal. Preview data is restricted to that customer's client-visible files, documents, milestones, invoices and agreements.</p></div></div><div class="c portal-preview-start"><h2>Preview a customer account</h2><label for="preview_entity">Customer</label><select id="preview_entity"><option value="">Select a customer</option>${opt(customers,"id","name",portalPreviewEntitySelection)}</select><button class="b" onclick="A.startPortalPreview()">Start read-only preview</button></div>`;
         },
         async ["portal-agreements"]() {
           const [agreements, entities] = await Promise.all([
@@ -1714,7 +1804,7 @@ ${tbl(["Job / File","Customer","Legacy estimate income","Legacy estimate expense
         },
         async ["finance-bills"]() {
           const [data, entities] = await Promise.all([api("/finance/bills"), api("/entities?active=true")]);
-          return `<h1>Finance: Bills & accounts payable</h1><div class="c"><label>Supplier</label><select id="fb_entity">${opt(entities.rows||entities,"id","name")}</select><label>Bill number</label><input id="fb_number"><label>Description</label><input id="fb_description"><label>Amount</label><input id="fb_amount" type="number" min="0" step="0.01"><label>Currency</label><select id="fb_currency"><option>KES</option><option>USD</option></select><label>Due date</label><input id="fb_due" type="date"><button class="b" onclick="A.financeBill()">Record bill</button></div>${tbl(["Bill","Supplier","Amount","Currency","Due","Status"],data.rows.map(x=>`<tr>${td("Bill",esc(x.number))}${td("Supplier",esc(x.entity_name))}${td("Amount",money(x.amount,x.currency))}${td("Currency",esc(x.currency))}${td("Due",dt(x.due_date))}${td("Status",esc(x.status))}</tr>`))}<a class="b s l" href="#finance-payables">Open payment register →</a>`;
+          return `<h1>Finance: Bills & accounts payable</h1><div class="c"><label>Supplier</label><select id="fb_entity">${opt(entities.rows||entities,"id","name",financeBillEntity)}</select><label>Bill number</label><input id="fb_number"><label>Description</label><input id="fb_description"><label>Amount</label><input id="fb_amount" type="number" min="0" step="0.01"><label>Currency</label><select id="fb_currency"><option>KES</option><option>USD</option></select><label>Due date</label><input id="fb_due" type="date"><button class="b" onclick="A.financeBill()">Record bill</button></div>${tbl(["Bill","Supplier","Amount","Currency","Due","Status"],data.rows.map(x=>`<tr>${td("Bill",esc(x.number))}${td("Supplier",esc(x.entity_name))}${td("Amount",money(x.amount,x.currency))}${td("Currency",esc(x.currency))}${td("Due",dt(x.due_date))}${td("Status",esc(x.status))}</tr>`))}<a class="b s l" href="#finance-payables">Open payment register →</a>`;
         },
         async ["finance-payables"]() {
           const data = await api("/finance/payables");
@@ -1756,7 +1846,7 @@ ${tbl(["Job / File","Customer","Legacy estimate income","Legacy estimate expense
             api("/files?" + params.toString()), api("/entities?role=customer&active=true"),
             api("/files/options"), api("/dashboard"),
           ]);
-          return `${operationsWorkspaceNav("files")}<div class="row"><div><h1>Operations: Files & Transport Documents</h1><p class="mu">Search and monitor operational files, documents and consignments.</p></div><button class="b" onclick="document.getElementById('newfile').scrollIntoView({behavior:'smooth'})">Open new file</button></div>
+          return `${operationsWorkspaceNav("files")}<div class="row"><div><h1>Operations: Files & Transport Documents</h1><p class="mu">Search and monitor operational files, documents and consignments.</p></div><div><button class="b l" onclick="A.exportOperationsFiles()">Export</button> <button class="b" onclick="document.getElementById('newfile').scrollIntoView({behavior:'smooth'})">Open New File</button></div></div>
 <div class="cards">${[[summary.active_files,"Active consignments"],[summary.containers,"Active containers / units"],[summary.trucks,"Transit convoys on route"],["—","Average port dwell"]].map(([n,t])=>`<div class="c st"><b>${n}</b><span class="mu">${t}</span></div>`).join("")}</div>
 <div class="c"><div class="g2" style="grid-template-columns:2fr repeat(4,minmax(130px,1fr))"><div><label>Search file / BL no / container / customer</label><input id="ff_s" placeholder="e.g. DJA1511928, FRACHT…" value="${esc(fileFilter.search)}" onkeydown="if(event.key==='Enter')A.filterFiles()"></div><div><label>Workflow</label><select id="ff_w"><option value="">All workflows</option>${options.workflows.map(x=>`<option value="${esc(x.value)}" ${fileFilter.workflow===x.value?'selected':''}>${esc(x.value)}</option>`).join("")}</select></div><div><label>File type</label><select id="ff_t"><option value="">All file types</option>${[["IM","Import (IM)"],["EX","Export (Exp)"],["TRANS","Transshipment"],["TRANSIT","Transit"],["TRANSPORT","Transport"]].map(([v,n])=>`<option value="${v}" ${fileFilter.file_type===v?'selected':''}>${n}</option>`).join("")}</select></div><div><label>Status</label><select id="ff_st"><option value="">All statuses</option>${[["active","Active"],["completed","Completed"],["closed","Closed"]].map(([v,n])=>`<option value="${v}" ${fileFilter.status===v?'selected':''}>${n}</option>`).join("")}</select></div><div><label>Assigned clerk</label><select id="ff_c"><option value="">All clerks</option><option value="unassigned" ${fileFilter.clerk==='unassigned'?'selected':''}>Unassigned</option><option value="me" ${fileFilter.clerk==='me'?'selected':''}>Assigned to me</option>${options.clerks.map(x=>`<option value="${x.id}" ${fileFilter.clerk===x.id?'selected':''}>${esc(x.name)}</option>`).join("")}</select></div></div><div class="row" style="justify-content:flex-end"><button class="b" onclick="A.filterFiles()">Filter</button><button class="b s l" onclick="A.resetFiles()">Reset</button></div></div>
 ${tbl(["File ref / BL no","Customer / shipper","Clerk","Workflow","Carrier & vessel","WOs","Current stage","Status","Actions"],l.map(f=>`<tr>${td("File ref / BL no",`<b>${esc(f.ref)}</b><div class="mu">BL ${esc(f.bl_no||"—")}</div>`)}${td("Customer / shipper",`<b>${esc(f.customer)}</b><div class="mu">${esc(f.route)}</div>`)}${td("Clerk",esc(f.clerk||"Unassigned"))}${td("Workflow",esc(f.workflow))}${td("Carrier & vessel",`${esc(f.carrier||"—")}<div class="mu">${esc(f.vessel||"")}</div>`)}${td("WOs",f.work_orders)}${td("Current stage",`<span class="p o">${esc(f.stage_name)}</span>`)}${td("Status",`<span class="p ${f.status==='active'?'g':'o'}">${esc(f.status)}</span>`)}${td("Actions",`<a class="b s l" href="#file-${f.id}" onclick="tab='edit'">Edit File</a> <a class="b s l" href="#file-${f.id}" onclick="tab='ms'">View</a> <a class="b s" href="#file-${f.id}" onclick="tab='co'">Finance</a>`)}</tr>`))}
@@ -1792,17 +1882,25 @@ ${tbl(["File ref / BL no","Customer / shipper","Clerk","Workflow","Carrier & ves
             api(`/operations/activity?${query}`),
             api("/operations/milestones"),
           ]);
-          return `${operationsWorkspaceNav("operations-activity")}<h1>Milestones &amp; operational activity</h1><p class="mu">Recent operational events and effective milestone definitions. Add or correct a job milestone from its file record.</p><div class="c"><div class="g2" style="grid-template-columns:2fr 1fr 1fr 1fr"><div><label>Search activity</label><input id="oa-search" value="${esc(activityFilter.search)}" placeholder="File, customer, B/L, container…" onkeydown="if(event.key==='Enter')A.filterOperationsActivity()"></div><div><label>Event type</label><input id="oa-type" value="${esc(activityFilter.event_type)}" placeholder="milestone, exception…"></div><div><label>From (EAT)</label><input id="oa-from" type="date" value="${esc(activityFilter.from)}"></div><div><label>To (EAT)</label><input id="oa-to" type="date" value="${esc(activityFilter.to)}"></div></div><div class="row"><button class="b" onclick="A.filterOperationsActivity()">Filter activity</button><button class="b s l" onclick="A.resetOperationsActivity()">Reset</button><span class="mu">${activity.total} events · page ${activity.page} of ${Math.max(1,activity.pages)}</span></div></div>
-${tbl(["Time (EAT)","Job / B/L","Customer","Work order","Milestone","Type / severity","Client visibility","Notes","Actions"],activity.rows.map(event=>`<tr>${td("Time",eatDate(event.occurred_at))}${td("Job / B/L",`<a href="#file-${event.file_id}">${esc(event.file_ref)}</a><div class="mu">${esc(event.bl_no||"")}</div>`)}${td("Customer",esc(event.customer))}${td("Work order",`${esc(event.wo_no||"—")} ${esc(event.container_no||"")}`)}${td("Milestone",esc(event.stage_name))}${td("Type / severity",`${esc(event.event_type)} · ${esc(event.severity)}`)}${td("Client visibility",event.visible_to_client?"Yes":"Internal")}${td("Notes",`${esc(event.public_note||"")}${event.internal_note?`<div class="mu">Internal: ${esc(event.internal_note)}</div>`:""}`)}${td("Actions",`<a class="b s l" href="#file-${event.file_id}" onclick="tab='ms'">Open job</a>`)}</tr>`))}
-<h2>Effective milestone definitions</h2>${tbl(["Workflow","Code","Milestone","Order","Effective from","Effective to"],milestones.map(item=>`<tr>${td("Workflow",esc(item.workflow))}${td("Code",item.code)}${td("Milestone",esc(item.name))}${td("Order",item.stage_order)}${td("Effective from",dt(item.effective_from))}${td("Effective to",dt(item.effective_to)||"—")}</tr>`))}`;
+          const eventTypes = [...new Set(activity.rows.map((event) => event.event_type))].sort();
+          return `<div class="row"><div><h1>Operations: Events &amp; Data Stream</h1><p class="mu">Review recorded milestones, exceptions, and the effective milestone definitions used by operational workflows.</p></div><span class="p">${milestones.length} Configured Milestones (Import/Export/Transit/Local)</span></div>
+<div class="c"><div class="g2" style="grid-template-columns:2fr 1fr 1fr 1fr"><div><label>Search event, file, B/L, or container</label><input id="oa-search" value="${esc(activityFilter.search)}" placeholder="Milestone name, file, B/L…" onkeydown="if(event.key==='Enter')A.filterOperationsActivity()"></div><div><label>Milestone / event type</label><select id="oa-type"><option value="">All Milestones</option>${eventTypes.map(type=>`<option value="${esc(type)}" ${activityFilter.event_type===type?"selected":""}>${esc(type)}</option>`).join("")}</select></div><div><label>From (EAT)</label><input id="oa-from" type="date" value="${esc(activityFilter.from)}"></div><div><label>To (EAT)</label><input id="oa-to" type="date" value="${esc(activityFilter.to)}"></div></div><div class="row"><button class="b" onclick="A.filterOperationsActivity()">Filter</button><button class="b s l" onclick="A.resetOperationsActivity()">Reset</button><span class="mu">${activity.total} events · page ${activity.page} of ${Math.max(1,activity.pages)}</span></div></div>
+${tbl(["Event Name","File / Job","Customer","Container Unit","Event Timestamp","Remarks","Apply to Job","Status"],activity.rows.map(event=>`<tr>${td("Event Name",esc(event.stage_name))}${td("File / Job",`<a href="#file-${event.file_id}">${esc(event.file_ref)}</a><div class="mu">${esc(event.bl_no||"")}</div>`)}${td("Customer",esc(event.customer))}${td("Container Unit",`${esc(event.container_no||"—")}<div class="mu">${esc(event.wo_no||"")}</div>`)}${td("Event Timestamp",eatDate(event.occurred_at))}${td("Remarks",`${esc(event.public_note||"—")}${event.internal_note?`<div class="mu">Internal: ${esc(event.internal_note)}</div>`:""}`)}${td("Apply to Job",`<a class="b s l" href="#file-${event.file_id}" onclick="tab='ms'">View Job</a>`)}${td("Status",`${esc(event.event_type)} · ${esc(event.severity)}`)}</tr>`))}
+<details class="c"><summary>Effective milestone definitions (${milestones.length})</summary>${tbl(["Workflow","Code","Milestone","Order","Effective from","Effective to"],milestones.map(item=>`<tr>${td("Workflow",esc(item.workflow))}${td("Code",item.code)}${td("Milestone",esc(item.name))}${td("Order",item.stage_order)}${td("Effective from",dt(item.effective_from))}${td("Effective to",dt(item.effective_to)||"—")}</tr>`))}</details>`;
         },
         async ["operations-delays"]() {
+          const delayQuery = new URLSearchParams(Object.fromEntries(
+            Object.entries({ search: delaySearch, status: delayStatus, severity: delaySeverity })
+              .filter(([, value]) => value),
+          ));
           const [delays, files] = await Promise.all([
-            api(`/operations/delays${delayStatus?`?status=${encodeURIComponent(delayStatus)}`:""}`),
+            api(`/operations/delays?${delayQuery}`),
             api("/excel/job-files"),
           ]);
-          return `${operationsWorkspaceNav("operations-delays")}<h1>Delay exceptions</h1><p class="mu">Record and resolve operational delays. Resolution notes are retained in the audit history.</p><div class="c"><h2>Record delay</h2><div class="g2"><div><label>Job file</label><select id="od-file">${opt(files,"id","ref")}</select><label>Reason</label><input id="od-reason" maxlength="1000"></div><div><label>Cause code (optional)</label><input id="od-cause" maxlength="80"><label>Initial status</label><select id="od-new-status"><option value="open">Open</option><option value="monitoring">Monitoring</option></select><button class="b" onclick="A.createDelayException()">Save delay</button></div></div></div><div class="c"><label>Filter status</label><select id="od-status"><option value="">All statuses</option>${["open","monitoring","resolved","cancelled"].map(status=>`<option value="${status}" ${status===delayStatus?"selected":""}>${status}</option>`).join("")}</select><button class="b s" onclick="A.filterDelays()">Apply</button></div>
-${tbl(["Started","Job / work order","Reason","Cause","Status","Resolution","Action"],delays.map(delay=>`<tr>${td("Started",eatDate(delay.started_at))}${td("Job / work order",`<a href="#file-${delay.file_id}">${esc(delay.file_ref)}</a><div class="mu">${esc(delay.wo_no||"")}</div>`)}${td("Reason",esc(delay.reason))}${td("Cause",esc(delay.cause_code||"—"))}${td("Status",esc(delay.status))}${td("Resolution",esc(delay.resolution_note||"—"))}${td("Action",["open","monitoring"].includes(delay.status)?`<input id="od-resolution-${delay.id}" maxlength="1000" placeholder="Resolution note"><button class="b s" onclick="A.resolveDelay('${delay.id}')">Resolve</button>`:"—")}</tr>`))}`;
+          return `<div class="row"><h1>Operations: Delay Tracking &amp; Exception Engine</h1><button class="b d" onclick="document.getElementById('delay-entry').hidden=!document.getElementById('delay-entry').hidden">Log Delay Exception</button></div>
+<section id="delay-entry" class="c" hidden><h2>Log Delay Exception</h2><div class="g2"><div><label>Job file</label><select id="od-file">${opt(files,"id","ref")}</select><label>Reason</label><input id="od-reason" maxlength="1000" required></div><div><label>Cause code (optional)</label><input id="od-cause" maxlength="80"><label>Severity impact</label><select id="od-new-severity">${["low","medium","high","critical"].map(severity=>`<option value="${severity}">${severity[0].toUpperCase()+severity.slice(1)}</option>`).join("")}</select><label>Initial status</label><select id="od-new-status"><option value="open">Open</option><option value="monitoring">Monitoring</option></select><button class="b d" onclick="A.createDelayException()">Save delay</button></div></div></section>
+<div class="c"><div class="g2" style="grid-template-columns:2fr 1fr 1fr"><div><label>Search reason, milestone, job or transport document</label><input id="od-search" value="${esc(delaySearch)}" placeholder="Reason, milestone, job, B/L, container…" onkeydown="if(event.key==='Enter')A.filterDelays()"></div><div><label>Severity</label><select id="od-severity"><option value="">All Severities</option>${["low","medium","high","critical"].map(severity=>`<option value="${severity}" ${delaySeverity===severity?"selected":""}>${severity[0].toUpperCase()+severity.slice(1)}</option>`).join("")}</select></div><div><label>Status</label><select id="od-status"><option value="">All Statuses</option>${["open","monitoring","resolved","cancelled"].map(status=>`<option value="${status}" ${status===delayStatus?"selected":""}>${status[0].toUpperCase()+status.slice(1)}</option>`).join("")}</select></div></div><div class="row"><button class="b" onclick="A.filterDelays()">Filter</button><button class="b s l" onclick="A.resetDelays()">Reset</button></div></div>
+${tbl(["Job File","Container / Unit","Milestone Event Affected","Exception Category","Delay Duration","Severity Impact","Root Cause &amp; Details","Reported By","Action"],delays.map(delay=>`<tr>${td("Job File",`<a href="#file-${delay.file_id}">${esc(delay.file_ref)}</a>`)}${td("Container / Unit",esc(delay.container_no||delay.wo_no||"—"))}${td("Milestone Event Affected",esc(delay.stage_name||"—"))}${td("Exception Category",esc(delay.cause_code||"Operational delay"))}${td("Delay Duration",`${Number(delay.duration_hours||0).toLocaleString()} hours`)}${td("Severity Impact",esc(delay.severity))}${td("Root Cause & Details",esc(delay.reason))}${td("Reported By",esc(delay.reporter_name||"—"))}${td("Action",["open","monitoring"].includes(delay.status)?`<input id="od-resolution-${delay.id}" maxlength="1000" placeholder="Resolution note"><button class="b s" onclick="A.resolveDelay('${delay.id}')">Resolve</button>`:esc(delay.status))}</tr>`),"No delay exceptions logged. All operations running within SLA.")}`;
         },
         async ["operations-calendar"]() {
           const dateKey = (value) => {
@@ -1849,12 +1947,33 @@ ${tbl(["Started","Job / work order","Reason","Cause","Status","Resolution","Acti
             api(`/operations/calendar?${query}`),
             api("/excel/job-files"),
           ]);
+          const calendarCategories = [
+            ["milestone", "Milestones"],
+            ["vessel_eta", "Vessel ETAs"],
+            ["return_deadline", "Return Deadlines"],
+            ["do_charges", "DO & Charges"],
+            ["guarantee", "Guarantees"],
+            ["port_cut_off", "Port Cut-Offs"],
+            ["document_expiry", "Doc Expiries"],
+            ["delay", "Delays"],
+          ];
+          const monthRows = calendar.rows.filter(event => dateKey(event.start_at).slice(0,7) === month);
+          const visibleRows = calendarFilter.category === "all"
+            ? calendar.rows
+            : calendar.rows.filter(event => event.event_type === calendarFilter.category);
+          const selectedDay = calendarFilter.selectedDay ||
+            (anchor.slice(0,7) === dateKey(new Date()).slice(0,7) ? dateKey(new Date()) : displayFrom);
+          const selectedDayEvents = visibleRows.filter(event => dateKey(event.start_at) === selectedDay);
+          const calendarEventTypeOptions = [
+            ...calendarCategories.map(([value]) => value),
+            "appointment", "task", "delivery", "inspection", "other",
+          ];
           let calendarView;
           if (calendarFilter.view === "agenda") {
-            calendarView = tbl(["Start (EAT)","Title","Type","Job / work order","Location","Status"],calendar.rows.map(event=>`<tr>${td("Start",eatDate(event.start_at))}${td("Title",esc(event.title))}${td("Type",esc(event.event_type))}${td("Job / work order",event.file_ref?`<a href="#file-${event.file_id}">${esc(event.file_ref)}</a> · ${esc(event.wo_no||"")}`:"General")}${td("Location",esc(event.location||"—"))}${td("Status",esc(event.status))}</tr>`));
+            calendarView = tbl(["Start (EAT)","Title","Type","Job / work order","Location","Status"],visibleRows.map(event=>`<tr>${td("Start",eatDate(event.start_at))}${td("Title",esc(event.title))}${td("Type",esc(event.event_type))}${td("Job / work order",event.file_ref?`<a href="#file-${event.file_id}">${esc(event.file_ref)}</a> · ${esc(event.wo_no||"")}`:"General")}${td("Location",esc(event.location||"—"))}${td("Status",esc(event.status))}</tr>`));
           } else {
             const byDay = new Map();
-            for (const event of calendar.rows) {
+            for (const event of visibleRows) {
               const key = dateKey(event.start_at);
               byDay.set(key, [...(byDay.get(key) || []), event]);
             }
@@ -1864,18 +1983,30 @@ ${tbl(["Started","Job / work order","Reason","Cause","Status","Resolution","Acti
             const cells = Array.from({length:dayCount},(_,index)=>{
               const key = addDays(queryFrom,index);
               const events = (byDay.get(key)||[]).map(event=>`<div class="calendar-event">${event.file_id?`<a href="#file-${event.file_id}">${esc(event.title)}</a>`:esc(event.title)}<div class="mu">${eatDate(event.start_at).split(", ").slice(-1)[0]}</div></div>`).join("");
-              return `<div class="calendar-day ${key===dateKey(new Date())?"today":""} ${calendarFilter.view==="month"&&key.slice(0,7)!==month?"outside":""}"><b>${key.slice(-2)}</b>${events}</div>`;
+              return `<div class="calendar-day ${key===dateKey(new Date())?"today":""} ${key===selectedDay?"selected":""} ${calendarFilter.view==="month"&&key.slice(0,7)!==month?"outside":""}" onclick="A.selectCalendarDay('${key}')"><b>${key.slice(-2)}</b>${events}</div>`;
             }).join("");
             calendarView = `<div class="calendar-scroll"><div class="calendar-grid">${headings}${cells}</div></div>`;
           }
-          return `${operationsWorkspaceNav("operations-calendar")}<h1>Operations calendar</h1><p class="mu">Schedule and review appointments, milestones, tasks, and delivery commitments. Times are displayed in East Africa Time.</p><div class="c"><div class="g2" style="grid-template-columns:1fr 1fr 1fr"><div><label>View</label><select id="oc-view">${["month","week","agenda"].map(view=>`<option ${calendarFilter.view===view?"selected":""}>${view}</option>`).join("")}</select></div><div><label>From</label><input id="oc-from" type="date" value="${esc(displayFrom)}"></div><div><label>To</label><input id="oc-to" type="date" value="${esc(displayTo)}"></div></div><button class="b" onclick="A.filterCalendar()">Apply calendar range</button></div><div class="c"><h2>Schedule event</h2><div class="g2"><div><label>Title</label><input id="oc-title" maxlength="200"><label>Event type</label><select id="oc-type">${["appointment","milestone","task","delivery","inspection","other"].map(type=>`<option>${type}</option>`).join("")}</select><label>Job file (optional)</label><select id="oc-file"><option value="">General event</option>${opt(files,"id","ref")}</select></div><div><label>Start time</label><input id="oc-start" type="datetime-local"><label>End time</label><input id="oc-end" type="datetime-local"><label>Location</label><input id="oc-location" maxlength="200"><label>Notes</label><input id="oc-notes" maxlength="2000"><button class="b" onclick="A.createCalendarEvent()">Schedule</button></div></div></div><h2>${esc(calendarFilter.view[0].toUpperCase()+calendarFilter.view.slice(1))} view · ${esc(displayFrom)} to ${esc(displayTo)}</h2>${calendarView}`;
+          const monthLabel = new Intl.DateTimeFormat("en", {
+            month: "long",
+            year: "numeric",
+            timeZone: "Africa/Nairobi",
+          }).format(new Date(`${month}-01T12:00:00Z`));
+          const daySchedule = selectedDayEvents.map(event=>`<article class="calendar-day-event"><b>${esc(event.title)}</b><div class="mu">${eatDate(event.start_at)} · ${esc(event.event_type)}</div>${event.file_ref?`<a class="b s l" href="#file-${event.file_id}" onclick="tab='ms'">Open Job File</a>`:"<span class=\"mu\">General event</span>"}</article>`).join("") || '<p class="mu">No scheduled events for this day.</p>';
+          return `<div class="row"><div><h1>Operations Event Calendar</h1><p class="mu">Scheduled milestones, file ETAs, document expiries, delay exceptions, and manually planned events in East Africa Time.</p></div><button class="b l" onclick="document.getElementById('calendar-entry').open=true;document.getElementById('calendar-entry').scrollIntoView({behavior:'smooth'})">＋ Job Files / Schedule Event</button></div>
+<div class="cards"><div class="c st"><b>${monthRows.length}</b><span class="mu">Total events in ${esc(monthLabel)}</span></div><div class="c st"><b>${monthRows.filter(event=>event.event_type==="return_deadline").length}</b><span class="mu">Container return deadlines</span></div><div class="c st"><b>${monthRows.filter(event=>["do_charges","guarantee","port_cut_off"].includes(event.event_type)).length}</b><span class="mu">DO, guarantees &amp; cut-offs</span></div><div class="c st"><b>${monthRows.filter(event=>event.event_type==="milestone").length}</b><span class="mu">Operational milestones</span></div></div>
+<section class="c"><div class="calendar-controls"><button class="b s l" onclick="A.shiftCalendar(-1)" aria-label="Previous period">‹</button><button class="b s l" onclick="A.goCalendarToday()">Today</button><button class="b s l" onclick="A.shiftCalendar(1)" aria-label="Next period">›</button><b>${esc(monthLabel)}</b><span style="flex:1"></span>${["month","week","agenda"].map(view=>`<button class="b s ${calendarFilter.view===view?"":"l"}" onclick="A.setCalendarView('${view}')">${view[0].toUpperCase()+view.slice(1)}</button>`).join("")}</div>
+<div class="calendar-categories" style="margin-top:12px"><button class="b s calendar-category ${calendarFilter.category==="all"?"on":"l"}" onclick="A.selectCalendarCategory('all')">All Categories <span class="p">${monthRows.length}</span></button>${calendarCategories.map(([value,label])=>`<button class="b s calendar-category ${calendarFilter.category===value?"on":"l"}" onclick="A.selectCalendarCategory('${value}')">${label} <span class="p">${monthRows.filter(event=>event.event_type===value).length}</span></button>`).join("")}</div></section>
+<div class="calendar-layout"><section class="c"><div class="calendar-controls"><b>${esc(displayFrom)} – ${esc(displayTo)}</b><span class="mu">${visibleRows.length} events in period</span></div>${calendarView}</section><aside class="c"><h2>Day Schedule</h2><p class="mu">${esc(eatDate(`${selectedDay}T12:00:00+03:00`))}</p>${daySchedule}</aside></div>
+<details class="c" id="calendar-entry"><summary>Schedule event</summary><div class="g2"><div><label>Title</label><input id="oc-title" maxlength="200"><label>Event type</label><select id="oc-type">${calendarEventTypeOptions.map(type=>`<option value="${type}">${calendarCategories.find(([value])=>value===type)?.[1]||type}</option>`).join("")}</select><label>Job file (optional)</label><select id="oc-file"><option value="">General event</option>${opt(files,"id","ref")}</select></div><div><label>Start time</label><input id="oc-start" type="datetime-local"><label>End time</label><input id="oc-end" type="datetime-local"><label>Location</label><input id="oc-location" maxlength="200"><label>Notes</label><input id="oc-notes" maxlength="2000"><button class="b" onclick="A.createCalendarEvent()">Schedule</button></div></div>
+<div class="g2" style="grid-template-columns:1fr 1fr"><div><label>Custom range: From</label><input id="oc-from" type="date" value="${esc(displayFrom)}"></div><div><label>Custom range: To</label><input id="oc-to" type="date" value="${esc(displayTo)}"></div></div><button class="b s l" onclick="A.filterCalendar()">Apply custom range</button></details>`;
         },
         async ["operations-documents"]() {
           const [documents, files] = await Promise.all([
             api("/operations/documents"),
             api("/excel/job-files"),
           ]);
-          return `${operationsWorkspaceNav("operations-documents")}<h1>Operations document register</h1><p class="mu">Register document metadata and status. The portal Documents list includes an upload only when it is attached to a register entry marked approved and explicitly shared.</p><div class="c"><h2>Register document</h2><div class="g2"><div><label>Job file (optional)</label><select id="or-file"><option value="">No linked file</option>${opt(files,"id","ref")}</select><label>Document type</label><input id="or-type" maxlength="80" placeholder="Bill of lading, customs entry…"><label>Title</label><input id="or-title" maxlength="200"></div><div><label>Register number</label><input id="or-no" maxlength="80"><label>Reference number</label><input id="or-ref" maxlength="100"><label>Status</label><select id="or-status">${["planned","received","submitted","approved","rejected","expired","archived"].map(status=>`<option>${status}</option>`).join("")}</select><button class="b" onclick="A.createOperationsDocument()">Add to register</button></div></div></div>${tbl(["Register","Job","Document","Reference","Status","Issue date","Expiry date","Received"],documents.map(document=>`<tr>${td("Register",esc(document.register_no||"—"))}${td("Job",document.file_ref?`<a href="#file-${document.file_id}">${esc(document.file_ref)}</a>`:"—")}${td("Document",`${esc(document.title)}<div class="mu">${esc(document.document_type)}</div>`)}${td("Reference",esc(document.reference_no||"—"))}${td("Status",`<select id="or-status-${document.id}">${["planned","received","submitted","approved","rejected","expired","archived"].map(status=>`<option ${status===document.status?"selected":""}>${status}</option>`).join("")}</select><button class="b s" onclick="A.updateOperationsDocumentStatus('${document.id}')">Update</button>`)}${td("Issue date",dt(document.issue_date)||"—")}${td("Expiry date",dt(document.expiry_date)||"—")}${td("Received",eatDate(document.received_at)||"—")}</tr>`))}`;
+          return `<div class="row"><div><h1>Operations: Documents</h1><p class="mu">Register document metadata and status. Client-portal downloads require an approved register entry explicitly shared with the customer.</p></div><a class="b s l" href="#missing-documents">Missing Documents &amp; Data Follow-up</a></div><div class="c"><h2>Register document</h2><div class="g2"><div><label>Job file (optional)</label><select id="or-file"><option value="">No linked file</option>${opt(files,"id","ref")}</select><label>Document type</label><input id="or-type" maxlength="80" placeholder="Bill of lading, customs entry…"><label>Title</label><input id="or-title" maxlength="200"></div><div><label>Register number</label><input id="or-no" maxlength="80"><label>Reference number</label><input id="or-ref" maxlength="100"><label>Status</label><select id="or-status">${["planned","received","submitted","approved","rejected","expired","archived"].map(status=>`<option>${status}</option>`).join("")}</select><button class="b" onclick="A.createOperationsDocument()">Add to register</button></div></div></div>${tbl(["Register","Job","Document","Reference","Status","Issue date","Expiry date","Received"],documents.map(document=>`<tr>${td("Register",esc(document.register_no||"—"))}${td("Job",document.file_ref?`<a href="#file-${document.file_id}">${esc(document.file_ref)}</a>`:"—")}${td("Document",`${esc(document.title)}<div class="mu">${esc(document.document_type)}</div>`)}${td("Reference",esc(document.reference_no||"—"))}${td("Status",`<select id="or-status-${document.id}">${["planned","received","submitted","approved","rejected","expired","archived"].map(status=>`<option ${status===document.status?"selected":""}>${status}</option>`).join("")}</select><button class="b s" onclick="A.updateOperationsDocumentStatus('${document.id}')">Update</button>`)}${td("Issue date",dt(document.issue_date)||"—")}${td("Expiry date",dt(document.expiry_date)||"—")}${td("Received",eatDate(document.received_at)||"—")}</tr>`))}`;
         },
         async ["missing-documents"]() {
           const params = new URLSearchParams(Object.fromEntries(
@@ -1891,14 +2022,19 @@ ${tbl(["Started","Job / work order","Reason","Cause","Status","Resolution","Acti
           return `${operationsWorkspaceNav("missing-documents")}<h1>Missing documents &amp; data follow-up</h1><p class="mu">Live follow-up list based on the ERP's existing data-quality report. It flags missing bill of lading, route, work orders, or tracking events; it does not determine document obligations or replace review of the document register.</p><div class="c"><h2>Filter follow-up list</h2><div class="g2" style="grid-template-columns:repeat(5,minmax(130px,1fr))"><div><label>Customer</label><select id="md-entity"><option value="">All customers</option>${opt(customers,"id","name",missingDocsFilter.entity_id)}</select></div><div><label>Workflow</label><select id="md-workflow"><option value="">All workflows</option>${options.workflows.map(workflow=>`<option value="${esc(workflow.value)}" ${missingDocsFilter.workflow===workflow.value?"selected":""}>${esc(workflow.value)}</option>`).join("")}</select></div><div><label>Status</label><select id="md-status"><option value="">All statuses</option>${["active","completed","closed"].map(status=>`<option value="${status}" ${missingDocsFilter.status===status?"selected":""}>${status}</option>`).join("")}</select></div><div><label>Opened from</label><input id="md-from" type="date" value="${esc(missingDocsFilter.from)}"></div><div><label>Opened to</label><input id="md-to" type="date" value="${esc(missingDocsFilter.to)}"></div></div><div class="row"><button class="b" onclick="A.filterMissingDocuments()">Apply filters</button><button class="b s l" onclick="A.resetMissingDocuments()">Reset</button></div></div><div class="c"><div class="row"><h2>Operational data issues</h2><span class="p">${data.count} issue(s)</span><a class="b s l" href="#operations-documents">Open document register</a></div></div>${tbl(data.columns.map(column => column.label), rows)}`;
         },
         async ["kra-calculator"]() {
-          const [declarations, files] = await Promise.all([
+          const [declarations, files, estimateRules] = await Promise.all([
             api("/operations/declarations"),
             api("/excel/job-files"),
+            api("/operations/estimate-rules"),
           ]);
           const estimate = kraEstimate && declarations.some(item=>item.id===kraEstimate.declaration_id)
-            ? `<div class="c"><h2>Estimate worksheet · ${esc(kraEstimate.file_ref)}</h2><p class="p o">${esc(kraEstimate.disclaimer)}</p><p class="mu">Effective ${esc(kraEstimate.effective_date)} · ${esc(kraEstimate.currency)} ${Number(kraEstimate.estimated_total).toLocaleString()}</p>${tbl(["Rule","Type","Rate result","Currency"],kraEstimate.worksheet.lines.map(line=>`<tr>${td("Rule",esc(line.label))}${td("Type",esc(line.rule_type))}${td("Estimated amount",Number(line.estimated_amount).toLocaleString())}${td("Currency",esc(line.currency))}</tr>`))}</div>`
+            ? `<div class="c"><h2>Estimate worksheet · ${esc(kraEstimate.file_ref)}</h2><p class="p o">${esc(kraEstimate.disclaimer)}</p><p class="mu">Effective ${esc(kraEstimate.effective_date)} · Customs value ${Number(kraEstimate.worksheet.customs_value_ksh).toLocaleString()} KES · Estimated total ${esc(kraEstimate.currency)} ${Number(kraEstimate.estimated_total).toLocaleString()}</p>${tbl(["Rule","Type","Effective from","Estimated amount","Currency"],kraEstimate.worksheet.lines.map(line=>`<tr>${td("Rule",esc(line.label))}${td("Type",esc(line.rule_type))}${td("Effective from",dt(line.effective_from))}${td("Estimated amount",Number(line.estimated_amount).toLocaleString())}${td("Currency",esc(line.currency))}</tr>`))}</div>`
             : "";
-          return `${operationsWorkspaceNav("kra-calculator")}<h1>Customs declarations &amp; estimate worksheet</h1><p class="mu">Declaration data and any KRA/CET calculation here are estimate-only. Do not treat these outputs as an official assessment, rate, filing, or payment instruction.</p><div class="c"><h2>Create declaration record</h2><div class="g2"><div><label>Job file</label><select id="kd-file">${opt(files,"id","ref")}</select><label>Declaration number</label><input id="kd-no" maxlength="100"><label>Declaration date</label><input id="kd-date" type="date"><label>HS code</label><input id="kd-hs" maxlength="30"></div><div><label>Origin country</label><input id="kd-origin" maxlength="80"><label>Customs value</label><input id="kd-value" type="number" min="0" step="0.01"><label>Currency</label><select id="kd-currency"><option>KES</option><option>USD</option></select><label>Exchange rate (KES per currency unit)</label><input id="kd-rate" type="number" min="0.000001" step="0.000001" value="1"><button class="b" onclick="A.createDeclaration()">Save declaration</button></div></div></div>${tbl(["Declaration","Job","Customs value","Currency","Status","Estimate"],declarations.map(declaration=>`<tr>${td("Declaration",esc(declaration.declaration_no||"Draft"))}${td("Job",esc(declaration.file_ref))}${td("Customs value",Number(declaration.customs_value||0).toLocaleString())}${td("Currency",esc(declaration.currency))}${td("Status",esc(declaration.status))}${td("Estimate",`<input id="kd-effective-${declaration.id}" type="date"><button class="b s" onclick="A.calculateKraEstimate('${declaration.id}')">Calculate estimate only</button>`)}</tr>`))}${estimate}`;
+          return `<div class="row"><div><h1>KRA Customs Duty &amp; Tax Calculation Engine</h1><p class="mu">Declaration preparation and estimate worksheet · ${estimateRules.length} configured rule version(s)</p></div><span class="p o">ESTIMATE ONLY</span></div>
+<div class="c neg"><b>Estimate only — not an official KRA assessment, filing value, or payment instruction.</b><div class="mu">This worksheet applies only effective-dated estimate rules configured in the ERP. Confirm HS classification, statutory rates, valuation, and source documentation with the current official tariff and KRA/ICMS before use.</div></div>
+<div class="c"><h2>1. Declaration Particulars &amp; Valuation</h2><div class="g2"><div><label>Link consignment file</label><select id="kd-file">${opt(files,"id","ref")}</select><label>Declaration number</label><input id="kd-no" maxlength="100"><label>Declaration date</label><input id="kd-date" type="date"><label>HS tariff code</label><input id="kd-hs" maxlength="30"></div><div><label>Country of origin</label><input id="kd-origin" maxlength="80"><label>Customs value</label><input id="kd-value" type="number" min="0" step="0.01"><label>Invoice currency</label><select id="kd-currency"><option>KES</option><option>USD</option></select><label>Customs exchange rate (KES per unit)</label><input id="kd-rate" type="number" min="0.000001" step="0.000001" value="1"></div></div><button class="b" onclick="A.createDeclaration()">Save declaration</button></div>
+<div class="c"><h2>2. Valuation &amp; Effective-Dated Estimate Rules</h2><p class="mu">${estimateRules.length} configured rule version(s). Amounts are calculated from the declaration customs value and configured percentage/fixed rules; this is not the official EAC CET tariff catalogue.</p>${tbl(["Jurisdiction","Rule","Type","Rate","Fixed amount","Currency","Effective dates","Active"],estimateRules.map(rule=>`<tr>${td("Jurisdiction",esc(rule.jurisdiction))}${td("Rule",`${esc(rule.label)}<div class="mu">${esc(rule.rule_key)}</div>`)}${td("Type",esc(rule.rule_type))}${td("Rate",`${Number(rule.rate).toLocaleString()}%`)}${td("Fixed amount",Number(rule.fixed_amount).toLocaleString())}${td("Currency",esc(rule.currency))}${td("Effective dates",`${dt(rule.effective_from)} – ${dt(rule.effective_to)||"—"}`)}${td("Active",rule.active?"Yes":"No")}</tr>`))}</div>
+<div class="c"><h2>3. Estimate Worksheet &amp; Statutory Rule Results</h2>${tbl(["Declaration","Job","Customs value","Currency","Status","Effective date","Estimate"],declarations.map(declaration=>`<tr>${td("Declaration",esc(declaration.declaration_no||"Draft"))}${td("Job",esc(declaration.file_ref))}${td("Customs value",Number(declaration.customs_value||0).toLocaleString())}${td("Currency",esc(declaration.currency))}${td("Status",esc(declaration.status))}${td("Effective date",`<input id="kd-effective-${declaration.id}" type="date">`)}${td("Estimate",`<button class="b s" onclick="A.calculateKraEstimate('${declaration.id}')">Calculate estimate only</button>`)}</tr>`))}</div>${estimate}`;
         },
         async file(id) {
           const [f, fileOptions, documentRegisters] = await Promise.all([
@@ -2002,39 +2138,101 @@ ${q.status === "converted" ? `<p class="mu">Converted to job ${esc(q.file_ref ||
 }).join("") || '<div class="c mu">No quote requests yet.</div>'}`;
         },
         async entities() {
-           const params = new URLSearchParams({ role: er, limit: "100", page: String(systemEntityPage) });
-          if (systemEntitySearch) params.set("search", systemEntitySearch);
-           const result = await api("/entities?" + params, { withResponse: true });
-           const l = result.data;
-           const total = Number(result.headers.get("X-Total-Count") || l.length);
+           const params = new URLSearchParams(Object.fromEntries(
+             Object.entries({ role: er, ...systemEntityFilters, limit: "100", page: systemEntityPage })
+               .filter(([, value]) => value !== ""),
+           ));
+           const [result, summary] = await Promise.all([
+             api("/entities?" + params, { withResponse: true }),
+             api("/entities/summary"),
+           ]);
+           const entities = result.data;
+           const total = Number(result.headers.get("X-Total-Count") || entities.length);
            const pages = Math.max(1, Math.ceil(total / 100));
-           const roleLabel = ROLES.find(([key])=>key===er)?.[1] || "Entity";
-           const customerColumns = er === "customer";
-           const headers = customerColumns
-             ? ["Code","Entity name","Contact","Country","Currency & terms","Credit limit","Credit standing","Finance approval","Portal","Status","Actions"]
-             : ["Code","Entity name","Contact","Country","Status","Actions"];
-           const rows = l.map((entity) => {
-             const base = [
-               td("Code", esc(entity.code)),
-               td("Entity name", `<b>${esc(entity.name)}</b>`),
-               td("Contact", `${esc(entity.contact_name||"—")}<div class="mu">${esc(entity.email||"")} ${esc(entity.phone||"")}</div>`),
-               td("Country", esc(entity.country||"—")),
-             ];
-             if (customerColumns) base.push(
-               td("Currency & terms", `${esc(entity.currency||"USD")} · ${esc(entity.payment_terms||"—")}`),
-               td("Credit limit", money(entity.credit_limit||0,entity.currency||"USD")),
-               td("Credit standing", esc(entity.credit_standing||"good")),
-               td("Finance approval", esc(entity.finance_approval_status||"pending")),
-               td("Portal", entity.portal_access?'<span class="p g">On</span>':'<span class="p">Off</span>'),
-             );
-             base.push(
-               td("Status", entity.active?'<span class="p g">Active</span>':'<span class="p">Closed</span>'),
-               td("Actions", `<a class="b s l" href="#entity-${entity.id}">Manage</a>`),
-             );
-             return `<tr>${base.join("")}</tr>`;
+           const selectedRole = ENTITY_MANAGER_ROLES.find(([key]) => key === er);
+           const roleCounts = summary.role_counts || {};
+           const countForRole = (role) => Number(roleCounts[role] || 0);
+           const otherCount = countForRole("other");
+           const roleDetailHeadings = {
+             shipper: "Corridors / Routes",
+             receiver: "Corridors / Routes",
+             transporter: "Corridors / Routes",
+             carrier: "SCAC / Line Reg",
+             bank: "Operating Bank Account",
+           };
+           const detailHeading = er ? roleDetailHeadings[er] || "Profit Center" : "Role-specific Details";
+           const headers = [
+             "Code","Entity Name","Role / Type","TIN / PIN","Default GL Account",detailHeading,
+             "Currency & Terms","Credit Limit","Credit Standing","Finance Approval","Status","Actions",
+           ];
+           const rows = entities.map((entity) => {
+             const roleName = ROLES.find(([key]) => key === entity.role)?.[1] || entity.role;
+             const roleDetails = entity.role === "carrier"
+               ? [entity.scac, entity.line_registration].filter(Boolean).join(" · ") || "—"
+               : ["shipper", "receiver", "transporter"].includes(entity.role)
+                 ? entity.corridors_routes || "—"
+                 : entity.role === "bank"
+                   ? canViewEntityBankAccount()
+                     ? entity.operating_bank_account || "—"
+                     : "Restricted"
+                   : entity.profit_center || "—";
+             const actions = [];
+             if (entity.role === "customer") {
+               actions.push(
+                 entity.active
+                   ? `<a class="b s l" href="#portal-preview" onclick="portalPreviewEntitySelection='${esc(entity.id)}'">Portal</a>`
+                   : `<span class="mu">Portal unavailable</span>`,
+                 `<a class="b s l" href="#files" data-entity-search="${esc(entity.name)}" onclick="A.openEntityJobs(this.dataset.entitySearch)">Jobs</a>`,
+                 `<a class="b s l" href="#quotes">Quote</a>`,
+                 `<a class="b s l" href="#finance-invoices">Invoice</a>`,
+               );
+             }
+             if (entity.active && entity.role === "carrier") {
+               actions.push(`<button class="b s l" onclick="A.openEntityBill('${esc(entity.id)}')">Line Bill</button>`);
+             } else if (entity.active && ["transporter","bond_agent","clearing_agent"].includes(entity.role)) {
+               actions.push(`<button class="b s l" onclick="A.openEntityBill('${esc(entity.id)}')">AP Bill</button>`);
+             }
+             actions.push(`<a class="b s l" href="#entity-${esc(entity.id)}">Manage</a>`);
+             return `<tr>${
+               [
+                 td("Code", `<b>${esc(entity.code)}</b>`),
+                 td("Entity Name", `<b>${esc(entity.name)}</b><div class="mu">${esc(entity.country || "—")}</div>`),
+                 td("Role / Type", esc(roleName)),
+                 td("TIN / PIN", `${esc(entity.tin || "—")}<div class="mu">${esc(entity.pin || "")}</div>`),
+                 td("Default GL Account", esc(entity.gl_account || "—")),
+                 td(detailHeading, esc(roleDetails)),
+                 td("Currency & Terms", `${esc(entity.currency || "USD")} · ${esc(entity.payment_terms || "—")}`),
+                 td("Credit Limit", money(entity.credit_limit || 0, entity.currency || "USD")),
+                 td("Credit Standing", `<span class="p ${entity.credit_standing === "good" ? "g" : "o"}">${esc(entity.credit_standing || "good")}</span>`),
+                 td("Finance Approval", `<span class="p ${entity.finance_approval_status === "approved" ? "g" : "o"}">${esc(entity.finance_approval_status || "pending")}</span>`),
+                 td("Status", entity.active ? '<span class="p g">Active</span>' : '<span class="p">Inactive</span>'),
+                 td("Actions", actions.join(" ")),
+               ].join("")
+             }</tr>`;
            });
-           return `<div class="row"><div><h1>System: ${esc(roleLabel)} Management</h1><p class="mu">Manage ${esc(roleLabel.toLowerCase())} records${customerColumns?", finance controls, and client-portal access":""}.</p></div><button class="b" onclick="document.getElementById('entity-new').scrollIntoView({behavior:'smooth'})">＋ Add Entity</button></div><div class="cards"><div class="c st"><b>${total}</b><span class="mu">${esc(roleLabel)} entities</span></div><div class="c st"><b>${l.filter(entity=>entity.active).length}</b><span class="mu">Active on this page</span></div></div><div class="c"><div class="tabs">${ROLES.map(([k, t]) => `<button class="${er === k ? "on" : ""}" onclick="er='${k}';systemEntityPage=1;render()">${t}</button>`).join("")}</div><div class="row"><input id="system-entity-search" aria-label="Search entities" placeholder="Search by name, code, contact or tax ID" value="${esc(systemEntitySearch)}" onkeydown="if(event.key==='Enter')A.filterEntityManager()"><button class="b" onclick="A.filterEntityManager()">Search</button><button class="b s l" onclick="systemEntitySearch='';systemEntityPage=1;render()">Reset</button></div></div>${tbl(headers, rows)}
- <div class="row" aria-label="Entity results pagination"><span class="mu">Page ${systemEntityPage} of ${pages} · ${total} matching entities</span><button class="b s l" onclick="A.pageEntities(${systemEntityPage-1})" ${systemEntityPage<=1?"disabled":""}>Previous</button><button class="b s l" onclick="A.pageEntities(${systemEntityPage+1})" ${systemEntityPage>=pages?"disabled":""}>Next</button></div>
+           const exposureText = Object.entries(summary.total_credit_limit_exposure || {})
+             .map(([currency, amount]) => money(amount, currency))
+             .join(" · ") || money(0, "KES");
+           const cards = [
+             [summary.total_registered_entities, "Total Registered Entities"],
+             [summary.finance_approved, "Finance Approved"],
+             [summary.active_credit_facilities, "Active Credit Facilities"],
+             [exposureText, "Total Credit Limit Exposure"],
+           ];
+           return `<div class="row"><div><h1>System: Entity Management &amp; Finance Configuration</h1><p class="mu">Manage registered entities, finance approvals, credit controls, and entity access.</p></div><button class="b" onclick="document.getElementById('entity-new').scrollIntoView({behavior:'smooth'})">＋ Add Entity</button></div>
+ <div class="cards">${cards.map(([value, label]) => `<div class="c st"><b>${esc(value)}</b><span class="mu">${esc(label)}</span></div>`).join("")}</div>
+ <div class="c"><div class="tabs" aria-label="Entity role filters">${ENTITY_MANAGER_ROLES.map(([key, label]) => {
+             const count = key === "" ? Number(summary.total_registered_entities || 0) : key === "other" ? otherCount : countForRole(key);
+             return `<button class="${er === key ? "on" : ""}" aria-pressed="${er === key}" onclick="er='${key}';systemEntityPage=1;render()">${label} <span class="mu">${count}</span></button>`;
+           }).join("")}</div>
+ <div class="g2" style="grid-template-columns:2fr repeat(4,minmax(140px,1fr))">
+   <div><label for="system-entity-search">Entity name / code / TIN</label><input id="system-entity-search" aria-label="Search entities" placeholder="Search name, code, TIN or PIN" value="${esc(systemEntityFilters.search)}" onkeydown="if(event.key==='Enter')A.filterEntityManager()"></div>
+   <div><label for="system-entity-country">Country</label><select id="system-entity-country"><option value="">All Countries</option>${summary.countries.map((country) => `<option value="${esc(country)}" ${systemEntityFilters.country === country ? "selected" : ""}>${esc(country)}</option>`).join("")}</select></div>
+   <div><label for="system-entity-approval">Finance Approval</label><select id="system-entity-approval"><option value="">All</option>${[["pending","Pending"],["approved","Approved"],["rejected","Rejected"],["suspended","Suspended"]].map(([value,label]) => `<option value="${value}" ${systemEntityFilters.finance_approval_status === value ? "selected" : ""}>${label}</option>`).join("")}</select></div>
+   <div><label for="system-entity-standing">Credit Standing</label><select id="system-entity-standing"><option value="">All</option>${[["good","Good"],["watch","Watch"],["hold","Hold"],["blocked","Blocked"]].map(([value,label]) => `<option value="${value}" ${systemEntityFilters.credit_standing === value ? "selected" : ""}>${label}</option>`).join("")}</select></div>
+   <div><label for="system-entity-status">Status</label><select id="system-entity-status"><option value="">All</option><option value="true" ${systemEntityFilters.active === "true" ? "selected" : ""}>Active</option><option value="false" ${systemEntityFilters.active === "false" ? "selected" : ""}>Inactive</option></select></div>
+ </div><div class="row" style="justify-content:flex-end"><button class="b" onclick="A.filterEntityManager()">Filter</button><button class="b s l" onclick="A.resetEntityManager()">Reset</button></div></div>${tbl(headers, rows)}
+ <div class="row" aria-label="Entity results pagination"><span class="mu">Page ${systemEntityPage} of ${pages} · ${total} matching entities${selectedRole ? ` · ${selectedRole[1]}` : ""}</span><button class="b s l" onclick="A.pageEntities(${systemEntityPage-1})" ${systemEntityPage<=1?"disabled":""}>Previous</button><button class="b s l" onclick="A.pageEntities(${systemEntityPage+1})" ${systemEntityPage>=pages?"disabled":""}>Next</button></div>
  <div class="c" id="entity-new"><h2>Add entity</h2>${A.entityFields()}</div>`;
          },
         async customers() {
@@ -2083,6 +2281,7 @@ ${entityView==="list"?tbl(["Name","Type","Contact","Portal Access","Status","Act
          return `<a href="#customers" class="mu">← Customers & agents</a><div class="row"><div><h1>${esc(x.name)}</h1><p class="mu">${esc(x.code)} · ${esc(x.role.replaceAll('_',' '))}</p></div><span class="p ${x.active?'g':''}">${x.active?'Active':'Closed'}</span></div>
 <div class="c"><h2>Entity profile</h2><div class="tabs">${ROLES.map(([k,t])=>`<button class="${(x.roles||[]).some(r=>r.role_key===k)||x.role===k?'on':''}" onclick="document.getElementById('ee_role').value='${k}'">${esc(t)}</button>`).join("")}</div><div class="g2"><div><label>Name</label><input id="ee_name" value="${esc(x.name)}"><label>Primary role</label><select id="ee_role">${ROLES.map(([k,t])=>`<option value="${k}" ${x.role===k?'selected':''}>${t}</option>`).join("")}</select><label>Country</label><input id="ee_country" value="${esc(x.country||"")}"><label>Contact name</label><input id="ee_contact" value="${esc(x.contact_name||"")}"><label>Email</label><input id="ee_email" type="email" value="${esc(x.email||"")}"><label>Phone</label><input id="ee_phone" value="${esc(x.phone||"")}"></div><div><label>TIN</label><input id="ee_tin" value="${esc(x.tin||"")}"><label>PIN</label><input id="ee_pin" value="${esc(x.pin||"")}"><label>Currency</label><select id="ee_currency">${["KES","USD","UGX","TZS"].map(c=>`<option ${x.currency===c?'selected':''}>${c}</option>`).join("")}</select><label>Credit limit</label><input id="ee_credit" type="number" min="0" step="0.01" value="${x.credit_limit||0}"><label>Credit standing</label><select id="ee_standing">${["good","watch","hold","blocked"].map(s=>`<option ${x.credit_standing===s?'selected':''}>${s}</option>`).join("")}</select></div></div>
 <div class="g2"><div><label>GL account</label><input id="ee_gl" value="${esc(x.gl_account||"")}"><label>Profit center</label><input id="ee_pc" value="${esc(x.profit_center||"")}"><label>Payment terms</label><input id="ee_terms" value="${esc(x.payment_terms||"")}"></div><div><label>Finance approval</label><select id="ee_approval">${["pending","approved","rejected","suspended"].map(s=>`<option ${x.finance_approval_status===s?'selected':''}>${s}</option>`).join("")}</select><label><input id="ee_active" type="checkbox" ${x.active?'checked':''}> Active</label><p class="mu">Portal access: ${x.portal_access?'Enabled for an approved client account':'No active client account linked'}</p></div></div>
+<div class="c"><h3>Role-specific details</h3><div class="g2"><div><label>Corridors / Routes</label><input id="ee_corridors" value="${esc(x.corridors_routes||"")}"><label>SCAC</label><input id="ee_scac" value="${esc(x.scac||"")}"></div><div><label>Line Registration</label><input id="ee_line_registration" value="${esc(x.line_registration||"")}">${canManageEntityBankAccount()?`<label>Operating Bank Account</label><input id="ee_bank_account" autocomplete="off" value="${esc(x.operating_bank_account||"")}">`:canViewEntityBankAccount()?`<label>Operating Bank Account</label><p>${esc(x.operating_bank_account||"—")}</p>`:`<label>Operating Bank Account</label><p class="mu">Restricted to finance-authorized staff.</p>`}</div></div></div>
 <div class="c"><b>Entity roles</b><div class="g2">${ROLES.map(([k,t])=>`<label><input type="checkbox" class="ee_roles" value="${k}" ${(x.roles||[]).some(r=>r.role_key===k)||x.role===k?'checked':''}> ${esc(t)}</label>`).join("")}</div></div><button class="b" onclick="A.saveEntity('${x.id}')">Save entity</button></div>`;
         },
         async ["report-status"]() {
@@ -2092,9 +2291,10 @@ ${entityView==="list"?tbl(["Name","Type","Contact","Portal Access","Status","Act
             api("/reports/job-status?" + reportQuery()),
            api("/reports/catalog"),
          ]);
-         return `<div class="report-layout">${reportSidebarMarkup(catalog,"job-status")}<div class="report-content"><div class="row"><div><h1>Reports: Job Status</h1><p class="mu">Read-only operational report. Create and update independent staff workbooks in Reports &gt; Excel.</p></div><div><button class="b" onclick="A.exportReport()">Download CSV</button> <button class="b" onclick="A.exportReport('excel')">Excel</button> <button class="b" onclick="A.exportReport('pdf')">PDF</button> <button class="b" onclick="window.print()">Print</button></div></div>
-<div class="c"><h2>Report filters</h2><div class="g2" style="grid-template-columns:repeat(5,minmax(130px,1fr))"><div><label>Workflow</label><select id="rf_w"><option value="">All workflows</option>${options.workflows.map(x=>`<option value="${esc(x.value)}" ${reportFilter.workflow===x.value?'selected':''}>${esc(x.value)}</option>`).join("")}</select></div><div><label>Customer</label><select id="rf_c"><option value="">All customers</option>${opt(customers,"id","name",reportFilter.customer)}</select></div><div><label>Status</label><select id="rf_s"><option value="">All statuses</option>${[["active","Active"],["completed","Completed"],["closed","Closed"]].map(([v,n])=>`<option value="${v}" ${reportFilter.status===v?'selected':''}>${n}</option>`).join("")}</select></div><div><label>Date from</label><input id="rf_from" type="date" value="${esc(reportFilter.from)}"></div><div><label>Date to</label><input id="rf_to" type="date" value="${esc(reportFilter.to)}"></div></div><div class="row" style="justify-content:flex-end"><button class="b" onclick="A.runReport()">Run report</button><button class="b s l" onclick="A.resetReport()">Reset</button></div></div>
-<div class="c"><div class="row"><h2>Job Status Report</h2><span class="p">${data.count} row(s)</span><button class="b s l" onclick="A.refreshJobStatus()">Refresh</button><span id="job-status-sync" class="mu" role="status" aria-live="polite">Synced</span></div></div><div id="job-status-groups">${reportGroupsMarkup(data.rows)}</div></div></div>`;
+         return `<div class="report-layout">${reportSidebarMarkup(catalog,"job-status")}<div class="report-content">
+<div class="row"><div><h1>Reports: Job Status</h1><p class="mu">Work orders grouped by workflow and their current (last) milestone event.</p></div><div class="report-job-status-toolbar"><button class="b" onclick="A.exportReport('excel')">Export Excel</button><button class="b l" onclick="A.exportReport('csv')">Export CSV</button><button class="b l" onclick="A.exportReport('pdf')">Export PDF</button><button class="b l" onclick="A.exportReport('print')">Print</button></div></div>
+<div class="c"><div class="row"><b>Report Filters</b><span id="job-status-sync" class="mu" role="status" aria-live="polite">Synced</span></div><div class="report-job-status-filters"><div><label for="rf_w">Workflow</label><select id="rf_w"><option value="">All workflows</option>${options.workflows.map(x=>`<option value="${esc(x.value)}" ${reportFilter.workflow===x.value?'selected':''}>${esc(x.value)}</option>`).join("")}</select></div><div><label for="rf_c">Customer</label><select id="rf_c"><option value="">All customers</option>${opt(customers,"id","name",reportFilter.customer)}</select></div><div><label for="rf_s">Status</label><select id="rf_s"><option value="">All statuses</option>${[["active","Active"],["completed","Completed"],["closed","Closed"]].map(([v,n])=>`<option value="${v}" ${reportFilter.status===v?'selected':''}>${n}</option>`).join("")}</select></div><div><label for="rf_from">Date From</label><input id="rf_from" type="date" value="${esc(reportFilter.from)}"></div><div><label for="rf_to">Date To</label><input id="rf_to" type="date" value="${esc(reportFilter.to)}"></div><div class="report-job-status-toolbar"><button class="b" onclick="A.runReport()">Run report</button><button class="b s l" onclick="A.resetReport()">Reset</button></div></div></div>
+<section class="c report-job-status-results"><div class="row"><h2>Work Orders by Workflow &amp; Current Milestone Event</h2><span class="p">${data.count.toLocaleString()} Work Order(s)</span><button class="b s l" onclick="A.refreshJobStatus()">Refresh</button></div></section><div id="job-status-groups">${reportGroupsMarkup(data.rows)}</div></div></div>`;
         },
         async ["report-suite"]() {
           const catalog = await api("/reports/catalog");
@@ -2312,6 +2512,33 @@ ${tbl(["Company","Contact","Source","Est. Value","Status","Assigned to","Actions
           await render();
           $("#newfile")?.scrollIntoView({ behavior: "smooth" });
         },
+        async exportOperationsFiles() {
+          try {
+            const params = new URLSearchParams(
+              Object.fromEntries(Object.entries(fileFilter).filter(([, value]) => value)),
+            );
+            const rows = await api(`/files?${params}`);
+            const columns = [
+              ["File Ref", "ref"], ["B/L No", "bl_no"], ["Customer", "customer"],
+              ["Route", "route"], ["Workflow", "workflow"], ["File Type", "file_type"],
+              ["Carrier", "carrier"], ["Vessel", "vessel"], ["Work Orders", "work_orders"],
+              ["Current Stage", "stage_name"], ["Status", "status"], ["Assigned Clerk", "clerk"],
+            ];
+            const quote = value => `"${String(value ?? "").replaceAll('"', '""')}"`;
+            const csv = [
+              columns.map(([label]) => quote(label)).join(","),
+              ...rows.map(row => columns.map(([, key]) => quote(row[key])).join(",")),
+            ].join("\r\n");
+            const url = URL.createObjectURL(new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" }));
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = "operations-files.csv";
+            link.click();
+            URL.revokeObjectURL(url);
+          } catch (error) {
+            toast(error.message, 1);
+          }
+        },
         filterOperationsActivity() {
           activityFilter = {
             search: v("oa-search").trim(),
@@ -2342,6 +2569,14 @@ ${tbl(["Company","Contact","Source","Est. Value","Status","Assigned to","Actions
         },
         filterDelays() {
           delayStatus = v("od-status");
+          delaySearch = v("od-search").trim();
+          delaySeverity = v("od-severity");
+          render();
+        },
+        resetDelays() {
+          delayStatus = "";
+          delaySearch = "";
+          delaySeverity = "";
           render();
         },
         async createDelayException() {
@@ -2352,6 +2587,7 @@ ${tbl(["Company","Contact","Source","Est. Value","Status","Assigned to","Actions
                 file_id: v("od-file"),
                 reason: v("od-reason"),
                 cause_code: v("od-cause") || undefined,
+                severity: v("od-new-severity"),
                 status: v("od-new-status"),
               },
             });
@@ -2374,10 +2610,61 @@ ${tbl(["Company","Contact","Source","Est. Value","Status","Assigned to","Actions
           }
         },
         filterCalendar() {
+          const from = v("oc-from");
+          const to = v("oc-to");
+          if (from && to && from > to) return toast("End date must be on or after start date", 1);
+          calendarFilter = { ...calendarFilter, from, to, selectedDay: from };
+          render();
+        },
+        setCalendarView(view) {
+          calendarFilter = { ...calendarFilter, view, selectedDay: "" };
+          render();
+        },
+        selectCalendarCategory(category) {
+          calendarFilter = { ...calendarFilter, category };
+          render();
+        },
+        selectCalendarDay(day) {
+          calendarFilter = { ...calendarFilter, selectedDay: day };
+          render();
+        },
+        shiftCalendar(direction) {
+          const today = new Intl.DateTimeFormat("en", {
+            timeZone: "Africa/Nairobi",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+          }).formatToParts(new Date());
+          const part = (type) => today.find(item => item.type === type).value;
+          const anchor = calendarFilter.from || `${part("year")}-${part("month")}-${part("day")}`;
+          const date = new Date(`${anchor}T00:00:00Z`);
+          if (calendarFilter.view === "month") {
+            date.setUTCDate(1);
+            date.setUTCMonth(date.getUTCMonth() + direction);
+          } else {
+            date.setUTCDate(date.getUTCDate() + direction * (calendarFilter.view === "week" ? 7 : 1));
+          }
           calendarFilter = {
-            view: v("oc-view"),
-            from: v("oc-from"),
-            to: v("oc-to"),
+            ...calendarFilter,
+            from: date.toISOString().slice(0, 10),
+            to: "",
+            selectedDay: "",
+          };
+          render();
+        },
+        goCalendarToday() {
+          const parts = new Intl.DateTimeFormat("en", {
+            timeZone: "Africa/Nairobi",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+          }).formatToParts(new Date());
+          const part = (type) => parts.find(item => item.type === type).value;
+          calendarFilter = {
+            ...calendarFilter,
+            from: `${part("year")}-${part("month")}-${part("day")}`,
+            to: "",
+            selectedDay: "",
           };
           render();
         },
@@ -2624,13 +2911,32 @@ ${tbl(["Company","Contact","Source","Est. Value","Status","Assigned to","Actions
           render();
         },
         filterEntityManager() {
-          systemEntitySearch = v("system-entity-search").trim();
+          systemEntityFilters = {
+            search: v("system-entity-search").trim(),
+            country: v("system-entity-country"),
+            finance_approval_status: v("system-entity-approval"),
+            credit_standing: v("system-entity-standing"),
+            active: v("system-entity-status"),
+          };
+          systemEntityPage = 1;
+          render();
+        },
+        resetEntityManager() {
+          systemEntityFilters = { search: "", country: "", finance_approval_status: "", credit_standing: "", active: "" };
           systemEntityPage = 1;
           render();
         },
         pageEntities(page) {
           systemEntityPage = page;
           render();
+        },
+        openEntityBill(entityId) {
+          financeBillEntity = entityId;
+          location.hash = "#finance-bills";
+        },
+        openEntityJobs(entityName) {
+          fileFilter = { ...fileFilter, search: entityName, workflow: "", file_type: "", status: "", clerk: "" };
+          location.hash = "#files";
         },
         resetEntities() { entityFilter={search:"",role:"",active:"",country:"",credit_standing:"",finance_approval_status:"",page:1}; render(); },
         toggleEntityView() { entityView = entityView === "list" ? "grid" : "list"; render(); },
@@ -2751,7 +3057,7 @@ ${tbl(["Company","Contact","Source","Est. Value","Status","Assigned to","Actions
         runReport() {
           reportFilter={workflow:v("rf_w"),customer:v("rf_c"),status:v("rf_s"),from:v("rf_from"),to:v("rf_to")}; render();
         },
-        resetReport() { reportFilter={workflow:"",customer:"",status:"",from:"",to:""}; render(); },
+        resetReport() { reportFilter={workflow:"",customer:"",status:"active",from:"",to:""}; render(); },
         selectSuiteReport(id) {
           reportSuiteId = id;
           reportSuiteFilter = { entity_id: "", from: "", to: "", status: "", workflow: "" };
@@ -2778,7 +3084,7 @@ ${tbl(["Company","Contact","Source","Est. Value","Status","Assigned to","Actions
           params.set("format", format);
           await A.downloadReport(`/reports/${encodeURIComponent(reportId)}/export?${params}`, format);
         },
-        async downloadReport(path, format) {
+        async downloadReport(path, format, fileBase = reportSuiteId) {
           const printWindow = format === "print" ? window.open("about:blank", "_blank") : null;
           try {
             const response = await fetch("/api/staff" + path, {
@@ -2797,7 +3103,7 @@ ${tbl(["Company","Contact","Source","Est. Value","Status","Assigned to","Actions
               printWindow?.close();
               const link = document.createElement("a");
               link.href = url;
-              link.download = `alkabar-${reportSuiteId}.${format === "excel" ? "xls" : format}`;
+              link.download = `alkabar-${fileBase}.${format === "excel" ? "xls" : format}`;
               link.click();
               setTimeout(() => URL.revokeObjectURL(url), 0);
             }
@@ -3010,26 +3316,15 @@ ${tbl(["Company","Contact","Source","Est. Value","Status","Assigned to","Actions
           }
         },
         async exportReport(format = "csv") {
-          if (format !== "csv") {
-            const params = new URLSearchParams(Object.fromEntries([
-              ["entity_id", reportFilter.customer],
-              ["workflow", reportFilter.workflow],
-              ["status", reportFilter.status],
-              ["from", reportFilter.from],
-              ["to", reportFilter.to],
-            ].filter(([, value]) => value)));
-            params.set("format", format);
-            return A.downloadReport(`/reports/job-status/export?${params}`, format);
-          }
-          try {
-            const p=new URLSearchParams(Object.fromEntries(Object.entries(reportFilter).filter(([,x])=>x)));
-            const d=await api("/reports/job-status?"+p.toString());
-            const cols=["wo_no","container_no","job_ref","workflow","customer","last_event","next_action","event_at","status"];
-            const quote=x=>'"'+String(x??"").replaceAll('"','""')+'"';
-            const csv=[cols.join(","),...d.rows.map(r=>cols.map(k=>quote(r[k])).join(","))].join("\r\n");
-            const u=URL.createObjectURL(new Blob(["\ufeff",csv],{type:"text/csv;charset=utf-8"}));
-            const a=document.createElement("a");a.href=u;a.download="job-status-report.csv";a.click();URL.revokeObjectURL(u);
-          } catch(e) { toast(e.message,1); }
+          const params = new URLSearchParams(Object.fromEntries([
+            ["workflow", reportFilter.workflow],
+            ["customer", reportFilter.customer],
+            ["status", reportFilter.status],
+            ["from", reportFilter.from],
+            ["to", reportFilter.to],
+          ].filter(([, value]) => value)));
+          params.set("format", format);
+          return A.downloadReport(`/reports/job-status/export?${params}`, format, "job-status");
         },
         async exportWorkbook(id, format) {
           try {
@@ -3041,6 +3336,14 @@ ${tbl(["Company","Contact","Source","Est. Value","Status","Assigned to","Actions
                 return value !== undefined && value !== null && value !== "";
               }),
             );
+      const canAdminPermission = (permission) =>
+            U?.role === "admin" || (U?.permissions || []).includes(permission);
+      const canViewEntityBankAccount = () =>
+            U?.permissions?.includes("staff.finance.read") ||
+            (!U?.permissions?.length && ["admin", "ops_manager", "finance"].includes(U?.role));
+      const canManageEntityBankAccount = () =>
+            U?.permissions?.includes("staff.finance.manage") ||
+            (!U?.permissions?.length && ["admin", "ops_manager", "finance"].includes(U?.role));
             const values = populatedRows.map((row) => [
               row.job_ref || "",
               ...workbook.columns.map((column) => row.cells[column.id] ?? ""),
@@ -3096,6 +3399,7 @@ ${values.map(rowXml).join("\n")}
         entityFields() {
           return `<div class="g2"><div><label>Name</label><input id="en_n"><label>Country</label><input id="en_c"><label>Contact name</label><input id="en_contact"><label>Email</label><input id="en_email" type="email"><label>Phone</label><input id="en_phone"></div><div><label>TIN</label><input id="en_tin"><label>PIN</label><input id="en_pin"><label>Currency</label><select id="en_currency"><option>USD</option><option>KES</option><option>UGX</option><option>TZS</option></select><label>Credit limit</label><input id="en_credit" type="number" min="0" step="0.01" value="0"></div></div>
           <div class="g2"><div><label>GL account</label><input id="en_gl"><label>Profit center</label><input id="en_pc"><label>Payment terms</label><input id="en_terms" placeholder="Net 30"></div><div><label>Credit standing</label><select id="en_standing">${["good","watch","hold","blocked"].map(x=>`<option>${x}</option>`).join("")}</select><label>Finance approval</label><select id="en_approval">${["pending","approved","rejected","suspended"].map(x=>`<option>${x}</option>`).join("")}</select><label>Primary role</label><select id="en_r">${ROLES.map(([k,t])=>`<option value="${k}" ${k===er?'selected':''}>${t}</option>`).join("")}</select></div></div>
+          <div class="c"><h3>Role-specific details</h3><div class="g2"><div><label>Corridors / Routes</label><input id="en_corridors"><label>SCAC</label><input id="en_scac"></div><div><label>Line Registration</label><input id="en_line_registration">${canManageEntityBankAccount()?`<label>Operating Bank Account</label><input id="en_bank_account" autocomplete="off">`:""}</div></div></div>
           <div class="c"><b>Additional roles</b><div class="g2">${ROLES.map(([k,t])=>`<label><input type="checkbox" class="en_roles" value="${k}" ${k===er?'checked':''}> ${esc(t)}</label>`).join("")}</div></div><button class="b" onclick="A.entity()">Create entity</button>`;
         },
         async saveLead(id) {
@@ -3117,7 +3421,9 @@ ${values.map(rowXml).join("\n")}
         },
         async saveEntity(id) {
           try {
-            await api(`/entities/${id}`,{m:"PUT",b:{name:v("ee_name"),role:v("ee_role"),country:v("ee_country")||undefined,contact_name:v("ee_contact")||undefined,email:v("ee_email"),phone:v("ee_phone")||undefined,tin:v("ee_tin")||undefined,pin:v("ee_pin")||undefined,currency:v("ee_currency"),credit_limit:Number(v("ee_credit")||0),gl_account:v("ee_gl")||undefined,profit_center:v("ee_pc")||undefined,payment_terms:v("ee_terms")||undefined,credit_standing:v("ee_standing"),finance_approval_status:v("ee_approval"),roles:[...document.querySelectorAll(".ee_roles:checked")].map(x=>x.value),active:ck("ee_active")}});
+            const body = {name:v("ee_name"),role:v("ee_role"),country:v("ee_country")||undefined,contact_name:v("ee_contact")||undefined,email:v("ee_email"),phone:v("ee_phone")||undefined,tin:v("ee_tin")||undefined,pin:v("ee_pin")||undefined,currency:v("ee_currency"),credit_limit:Number(v("ee_credit")||0),gl_account:v("ee_gl")||undefined,profit_center:v("ee_pc")||undefined,payment_terms:v("ee_terms")||undefined,corridors_routes:v("ee_corridors")||undefined,scac:v("ee_scac")||undefined,line_registration:v("ee_line_registration")||undefined,credit_standing:v("ee_standing"),finance_approval_status:v("ee_approval"),roles:[...document.querySelectorAll(".ee_roles:checked")].map(x=>x.value),active:ck("ee_active")};
+            if (canManageEntityBankAccount()) body.operating_bank_account = v("ee_bank_account");
+            await api(`/entities/${id}`,{m:"PUT",b:body});
             toast("Entity saved"); render();
           } catch(e) { toast(e.message,1); }
         },
@@ -3219,7 +3525,8 @@ ${values.map(rowXml).join("\n")}
         },
         async startPortalPreview() {
           try {
-            const session = await api("/portal-preview/start", { m: "POST", b: { entity_id: v("preview_entity").trim() } });
+            const session = await api("/portal-preview/start", { m: "POST", b: { entity_id: (v("preview_entity") || portalPreviewEntitySelection).trim() } });
+            portalPreviewEntitySelection = "";
             portalPreviewId = session.id;
             portalPreviewSection = "dashboard";
             portalPreviewSearch = "";
@@ -3585,7 +3892,7 @@ ${values.map(rowXml).join("\n")}
           A.run(`/quotes/${id}/convert`, "Quote converted to job");
         },
         entity() {
-          A.run("/entities", "Entity added", {
+          const body = {
             name: v("en_n"),
             role: v("en_r"),
             country: v("en_c") || undefined,
@@ -3599,10 +3906,15 @@ ${values.map(rowXml).join("\n")}
             gl_account: v("en_gl") || undefined,
             profit_center: v("en_pc") || undefined,
             payment_terms: v("en_terms") || undefined,
+            corridors_routes: v("en_corridors") || undefined,
+            scac: v("en_scac") || undefined,
+            line_registration: v("en_line_registration") || undefined,
             credit_standing: v("en_standing") || "good",
             finance_approval_status: v("en_approval") || "pending",
             roles: [...document.querySelectorAll(".en_roles:checked")].map(x=>x.value),
-          });
+          };
+          if (canManageEntityBankAccount()) body.operating_bank_account = v("en_bank_account") || undefined;
+          A.run("/entities", "Entity added", body);
         },
         approve(id) {
           A.run(

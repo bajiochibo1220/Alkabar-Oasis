@@ -143,4 +143,64 @@ describe("operations and finance reports", () => {
       await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
     }
   });
+
+  it("uses the same filtered work-order rows for the Job Status view and exports", async () => {
+    const row = {
+      work_order_id: "22222222-2222-4222-8222-222222222222",
+      file_id: "33333333-3333-4333-8333-333333333333",
+      wo_no: "WO-01",
+      container_no: "CONT-01",
+      job_ref: "JOB-01",
+      workflow: "MBA-Nairobi",
+      customer: "Example Customer",
+      last_event: '=HYPERLINK("https://example.invalid")',
+      next_action: "Await release",
+      event_at: "2026-12-12T08:30:00.000Z",
+      status: "active",
+    };
+    const pool = { query: vi.fn().mockResolvedValue({ rows: [row], rowCount: 1 }) };
+    const app = express();
+    app.use("/reports", createReportsRouter({
+      pool,
+      need: () => (req, _res, next) => {
+        req.staff = { role: "ops_manager", permissions: ["staff.reports.read"] };
+        next();
+      },
+    }));
+    app.use((error, _req, res, _next) => res.status(error.status || 500).json({ error: error.message }));
+    const server = app.listen(0, "127.0.0.1");
+    try {
+      await new Promise((resolve) => server.once("listening", resolve));
+      const base = `http://127.0.0.1:${server.address().port}/reports/job-status`;
+      const filters = new URLSearchParams({
+        workflow: "MBA-Nairobi",
+        customer: "11111111-1111-4111-8111-111111111111",
+        status: "active",
+        from: "2026-12-01",
+        to: "2026-12-31",
+      });
+      const viewResponse = await fetch(`${base}?${filters}`);
+      expect(viewResponse.status).toBe(200);
+      expect(await viewResponse.json()).toMatchObject({ count: 1, rows: [row] });
+      expect(pool.query.mock.calls[0][0]).toContain("JOIN work_orders w ON w.file_id=f.id");
+      expect(pool.query.mock.calls[0][1]).toEqual([
+        "MBA-Nairobi",
+        "11111111-1111-4111-8111-111111111111",
+        "active",
+        "2026-12-01",
+        "2026-12-31",
+      ]);
+
+      const csvResponse = await fetch(`${base}/export?${filters}&format=csv`);
+      expect(csvResponse.status).toBe(200);
+      expect(csvResponse.headers.get("content-disposition")).toContain("alkabar-job-status.csv");
+      expect(await csvResponse.text()).toContain(`"'=HYPERLINK(""https://example.invalid"")"`);
+      expect(pool.query).toHaveBeenCalledTimes(2);
+      expect(pool.query.mock.calls[0][1]).toEqual(pool.query.mock.calls[1][1]);
+    } finally {
+      await new Promise((resolve, reject) =>
+        server.close((error) => error ? reject(error) : resolve()),
+      );
+    }
+  });
 });

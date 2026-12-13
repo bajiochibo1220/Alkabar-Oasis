@@ -26,9 +26,11 @@ import {
 } from "./adminSecurity.js";
 import {
   entityFinanceSchema,
+  entityRoleDetailsSchema,
   entityRolesSchema,
   entityRoleKeySchema,
   entityListFilterSchema,
+  getEntityManagementSummary,
 } from "./masterData.js";
 import {
   crmLeadStatusSchema,
@@ -1304,7 +1306,7 @@ const need =
             method: req.method,
             status: res.statusCode,
             fields: Object.keys(req.body || {}).filter((key) =>
-              !/password|token|secret|signature|code/i.test(key),
+              !/password|token|secret|signature|code|bank_account/i.test(key),
             ).slice(0, 40),
           }).catch((error) =>
             console.error("Staff mutation audit write failed:", error.message),
@@ -1314,12 +1316,33 @@ const need =
     }
     next();
   });
+const hasStaffPermission = (req, permission, legacyRoles = []) =>
+  req.staff.permissions.includes(permission) ||
+  (!req.staff.permissions.length && legacyRoles.includes(req.staff.role));
+const canViewEntityBankAccount = (req) =>
+  hasStaffPermission(req, "staff.finance.read", ["admin", "ops_manager", "finance"]);
+const canManageEntityBankAccount = (req) =>
+  hasStaffPermission(req, "staff.finance.manage", ["admin", "ops_manager", "finance"]);
+const legacyAdminOnly = h(async (req, res, next) => {
+  if (req.staff.permissions.length || req.staff.role === "admin") return next();
+  return res.status(403).json({ error: "Forbidden" });
+});
+const isSuperAdmin = async (staffUserId) => {
+  const result = await pool.query(
+    "SELECT 1 FROM staff_user_roles WHERE staff_user_id=$1 AND role_key='admin'",
+    [staffUserId],
+  );
+  return Boolean(result.rowCount);
+};
 staff.use(need());
-staff.get("/users", need("admin"), h(async (_req, res) => {
+staff.get("/users", legacyAdminOnly, h(async (_req, res) => {
   res.json((await pool.query(
     `SELECT u.id,u.email,u.name,u.role,u.active,u.created_at,
-       coalesce(array_agg(ur.role_key) FILTER (WHERE ur.role_key IS NOT NULL), '{}') AS role_keys
-     FROM staff_users u LEFT JOIN staff_user_roles ur ON ur.staff_user_id=u.id
+       coalesce(array_agg(ur.role_key ORDER BY ur.role_key) FILTER (WHERE ur.role_key IS NOT NULL), '{}') AS role_keys,
+       coalesce(array_agg(DISTINCT r.name ORDER BY r.name) FILTER (WHERE r.name IS NOT NULL), '{}') AS role_names
+     FROM staff_users u
+     LEFT JOIN staff_user_roles ur ON ur.staff_user_id=u.id
+     LEFT JOIN staff_roles r ON r.role_key=ur.role_key
      GROUP BY u.id ORDER BY u.created_at`,
   )).rows);
 }));
@@ -1337,7 +1360,7 @@ staff.get("/security-logins", need("admin", "ops_manager"), h(async (_req, res) 
   );
   res.json({ rows, count: rows.length });
 }));
-staff.post("/users", need("admin"), h(async (req, res) => {
+staff.post("/users", legacyAdminOnly, h(async (req, res) => {
   const b = z.object({
     name: z.string().trim().min(2).max(120),
     email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
@@ -1346,6 +1369,8 @@ staff.post("/users", need("admin"), h(async (req, res) => {
     role_keys: z.array(z.string().trim().min(1).max(60).regex(/^[a-z0-9][a-z0-9_-]*$/)).min(1).max(20).optional(),
   }).parse(req.body);
   const roleKeys = [...new Set(b.role_keys || [b.role])];
+  if (roleKeys.includes("admin") && !(await isSuperAdmin(req.staff.sub)))
+    return res.status(403).json({ error: "Only a Super Admin can assign the Super Admin role." });
   const roleExists = await pool.query(
     "SELECT role_key FROM staff_roles WHERE role_key=ANY($1::text[])",
     [roleKeys],
@@ -1376,7 +1401,7 @@ staff.post("/users", need("admin"), h(async (req, res) => {
     client.release();
   }
 }));
-staff.put("/users/:id", need("admin"), h(async (req, res) => {
+staff.put("/users/:id", legacyAdminOnly, h(async (req, res) => {
   const id = uuid.parse(req.params.id);
   const b = z.object({
     name: z.string().trim().min(2).max(120).optional(),
@@ -1385,10 +1410,14 @@ staff.put("/users/:id", need("admin"), h(async (req, res) => {
     role_keys: z.array(z.string().trim().min(1).max(60).regex(/^[a-z0-9][a-z0-9_-]*$/)).min(1).max(20).optional(),
     password: z.string().min(12).max(128).optional(),
   }).refine((value) => Object.keys(value).length > 0, "Provide at least one account field").parse(req.body);
+  if (id === req.staff.sub && b.active === false)
+    return res.status(409).json({ error: "You cannot deactivate your own staff account." });
   if (b.role_keys) {
     const found = await pool.query("SELECT role_key FROM staff_roles WHERE role_key=ANY($1::text[])", [b.role_keys]);
     if (found.rowCount !== new Set(b.role_keys).size)
       return res.status(400).json({ error: "Select one or more configured staff roles." });
+    if (b.role_keys.includes("admin") && !(await isSuperAdmin(req.staff.sub)))
+      return res.status(403).json({ error: "Only a Super Admin can assign the Super Admin role." });
   }
   const client = await pool.connect();
   try {
@@ -1448,7 +1477,7 @@ staff.put("/users/:id", need("admin"), h(async (req, res) => {
     client.release();
   }
 }));
-staff.delete("/users/:id", need("admin"), h(async (req, res) => {
+staff.delete("/users/:id", legacyAdminOnly, h(async (req, res) => {
   const id = uuid.parse(req.params.id);
   if (id === req.staff.sub)
     return res.status(409).json({ error: "You cannot deactivate your own staff account." });
@@ -1490,10 +1519,10 @@ staff.delete("/users/:id", need("admin"), h(async (req, res) => {
     client.release();
   }
 }));
-staff.get("/permissions", need("admin"), h(async (_req, res) => {
+staff.get("/permissions", legacyAdminOnly, h(async (_req, res) => {
   res.json((await pool.query("SELECT permission_key,description FROM staff_permissions ORDER BY permission_key")).rows);
 }));
-staff.get("/roles", need("admin"), h(async (_req, res) => {
+staff.get("/roles", legacyAdminOnly, h(async (_req, res) => {
   res.json((await pool.query(
     `SELECT r.role_key,r.name,r.built_in,
        coalesce(array_agg(rp.permission_key) FILTER (WHERE rp.permission_key IS NOT NULL), '{}') AS permissions,
@@ -1502,7 +1531,7 @@ staff.get("/roles", need("admin"), h(async (_req, res) => {
      GROUP BY r.role_key ORDER BY r.built_in DESC,r.name`,
   )).rows);
 }));
-staff.post("/roles", need("admin"), h(async (req, res) => {
+staff.post("/roles", legacyAdminOnly, h(async (req, res) => {
   const b = z.object({
     role_key: z.string().trim().min(2).max(60).regex(/^[a-z0-9][a-z0-9_-]*$/),
     name: z.string().trim().min(2).max(80),
@@ -1528,7 +1557,7 @@ staff.post("/roles", need("admin"), h(async (req, res) => {
     client.release();
   }
 }));
-staff.put("/roles/:roleKey", need("admin"), h(async (req, res) => {
+staff.put("/roles/:roleKey", legacyAdminOnly, h(async (req, res) => {
   const roleKey = z.string().trim().min(2).max(60).regex(/^[a-z0-9][a-z0-9_-]*$/).parse(req.params.roleKey);
   const b = z.object({
     name: z.string().trim().min(2).max(80).optional(),
@@ -1567,7 +1596,7 @@ staff.put("/roles/:roleKey", need("admin"), h(async (req, res) => {
     client.release();
   }
 }));
-staff.delete("/roles/:roleKey", need("admin"), h(async (req, res) => {
+staff.delete("/roles/:roleKey", legacyAdminOnly, h(async (req, res) => {
   const roleKey = z.string().trim().min(2).max(60).regex(/^[a-z0-9][a-z0-9_-]*$/).parse(req.params.roleKey);
   const role = (await pool.query("SELECT built_in FROM staff_roles WHERE role_key=$1", [roleKey])).rows[0];
   if (!role) return res.status(404).json({ error: "Staff role not found." });
@@ -1578,12 +1607,12 @@ staff.delete("/roles/:roleKey", need("admin"), h(async (req, res) => {
   await audit("staff", req.staff.sub, "staff_role.delete", roleKey);
   res.json({ ok: true });
 }));
-staff.get("/workflow-settings", need("admin"), h(async (_req, res) => {
+staff.get("/workflow-settings", legacyAdminOnly, h(async (_req, res) => {
   res.json((await pool.query(
     "SELECT workflow_key,name,step_count,steps,updated_by,updated_at FROM workflow_settings ORDER BY workflow_key",
   )).rows);
 }));
-staff.put("/workflow-settings", need("admin"), h(async (req, res) => {
+staff.put("/workflow-settings", legacyAdminOnly, h(async (req, res) => {
   const b = workflowSettingsSchema.parse(req.body);
   const steps = b.steps.map((label, index) => ({ step: index + 1, label, enabled: true }));
   const result = await pool.query(
@@ -1599,7 +1628,7 @@ staff.put("/workflow-settings", need("admin"), h(async (req, res) => {
   });
   res.json(result.rows[0]);
 }));
-staff.get("/audit-logs", need("admin"), h(async (req, res) => {
+staff.get("/audit-logs", legacyAdminOnly, h(async (req, res) => {
   const limit = z.coerce.number().int().min(1).max(1000).default(250).parse(req.query.limit);
   const result = await pool.query(
     `SELECT id,actor_type,actor_id,action,target,meta,at
@@ -2148,6 +2177,13 @@ staff.post(
   }),
 );
 staff.get(
+  "/entities/summary",
+  need(),
+  h(async (_req, res) => {
+    res.json(await getEntityManagementSummary(pool));
+  }),
+);
+staff.get(
   "/entities",
   need(),
   h(async (req, res) => {
@@ -2162,9 +2198,13 @@ staff.get(
       `WITH filtered AS (
          SELECT e.*
          FROM entities e
-         WHERE ($1::text IS NULL OR e.role::text=$1
-                OR EXISTS(SELECT 1 FROM entity_role_assignments era
-                          WHERE era.entity_id=e.id AND era.role_key=$1::text))
+         WHERE ($1::text IS NULL
+                OR ($1='other' AND (e.role::text IN ('other','supplier','intermediary')
+                    OR EXISTS(SELECT 1 FROM entity_role_assignments era
+                              WHERE era.entity_id=e.id AND era.role_key IN ('other','supplier','intermediary'))))
+                OR ($1<>'other' AND (e.role::text=$1
+                    OR EXISTS(SELECT 1 FROM entity_role_assignments era
+                              WHERE era.entity_id=e.id AND era.role_key=$1::text))))
            AND ($2::boolean IS NULL OR e.active=$2)
            AND ($6::text IS NULL OR e.country=$6)
            AND ($7::text IS NULL OR e.credit_standing=$7)
@@ -2175,6 +2215,8 @@ staff.get(
        )
        SELECT f.id,f.code,f.name,f.role,f.country,f.tin,f.pin,f.contact_name,e.email,e.phone,
               f.currency,f.credit_limit,f.credit_standing,f.payment_terms,f.gl_account,f.profit_center,
+              f.corridors_routes,f.scac,f.line_registration,
+              CASE WHEN $9::boolean THEN f.operating_bank_account ELSE NULL END AS operating_bank_account,
               f.finance_approval_status,f.finance_approved_by,f.finance_approved_at,f.active,
               EXISTS(SELECT 1 FROM portal_users u WHERE u.entity_id=f.id AND u.status='active') AS portal_access,
               COALESCE((SELECT jsonb_agg(jsonb_build_object('role_key',er.role_key,'name',er.name,'built_in',er.built_in) ORDER BY er.name)
@@ -2185,14 +2227,19 @@ staff.get(
        ORDER BY f.name
        LIMIT $4 OFFSET $5`,
       [role || null, active === undefined ? null : active === "true", search, limit, offset,
-        filters.country || null,filters.credit_standing || null,filters.finance_approval_status || null],
+        filters.country || null,filters.credit_standing || null,filters.finance_approval_status || null,
+        canViewEntityBankAccount(req)],
     );
     const count = await pool.query(
       `SELECT count(*)::int AS count
        FROM entities e
-       WHERE ($1::text IS NULL OR e.role::text=$1
-              OR EXISTS(SELECT 1 FROM entity_role_assignments era
-                        WHERE era.entity_id=e.id AND era.role_key=$1::text))
+       WHERE ($1::text IS NULL
+              OR ($1='other' AND (e.role::text IN ('other','supplier','intermediary')
+                  OR EXISTS(SELECT 1 FROM entity_role_assignments era
+                            WHERE era.entity_id=e.id AND era.role_key IN ('other','supplier','intermediary'))))
+              OR ($1<>'other' AND (e.role::text=$1
+                  OR EXISTS(SELECT 1 FROM entity_role_assignments era
+                            WHERE era.entity_id=e.id AND era.role_key=$1::text))))
          AND ($2::boolean IS NULL OR e.active=$2)
          AND ($4::text IS NULL OR e.country=$4)
          AND ($5::text IS NULL OR e.credit_standing=$5)
@@ -2211,12 +2258,14 @@ staff.get("/entities/:id", need(), h(async (req, res) => {
   const r = await pool.query(
     `SELECT e.id,e.code,e.name,e.role,e.country,e.tin,e.pin,e.contact_name,e.email,e.phone,
        e.currency,e.credit_limit,e.credit_standing,e.payment_terms,e.gl_account,e.profit_center,
+       e.corridors_routes,e.scac,e.line_registration,
+       CASE WHEN $2::boolean THEN e.operating_bank_account ELSE NULL END AS operating_bank_account,
        e.finance_approval_status,e.finance_approved_by,e.finance_approved_at,e.active,
        EXISTS(SELECT 1 FROM portal_users u WHERE u.entity_id=e.id AND u.status='active') AS portal_access,
        COALESCE((SELECT jsonb_agg(jsonb_build_object('role_key',er.role_key,'name',er.name,'built_in',er.built_in)
                   FROM entity_role_assignments era JOIN entity_roles er ON er.role_key=era.role_key
                   WHERE era.entity_id=e.id ORDER BY er.name), '[]'::jsonb) AS roles
-     FROM entities e WHERE e.id=$1`, [uuid.parse(req.params.id)]);
+     FROM entities e WHERE e.id=$1`, [uuid.parse(req.params.id), canViewEntityBankAccount(req)]);
   if (!r.rowCount) return res.status(404).json({ error: "Entity not found" });
   res.json(r.rows[0]);
 }));
@@ -3215,32 +3264,6 @@ staff.patch("/excel/workbooks/:workbookId/rows/:rowId/cells/:columnId", need(), 
     c.release();
   }
 }));
-staff.get("/reports/job-status", need(), h(async (req, res) => {
-  const workflow = z.string().trim().max(80).optional().parse(req.query.workflow);
-  const customer = z.string().uuid().optional().parse(req.query.customer);
-  const status = z.enum(["active", "completed", "closed"]).optional().parse(req.query.status);
-  const from = z.string().date().optional().parse(req.query.from);
-  const to = z.string().date().optional().parse(req.query.to);
-  const r = await pool.query(
-    `SELECT w.id AS work_order_id,f.id AS file_id,ev.id AS event_id,
-       w.wo_no,w.container_no,f.ref AS job_ref,f.workflow,e.name AS customer,
-       coalesce(nullif(ev.public_note,''),ev.name,'No event recorded') AS last_event,
-       coalesce(w.next_action,'') AS next_action,ev.occurred_at AS event_at,f.status
-     FROM job_files f JOIN entities e ON e.id=f.customer_id
-     LEFT JOIN work_orders w ON w.file_id=f.id
-     LEFT JOIN LATERAL (
-       SELECT t.id,st.name,t.public_note,t.occurred_at FROM tracking_events t
-       JOIN milestone_stages st ON st.code=t.stage
-       WHERE t.file_id=f.id ORDER BY t.occurred_at DESC,t.id DESC LIMIT 1
-     ) ev ON true
-     WHERE ($1::text IS NULL OR f.workflow=$1) AND ($2::uuid IS NULL OR f.customer_id=$2)
-       AND ($3::text IS NULL OR f.status=$3) AND ($4::date IS NULL OR coalesce(ev.occurred_at,f.opened_at)::date >= $4)
-       AND ($5::date IS NULL OR coalesce(ev.occurred_at,f.opened_at)::date <= $5)
-     ORDER BY f.workflow,e.name,f.ref,w.wo_no LIMIT 2000`,
-    [workflow || null, customer || null, status || null, from || null, to || null],
-  );
-  res.json({ rows: r.rows, count: r.rowCount });
-}));
 staff.get("/entity-roles", need(), h(async (req, res) => {
   const r = await pool.query(
     `SELECT role_key,name,built_in,active FROM entity_roles
@@ -3310,20 +3333,25 @@ staff.post(
         payment_terms: z.string().trim().max(160).optional(),
         credit_standing: z.enum(["good", "watch", "hold", "blocked"]).default("good"),
         finance_approval_status: z.enum(["pending", "approved", "rejected", "suspended"]).default("pending"),
+        ...entityRoleDetailsSchema.shape,
         roles: entityRolesSchema.optional(),
       })
       .parse(req.body);
+    if (b.operating_bank_account !== undefined && !canManageEntityBankAccount(req))
+      return res.status(403).json({ error: "Finance permission is required to manage operating bank accounts." });
     const r = await pool.query(
       `INSERT INTO entities(code,name,role,country,contact_name,email,phone,tin,pin,currency,credit_limit,
                             gl_account,profit_center,payment_terms,credit_standing,finance_approval_status,
+                            corridors_routes,scac,line_registration,operating_bank_account,
                             finance_approved_by,finance_approved_at)
        VALUES ('ENT-' || lpad(nextval('entity_seq')::text, 4, '0'),$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,
-               CASE WHEN $15='approved' THEN $16::uuid ELSE NULL END,
+               $16,$17,$18,$19,
+               CASE WHEN $15='approved' THEN $20::uuid ELSE NULL END,
                CASE WHEN $15='approved' THEN now() ELSE NULL END)
        RETURNING id, code`,
       [b.name,b.role,b.country||null,b.contact_name||null,b.email||null,b.phone||null,b.tin||null,b.pin||null,
        b.currency,b.credit_limit,b.gl_account||null,b.profit_center||null,b.payment_terms||null,b.credit_standing,b.finance_approval_status,
-       req.staff.sub],
+       b.corridors_routes||null,b.scac||null,b.line_registration||null,b.operating_bank_account||null,req.staff.sub],
     );
     if (b.roles?.length) {
       await pool.query(
@@ -3358,9 +3386,12 @@ staff.put("/entities/:id", need("admin", "ops_manager"), h(async (req, res) => {
     payment_terms: z.string().trim().max(160).optional(),
     credit_standing: z.enum(["good", "watch", "hold", "blocked"]),
     finance_approval_status: z.enum(["pending", "approved", "rejected", "suspended"]),
+    ...entityRoleDetailsSchema.shape,
     roles: entityRolesSchema.optional(),
     active: z.boolean(),
   }).parse(req.body);
+  if (b.operating_bank_account !== undefined && !canManageEntityBankAccount(req))
+    return res.status(403).json({ error: "Finance permission is required to manage operating bank accounts." });
   const id = uuid.parse(req.params.id);
   const linkedActiveUsers = await pool.query(
     `SELECT 1 FROM portal_users u JOIN entities e ON e.id=u.entity_id
@@ -3371,14 +3402,17 @@ staff.put("/entities/:id", need("admin", "ops_manager"), h(async (req, res) => {
   const r = await pool.query(
     `UPDATE entities SET name=$2,role=$3,country=$4,contact_name=$5,email=$6,phone=$7,tin=$8,pin=$9,
        currency=$10,credit_limit=$11,gl_account=$12,profit_center=$13,payment_terms=$14,
-       credit_standing=$15,finance_approval_status=$16,
-       finance_approved_by=CASE WHEN $16='approved' THEN COALESCE(finance_approved_by,$17::uuid) ELSE finance_approved_by END,
-       finance_approved_at=CASE WHEN $16='approved' THEN COALESCE(finance_approved_at,now()) ELSE finance_approved_at END,
-       active=$18
+       corridors_routes=$15,scac=$16,line_registration=$17,
+       operating_bank_account=CASE WHEN $18::boolean THEN $19 ELSE operating_bank_account END,
+       credit_standing=$20,finance_approval_status=$21,
+       finance_approved_by=CASE WHEN $21='approved' THEN COALESCE(finance_approved_by,$22::uuid) ELSE finance_approved_by END,
+       finance_approved_at=CASE WHEN $21='approved' THEN COALESCE(finance_approved_at,now()) ELSE finance_approved_at END,
+       active=$23
      WHERE id=$1 RETURNING code`,
     [id,b.name,b.role,b.country||null,b.contact_name||null,b.email||null,b.phone||null,b.tin||null,b.pin||null,
-     b.currency,b.credit_limit,b.gl_account||null,b.profit_center||null,b.payment_terms||null,b.credit_standing,
-     b.finance_approval_status,req.staff.sub,b.active]);
+     b.currency,b.credit_limit,b.gl_account||null,b.profit_center||null,b.payment_terms||null,
+     b.corridors_routes||null,b.scac||null,b.line_registration||null,b.operating_bank_account !== undefined,
+     b.operating_bank_account||null,b.credit_standing,b.finance_approval_status,req.staff.sub,b.active]);
   if (!r.rowCount) return res.status(404).json({ error: "Entity not found" });
   if (b.roles?.length) {
     await pool.query("DELETE FROM entity_role_assignments WHERE entity_id=$1", [id]);
@@ -3420,7 +3454,7 @@ staff.get("/operations/activity", need(), h(async (req,res)=>{
   const offset = (filters.page - 1) * filters.limit;
   const where = `WHERE ($1='' OR f.ref ILIKE $2 OR coalesce(f.bl_no,'') ILIKE $2
       OR en.name ILIKE $2 OR coalesce(w.container_no,'') ILIKE $2
-      OR coalesce(t.public_note,'') ILIKE $2 OR coalesce(t.internal_note,'') ILIKE $2)
+      OR s.name ILIKE $2 OR coalesce(t.public_note,'') ILIKE $2 OR coalesce(t.internal_note,'') ILIKE $2)
     AND ($3::text IS NULL OR t.event_type=$3)
     AND ($4::date IS NULL OR t.occurred_at >= ($4::date::timestamp AT TIME ZONE 'Africa/Nairobi'))
     AND ($5::date IS NULL OR t.occurred_at < (($5::date + 1)::timestamp AT TIME ZONE 'Africa/Nairobi'))`;
@@ -3469,12 +3503,12 @@ staff.post("/operations/delays", need("admin", "ops_manager", "clerk"), h(async 
   const b = delayExceptionSchema.parse(req.body);
   const r = await pool.query(
     `INSERT INTO operations_delay_exceptions
-      (file_id,work_order_id,reason,cause_code,status,resolution_note,created_by,resolved_by,resolved_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,
-       CASE WHEN $5='resolved' THEN $7 ELSE NULL END,
-       CASE WHEN $5='resolved' THEN now() ELSE NULL END)
+      (file_id,work_order_id,reason,cause_code,severity,status,resolution_note,created_by,resolved_by,resolved_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,
+       CASE WHEN $6='resolved' THEN $8 ELSE NULL END,
+       CASE WHEN $6='resolved' THEN now() ELSE NULL END)
      RETURNING *`,
-    [b.file_id,b.work_order_id||null,b.reason,b.cause_code||null,b.status,b.resolution_note||null,req.staff.sub],
+    [b.file_id,b.work_order_id||null,b.reason,b.cause_code||null,b.severity,b.status,b.resolution_note||null,req.staff.sub],
   );
   await pool.query(
     `INSERT INTO tracking_events
@@ -3483,20 +3517,39 @@ staff.post("/operations/delays", need("admin", "ops_manager", "clerk"), h(async 
        FROM job_files WHERE id=$1`,
     [b.file_id,b.work_order_id||null,b.reason,req.staff.sub,r.rows[0].id],
   ).catch(() => undefined);
-  await audit("staff",req.staff.sub,"operations.delay.create",r.rows[0].id,{file_id:b.file_id,status:b.status});
+  await audit("staff",req.staff.sub,"operations.delay.create",r.rows[0].id,{file_id:b.file_id,status:b.status,severity:b.severity});
   res.status(201).json(r.rows[0]);
 }));
 
 staff.get("/operations/delays", need(), h(async (req, res) => {
-  const status = z.enum(["open","monitoring","resolved","cancelled"]).optional().parse(req.query.status);
+  const filters = z.object({
+    status: z.enum(["open","monitoring","resolved","cancelled"]).optional(),
+    severity: z.enum(["low","medium","high","critical"]).optional(),
+    search: z.string().trim().max(100).default(""),
+  }).parse(req.query);
+  const search = `%${filters.search}%`;
   const r = await pool.query(
-    `SELECT d.*,f.ref AS file_ref,w.wo_no
+    `SELECT d.*,f.ref AS file_ref,w.wo_no,w.container_no,affected_stage.name AS stage_name,
+            coalesce(u.name,'—') AS reporter_name,
+            round((extract(epoch FROM (coalesce(d.resolved_at,now())-d.started_at))/3600)::numeric,2)::float AS duration_hours
        FROM operations_delay_exceptions d
        JOIN job_files f ON f.id=d.file_id
+       LEFT JOIN LATERAL (
+         SELECT ms.name FROM tracking_events te
+         JOIN milestone_stages ms ON ms.code=te.stage
+         WHERE te.exception_id=d.id
+         ORDER BY te.occurred_at DESC,te.id DESC LIMIT 1
+       ) affected_stage ON true
        LEFT JOIN work_orders w ON w.id=d.work_order_id
+       LEFT JOIN staff_users u ON u.id=d.created_by
       WHERE ($1::text IS NULL OR d.status=$1)
+        AND ($2::text IS NULL OR d.severity=$2)
+        AND ($3::text='' OR f.ref ILIKE $4 OR coalesce(f.bl_no,'') ILIKE $4
+          OR coalesce(w.container_no,'') ILIKE $4 OR coalesce(w.wo_no,'') ILIKE $4
+          OR coalesce(affected_stage.name,'') ILIKE $4
+          OR d.reason ILIKE $4 OR coalesce(d.cause_code,'') ILIKE $4)
       ORDER BY d.started_at DESC LIMIT 500`,
-    [status||null],
+    [filters.status||null,filters.severity||null,filters.search,search],
   );
   res.json(r.rows);
 }));
@@ -3519,13 +3572,51 @@ staff.get("/operations/calendar", need(), h(async (req, res) => {
   const from = z.string().date().optional().parse(req.query.from);
   const to = z.string().date().optional().parse(req.query.to);
   const r = await pool.query(
-    `SELECT e.*,f.ref AS file_ref,w.wo_no
-       FROM operations_calendar_events e
-       LEFT JOIN job_files f ON f.id=e.file_id
-       LEFT JOIN work_orders w ON w.id=e.work_order_id
-      WHERE ($1::date IS NULL OR e.start_at >= ($1::date::timestamp AT TIME ZONE 'Africa/Nairobi'))
-        AND ($2::date IS NULL OR e.start_at < (($2::date + 1)::timestamp AT TIME ZONE 'Africa/Nairobi'))
-      ORDER BY e.start_at,e.id LIMIT 1000`,
+    `WITH calendar_rows AS (
+       SELECT e.id,e.file_id,e.work_order_id,e.title,e.event_type,e.start_at,e.end_at,e.all_day,
+              e.status,e.location,e.notes,f.ref AS file_ref,w.wo_no
+         FROM operations_calendar_events e
+         LEFT JOIN job_files f ON f.id=e.file_id
+         LEFT JOIN work_orders w ON w.id=e.work_order_id
+       UNION ALL
+       SELECT te.id,te.file_id,te.work_order_id,coalesce(nullif(ms.name,''),nullif(te.public_note,''),'Milestone'),
+              'milestone',te.occurred_at,NULL::timestamptz,false,
+              CASE WHEN f.status='active' THEN 'scheduled' ELSE 'completed' END,
+              NULL::text,coalesce(te.public_note,te.internal_note),f.ref,w.wo_no
+         FROM tracking_events te
+         JOIN job_files f ON f.id=te.file_id
+         JOIN milestone_stages ms ON ms.code=te.stage
+         LEFT JOIN work_orders w ON w.id=te.work_order_id
+        WHERE te.event_type<>'exception'
+       UNION ALL
+       SELECT d.id,d.file_id,d.work_order_id,d.reason,'delay',d.started_at,NULL::timestamptz,false,
+              CASE WHEN d.status IN ('resolved','cancelled') THEN 'completed' ELSE 'scheduled' END,
+              NULL::text,d.resolution_note,f.ref,w.wo_no
+         FROM operations_delay_exceptions d
+         JOIN job_files f ON f.id=d.file_id
+         LEFT JOIN work_orders w ON w.id=d.work_order_id
+       UNION ALL
+       SELECT f.id,f.id,NULL::uuid,
+              'Vessel ETA: ' || coalesce(nullif(f.vessel,''),nullif(f.carrier,''),f.ref),
+              'vessel_eta',f.eta::timestamp AT TIME ZONE 'Africa/Nairobi',NULL::timestamptz,true,
+              CASE WHEN f.status='active' THEN 'scheduled' ELSE 'completed' END,
+              NULL::text,NULL::text,f.ref,NULL::text
+         FROM job_files f
+        WHERE f.eta IS NOT NULL
+       UNION ALL
+       SELECT d.id,d.file_id,d.work_order_id,'Document expiry: ' || d.title,
+              'document_expiry',d.expiry_date::timestamp AT TIME ZONE 'Africa/Nairobi',NULL::timestamptz,true,
+              CASE WHEN d.status='expired' THEN 'completed' ELSE 'scheduled' END,
+              NULL::text,d.notes,f.ref,w.wo_no
+         FROM operations_document_register d
+         LEFT JOIN job_files f ON f.id=d.file_id
+         LEFT JOIN work_orders w ON w.id=d.work_order_id
+        WHERE d.expiry_date IS NOT NULL AND d.status<>'archived'
+     )
+     SELECT * FROM calendar_rows
+      WHERE ($1::date IS NULL OR start_at >= ($1::date::timestamp AT TIME ZONE 'Africa/Nairobi'))
+        AND ($2::date IS NULL OR start_at < (($2::date + 1)::timestamp AT TIME ZONE 'Africa/Nairobi'))
+      ORDER BY start_at,id LIMIT 1000`,
     [from||null,to||null],
   );
   res.json({view,rows:r.rows});

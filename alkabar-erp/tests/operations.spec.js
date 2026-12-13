@@ -8,6 +8,7 @@ import {
   shipmentTrackingQuerySchema,
   shipmentTrackingUpdateSchema,
   documentRegisterStatusSchema,
+  delayExceptionSchema,
 } from "../src/operations.js";
 
 describe("operations management foundations", () => {
@@ -20,8 +21,9 @@ describe("operations management foundations", () => {
     expect(calendarEventSchema.safeParse({
       title: "Border appointment",
       start_at: "2026-12-12T08:00:00+03:00",
+      event_type: "return_deadline",
       view: "month",
-    }).success).toBe(true);
+    }).data.event_type).toBe("return_deadline");
   });
 
   it("validates shipment tracking filters and field updates", () => {
@@ -49,6 +51,16 @@ describe("operations management foundations", () => {
   it("accepts only defined document register statuses", () => {
     expect(documentRegisterStatusSchema.parse({ status: "approved" }).status).toBe("approved");
     expect(documentRegisterStatusSchema.safeParse({ status: "shared" }).success).toBe(false);
+  });
+
+  it("validates delay severity and defaults existing callers to medium", () => {
+    const delay = {
+      file_id: "11111111-1111-4111-8111-111111111111",
+      reason: "Border inspection exceeded planned duration",
+    };
+    expect(delayExceptionSchema.parse(delay).severity).toBe("medium");
+    expect(delayExceptionSchema.parse({ ...delay, severity: "critical" }).severity).toBe("critical");
+    expect(delayExceptionSchema.safeParse({ ...delay, severity: "urgent" }).success).toBe(false);
   });
 
   it("keeps estimate rules effective-dated and estimates estimate-only", () => {

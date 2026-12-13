@@ -36,6 +36,8 @@ const tasks = {
   "migrate:hr": "db/migrations/021_hr.sql",
   "migrate:portal-agreements": "db/migrations/022_portal_agreements.sql",
   "migrate:event-recording-time": "db/migrations/023_event_recording_time.sql",
+  "migrate:operations-delay-severity": "db/migrations/024_operations_delay_severity.sql",
+  "migrate:system-entity-role-details": "db/migrations/025_system_entity_role_details.sql",
 };
 const task = process.argv[2];
 if (!tasks[task])
@@ -55,6 +57,8 @@ try {
     sql += `\n${await readFile(path.join(root, tasks["migrate:hr"]), "utf8")}`;
     sql += `\n${await readFile(path.join(root, tasks["migrate:portal-agreements"]), "utf8")}`;
     sql += `\n${await readFile(path.join(root, tasks["migrate:event-recording-time"]), "utf8")}`;
+    sql += `\n${await readFile(path.join(root, tasks["migrate:operations-delay-severity"]), "utf8")}`;
+    sql += `\n${await readFile(path.join(root, tasks["migrate:system-entity-role-details"]), "utf8")}`;
   }
   const quoteSeed =
     task === "seed"
