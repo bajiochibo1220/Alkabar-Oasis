@@ -29,6 +29,7 @@ describe("operations and finance reports", () => {
     });
     expect(clerkReports.map((report) => report.id)).toContain("delay-statistics");
     expect(clerkReports.map((report) => report.id)).toContain("event-update-delay");
+    expect(clerkReports.map((report) => report.id)).toContain("data-quality");
     expect(clerkReports.map((report) => report.id)).not.toContain("job-profitability");
     expect(clerkReports.map((report) => report.id)).not.toContain("user-engagement");
 

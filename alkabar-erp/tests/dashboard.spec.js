@@ -51,6 +51,7 @@ describe("operations dashboard queries", () => {
     expect(pool.query.mock.calls[0][0]).toContain(
       "(SELECT count(*)::int FROM work_orders w WHERE w.file_id=f.id) AS work_orders",
     );
+    expect(pool.query.mock.calls[0][0]).toContain("f.commodity,f.carrier,f.vessel");
     expect(pool.query.mock.calls[0][0]).not.toContain("LEFT JOIN work_orders w");
     expect(pool.query.mock.calls[1][0]).toContain("count(DISTINCT f.id)::int");
   });

@@ -27,7 +27,8 @@ const operationsViews = {
           OR coalesce(f.route,'') ILIKE $1
           OR EXISTS (SELECT 1 FROM work_orders sw WHERE sw.file_id=f.id AND coalesce(sw.container_no,'') ILIKE $1))
         AND ${categoryFilter}`,
-    select: `SELECT f.id,f.ref,f.file_type,f.workflow,f.stage,f.status,f.opened_at,f.eta,
+    select: `SELECT f.id,f.ref,f.bl_no,f.file_type,f.workflow,f.stage,f.status,f.opened_at,f.eta,
+        f.commodity,f.carrier,f.vessel,
         e.name AS customer,st.name AS stage_name,
         (SELECT count(*)::int FROM work_orders w WHERE w.file_id=f.id) AS work_orders
       `,
