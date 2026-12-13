@@ -843,6 +843,67 @@
       .portal-preview-content .cards .c { background:#fff; }
       .portal-preview-start { max-width:640px; }
       .portal-preview-start select { max-width:100%; }
+      .crm-lead-stats,.customer-stats { grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+      .crm-lead-stats .st,.customer-stats .st { display:flex; flex-direction:column; gap:5px; min-height:70px; padding:12px 14px; }
+      .crm-lead-stats .st>b,.customer-stats .st>b { color:#3867b6; font-size:22px; }
+      .crm-lead-stats .st:nth-child(2)>b { color:#d5a500; }
+      .crm-lead-stats .st:nth-child(3)>b { color:#28a16a; }
+      .crm-lead-stats .st small { font-size:10px; }
+      .customer-filters { padding:14px; }
+      .customer-filter-row { display:grid; grid-template-columns:minmax(220px,2fr) minmax(140px,1.2fr) minmax(140px,1.2fr) 38px; gap:7px; align-items:center; }
+      .customer-filter-row input,.customer-filter-row select { width:100%; margin:0; }
+      .customer-filter-row .b { margin:0; }
+      .customer-grid { grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); }
+      .customer-card { margin:0; }
+      .customer-card .row { align-items:center; }
+      body.portal-preview-active #shell>.top,
+      body.portal-preview-active #shell>.tool-strip,
+      body.portal-preview-active #shell>#portal-preview-banner,
+      body.portal-preview-active #shell>.scrim,
+      body.portal-preview-active #bt { display:none!important; }
+      body.portal-preview-active #shell>main { max-width:none; margin:0; padding:0; }
+      body.portal-preview-active .portal-preview-shell { display:block; min-height:100vh; overflow:visible; border:0; border-radius:0; background:#f7f9fc; }
+      .client-preview-top { display:flex; align-items:center; gap:16px; min-height:54px; padding:0 12px; color:#fff; background:#10233a; }
+      .client-preview-brand { display:flex; align-items:center; gap:9px; min-width:0; font-size:12px; font-weight:700; }
+      .client-preview-mark { display:grid; place-items:center; width:30px; height:30px; flex:none; border-radius:5px; color:#10233a; background:#fff; font-size:9px; font-weight:900; }
+      .client-preview-brand-name { max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-transform:uppercase; }
+      .client-preview-badge { padding:5px 8px; border-radius:4px; background:#1d3857; color:#dce7f1; font-size:9px; white-space:nowrap; }
+      .client-preview-tabs { display:flex; flex:1; align-items:center; gap:4px; min-width:0; overflow-x:auto; }
+      .client-preview-tabs button,.client-preview-user button { flex:none; padding:7px 9px; border:0; border-radius:5px; color:#dce5ef; background:transparent; font-size:10px; white-space:nowrap; cursor:pointer; }
+      .client-preview-tabs button.on,.client-preview-tabs button:hover { color:#fff; background:#284361; }
+      .client-preview-user { display:flex; align-items:center; gap:6px; margin-left:auto; }
+      .client-preview-user button { color:#f8d76a; background:#493e1e; }
+      .client-preview-banner { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 16px; color:#654d06; background:#fff5cb; border-bottom:1px solid #f1df8d; font-size:10px; }
+      .client-preview-banner button { flex:none; margin:0; color:#4f4216; background:#f3df57; }
+      .client-preview-body { padding:14px 15px 34px; }
+      .client-preview-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+      .client-preview-heading h1 { margin:0 0 4px; font-size:16px; }
+      .client-preview-heading p { margin:0; font-size:10px; }
+      .client-preview-actions { display:flex; align-items:center; gap:8px; }
+      .client-preview-actions .b { margin:0; }
+      .client-preview-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin:10px 0; }
+      .client-preview-metric { min-height:68px; padding:10px 12px; border:1px solid #e8edf2; border-radius:7px; background:#fff; }
+      .client-preview-metric small { display:block; color:#79869a; font-size:8px; font-weight:700; text-transform:uppercase; }
+      .client-preview-metric b { display:block; margin-top:5px; color:#2d5a99; font-size:19px; }
+      .client-preview-metric:nth-child(2) b { color:#33a47b; }
+      .client-preview-metric:nth-child(3) b { color:#c7bc30; }
+      .client-preview-metric:nth-child(4) b { color:#4e7bbc; }
+      .client-preview-content .c { border-radius:7px; background:#fff; }
+      .client-preview-content .sc { padding:0; }
+      .client-preview-content table { min-width:900px; }
+      .client-preview-content th { white-space:nowrap; }
+      .client-preview-content td { font-size:10px; }
+      .client-preview-search { display:flex; align-items:center; gap:8px; padding:10px 12px; margin:10px 0 12px; }
+      .client-preview-search>div { flex:1; min-width:0; }
+      .client-preview-search label { margin-bottom:4px; font-size:9px; }
+      .client-preview-search input { margin:0; }
+      .client-preview-search button { margin:0; }
+      .client-preview-toolbar { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:10px 0 5px; }
+      .client-preview-toolbar h2 { margin:0; font-size:13px; }
+      .client-preview-filters { display:flex; align-items:center; gap:5px; flex-wrap:wrap; padding:10px; margin:10px 0; }
+      .client-preview-filters button { margin:0; }
+      .client-preview-filters button.on { color:#fff; background:var(--navy); }
+      .client-preview-detail { border-left:3px solid #1687c9; }
       @media(min-width:861px) { .bt { display:none!important; } }
       @media(max-width:1040px) {
         .top { min-height:56px; padding:0 10px; }
@@ -888,6 +949,20 @@
         .tower-hero { gap:10px; }
         .tower-hero>div:last-child { align-self:stretch; display:flex; align-items:center; justify-content:space-between; width:100%; }
         .tower-clock,.tower-clock-zone { text-align:left; }
+        .crm-lead-stats,.customer-stats,.client-preview-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+        .customer-filter-row { grid-template-columns:minmax(0,1fr) 38px; }
+        .client-preview-top { gap:6px; padding:0 7px; }
+        .client-preview-brand-name { max-width:94px; }
+        .client-preview-badge { display:none; }
+        .client-preview-tabs { gap:0; }
+        .client-preview-tabs button { padding:7px 6px; font-size:9px; }
+        .client-preview-user .staff-label { display:none; }
+        .client-preview-user button { padding:6px; font-size:9px; }
+        .client-preview-banner { align-items:flex-start; padding:8px; }
+        .client-preview-body { padding:10px 8px 24px; }
+        .client-preview-heading { align-items:flex-start; flex-direction:column; }
+        .client-preview-actions { width:100%; justify-content:space-between; }
+        .client-preview-search { align-items:stretch; flex-direction:column; }
       }
     </style>
   </head>
@@ -955,7 +1030,8 @@
         er = "customer",
         pu = "pending",
         fileFilter = { search: "", workflow: "", file_type: "", status: "", clerk: "" },
-        entityFilter = { search: "", role: "", active: "true", country: "", credit_standing: "", finance_approval_status: "" },
+        entityFilter = { search: "", role: "", active: "", country: "", credit_standing: "", finance_approval_status: "" },
+        entityView = "list",
         systemEntitySearch = "",
         systemEntityPage = 1,
         leadFilter = { search: "", status: "", source: "" };
@@ -975,6 +1051,11 @@
         workbookExpansionPromise = null,
         portalPreviewId = sessionStorage.getItem("portalPreviewId"),
         portalPreviewSection = "dashboard",
+        portalPreviewData = null,
+        portalPreviewSearch = "",
+        portalPreviewShipmentStatus = "all",
+        portalPreviewDocumentType = "",
+        portalPreviewCurrentFileId = "",
         eatClockRefreshTimer = null,
         financeStatementEntity = "",
         dashboardFilter = { view: "consignments", search: "", category: "", page: 1 },
@@ -1101,8 +1182,8 @@
       const NAV = [
         ["Dashboard", "dash"],
         ["CRM", [
-          ["Commercial Leads", "leads"],
-          ["Customers & Agents", "customers"],
+          ["Leads", "leads"],
+          ["Customers", "customers"],
           ["Client Portal", "portal-preview"],
         ]],
         ["Operations", [
@@ -1194,13 +1275,10 @@
             .join("") +
           `<button onclick="A.toggleNav(true)" aria-label="Open all ERP sections"><span>☰</span>More</button>`;
       }
-      const tbl = (h, rows) =>
-        `<div class="c sc rs"><table><tr>${h.map((x) => `<th>${x}</th>`).join("")}</tr>${rows.join("") || `<tr><td colspan="${h.length}" class="mu">Nothing here yet.</td></tr>`}</table></div>`;
+      const tbl = (h, rows, emptyMessage = "Nothing here yet.") =>
+        `<div class="c sc rs"><table><tr>${h.map((x) => `<th>${x}</th>`).join("")}</tr>${rows.join("") || `<tr><td colspan="${h.length}" class="mu">${esc(emptyMessage)}</td></tr>`}</table></div>`;
       const td = (l, x) => `<td data-l="${l}">${x}</td>`;
-      const crmWorkspaceNav = (active) =>
-        `<nav class="tabs crm-workspace-nav" aria-label="CRM workspace">
-          ${[["leads","Commercial Leads"],["customers","Customers & Agents"],["portal-preview","Client Portal"],["quotes","Quotations"],["approvals","Portal Approvals"],["portal-agreements","Commercial Agreements"]].map(([key,label])=>`<a class="b s ${active===key?"":"l"}" href="#${key}">${label}</a>`).join("")}
-        </nav>`;
+      const crmWorkspaceNav = () => "";
       const operationsWorkspaceNav = (active) =>
         `<nav class="tabs operations-workspace-nav" aria-label="Operations workspace">
           ${[["files","File Management"],["shipment-tracking","Port & CFS"],["operations-activity","Events & Data Stream"],["operations-delays","Delay Exceptions"],["operations-calendar","Calendar"],["missing-documents","Missing Documents"],["operations-documents","Document Register"],["kra-calculator","Customs"]].map(([key,label])=>`<a class="b s ${active===key?"":"l"}" href="#${key}">${label}</a>`).join("")}
@@ -1406,27 +1484,103 @@ ${users.map(user=>`<div class="c"><div class="row"><div><h2>${esc(user.name)}</h
               return `<div class="c neg"><h1>Client portal preview unavailable</h1><p>${esc(error.message)}</p><button class="b" onclick="A.stopPortalPreview()">Return to Admin</button></div>`;
             }
             const preview = data;
+            portalPreviewData = preview;
             const sections = [
               ["dashboard", "Dashboard"],
               ["consignments", "Consignments"],
               ["documents", "Documents"],
               ["billing", "Billing"],
               ["agreements", "Agreements"],
-              ["events", "Events"],
             ];
-            const fileById = new Map(preview.files.map((file) => [file.id, file]));
-            const sectionContent = {
-              dashboard: `<div class="portal-welcome"><div class="mu">CLIENT PORTAL</div><h1>Welcome, ${esc(preview.entity.name)}</h1><p>View your consignments, shared documents, invoices and agreements.</p></div><div class="cards">${[[preview.files.length,"Consignments"],[preview.work_orders.length,"Work orders"],[preview.documents.length,"Documents"],[preview.invoices.filter((invoice)=>invoice.status==="issued"||invoice.status==="overdue").length,"Outstanding invoices"],[preview.agreements.length,"Agreements"]].map(([count,label])=>`<div class="c st"><b>${count}</b><span class="mu">${label}</span></div>`).join("")}</div><div class="c"><div class="row"><h2>Latest Consignments</h2><button class="b s l" onclick="A.portalPreviewTab('consignments')">View all</button></div>${tbl(["Reference","Transport document","Route","Commodity","Stage","Status","ETA"],preview.files.slice(0,8).map((file)=>`<tr>${td("Reference",`<b>${esc(file.ref)}</b><div class="mu">${esc(file.file_type)}</div>`)}${td("Transport document",esc(file.bl_no||"—"))}${td("Route",esc(file.route||"—"))}${td("Commodity",esc(file.commodity||"—"))}${td("Stage",esc(file.stage))}${td("Status",esc(file.status))}${td("ETA",esc(dt(file.eta)||"—"))}</tr>`))}</div>`,
-              consignments: `<h1>Consignments</h1><p class="mu">Shipment files and their client-visible work orders.</p>${tbl(["Reference","Transport document","Route","Carrier / vessel","Commodity","Status","ETA","Work orders"],preview.files.map((file)=>`<tr>${td("Reference",esc(file.ref))}${td("Transport document",esc(file.bl_no||"—"))}${td("Route",esc(file.route||"—"))}${td("Carrier / vessel",`${esc(file.carrier||"—")}<div class="mu">${esc(file.vessel||"")}</div>`)}${td("Commodity",esc(file.commodity||"—"))}${td("Status",esc(file.status))}${td("ETA",esc(dt(file.eta)||"—"))}${td("Work orders",preview.work_orders.filter((item)=>item.file_id===file.id).map((item)=>esc(item.container_no||item.id)).join(", ")||"—")}</tr>`))}`,
-              documents: `<h1>Documents</h1><p class="mu">Only documents shared with your client account are shown.</p>${tbl(["Document","Type","Consignment","Date shared"],preview.documents.map((document)=>`<tr>${td("Document",esc(document.filename))}${td("Type",esc(document.kind))}${td("Consignment",esc(fileById.get(document.file_id)?.ref||"—"))}${td("Date shared",esc(dt(document.created_at)))}</tr>`))}`,
-              billing: `<h1>Billing</h1><p class="mu">Issued invoices for your account.</p>${tbl(["Invoice","Consignment","Amount","Currency","Due date","Status"],preview.invoices.map((invoice)=>`<tr>${td("Invoice",esc(invoice.number))}${td("Consignment",esc(fileById.get(invoice.file_id)?.ref||"—"))}${td("Amount",money(invoice.amount,invoice.currency))}${td("Currency",esc(invoice.currency))}${td("Due date",esc(dt(invoice.due_date)||"—"))}${td("Status",`<span class="p ${invoice.status==="paid"?"g":"o"}">${esc(invoice.status)}</span>`)}</tr>`))}`,
-              agreements: `<h1>Agreements</h1><p class="mu">Active and previously effective commercial agreements.</p>${tbl(["Agreement","Category","Currency","Effective dates","Status"],preview.agreements.map((agreement)=>`<tr>${td("Agreement",`${esc(agreement.agreement_no)} · ${esc(agreement.title)}`)}${td("Category",esc(agreement.category))}${td("Currency",esc(agreement.currency))}${td("Effective dates",`${esc(dt(agreement.effective_from))} – ${esc(dt(agreement.effective_to)||"—")}`)}${td("Status",esc(agreement.status))}</tr>`))}`,
-              events: `<h1>Milestones &amp; Events</h1><p class="mu">Shipment updates made visible to your account.</p>${tbl(["Date","Consignment","Milestone","Update"],preview.events.map((event)=>`<tr>${td("Date",esc(eatDate(event.occurred_at)))}${td("Consignment",esc(fileById.get(event.file_id)?.ref||"—"))}${td("Milestone",esc(event.stage))}${td("Update",esc(event.public_note||"—"))}</tr>`))}`,
-            };
+            const files = preview.files || [];
+            const workOrders = preview.work_orders || [];
+            const events = preview.events || [];
+            const documents = preview.documents || [];
+            const invoices = preview.invoices || [];
+            const agreements = preview.agreements || [];
+            const fileById = new Map(files.map((file) => [file.id, file]));
+            const workOrdersByFile = new Map();
+            for (const workOrder of workOrders) {
+              const rows = workOrdersByFile.get(workOrder.file_id) || [];
+              rows.push(workOrder);
+              workOrdersByFile.set(workOrder.file_id, rows);
+            }
+            const eventsByFile = new Map();
+            for (const event of events) {
+              const rows = eventsByFile.get(event.file_id) || [];
+              rows.push(event);
+              eventsByFile.set(event.file_id, rows);
+            }
+            const portalTable = (headers, rows, emptyMessage) => rows.length
+              ? tbl(headers, rows)
+              : `<div class="c sc rs"><table><tr>${headers.map((header) => `<th>${esc(header)}</th>`).join("")}</tr><tr><td colspan="${headers.length}" class="mu">${esc(emptyMessage)}</td></tr></table></div>`;
+            const searchable = (values) =>
+              !portalPreviewSearch || values.some((value) =>
+                String(value ?? "").toLowerCase().includes(portalPreviewSearch.toLowerCase()),
+              );
+            const filteredFiles = (source) => source.filter((file) => {
+              const orders = workOrdersByFile.get(file.id) || [];
+              const matchesSearch = searchable([
+                file.ref, file.bl_no, file.route, file.commodity, file.carrier, file.vessel,
+                file.stage_name, ...orders.map((order) => order.container_no),
+              ]);
+              const stage = String(file.stage_name || "").toLowerCase();
+              const matchesStatus = portalPreviewShipmentStatus === "all" ||
+                (portalPreviewShipmentStatus === "transit" && /transit|on route|border/.test(stage)) ||
+                (portalPreviewShipmentStatus === "port" && /port|customs|cfs|gate/.test(stage)) ||
+                (portalPreviewShipmentStatus === "delivered" && /delivered|complete/.test(stage));
+              return matchesSearch && matchesStatus;
+            });
+            const shipmentRows = (source) => source.map((file) => {
+              const orders = workOrdersByFile.get(file.id) || [];
+              const eventCount = Math.min(44, (eventsByFile.get(file.id) || []).length);
+              const percent = Math.round(eventCount / 44 * 100);
+              const firstContainer = orders.find((order) => order.container_no)?.container_no;
+              const containerMarkup = firstContainer
+                ? `${esc(firstContainer)}${orders.length > 1 ? ` <span class="p">+${orders.length - 1} more</span>` : ""}`
+                : `${orders.length} work order${orders.length === 1 ? "" : "s"}`;
+              const fileTypeLabel = ({ IM: "Import", EX: "Export", TRANS: "Transshipment", TRANSIT: "Transshipment", TRANSPORT: "Transport" })[file.file_type] || file.workflow || file.file_type || "";
+              return `<tr>${td("B/L & File Ref",`<b>${esc(file.bl_no||file.ref)}</b><div class="mu">Ref: ${esc(file.ref)}</div>`)}${td("Containers",containerMarkup)}${td("Commodity",`${esc(file.commodity||"General Cargo")}<div class="mu">${esc(file.carrier||"")}${file.vessel?` · ${esc(file.vessel)}`:""}</div>`)}${td("Destination",`${esc(file.route||"—")}<div class="mu">${esc(fileTypeLabel)}</div>`)}${td("Stage",`<span class="p o">${esc(file.stage_name||"—")}</span>`)}${td("Progress",`<span>${eventCount}/44 steps</span><div class="bar"><i style="width:${percent}%"></i></div><small>${percent}%</small>`)}${td("Action",`<button class="b s l" onclick="A.portalPreviewTrack('${file.id}')">Track →</button>`)}</tr>`;
+            });
             const selectedSection = sections.some(([key]) => key === portalPreviewSection)
               ? portalPreviewSection
               : "dashboard";
-            return `<div class="portal-preview-shell"><aside class="portal-preview-nav"><div class="portal-preview-brand"><span class="portal-brand-mark">B</span><div><b>${esc(preview.entity.name)}</b><small>CLIENT PORTAL</small></div></div>${sections.map(([key,label])=>`<button class="${selectedSection===key?"on":""}" onclick="A.portalPreviewTab('${key}')"><span>${label}</span>${selectedSection===key?"›":""}</button>`).join("")}<div class="portal-preview-readonly">Read-only preview<br><small>Changes are disabled</small></div></aside><section class="portal-preview-content"><div class="row portal-preview-heading"><div><h1>${esc(preview.entity.name)}</h1><span class="mu">${esc(preview.entity.code)} · Secure client workspace</span></div><span class="p g">Portal preview</span></div>${sectionContent[selectedSection]}</section></div>`;
+            const outstandingByCurrency = new Map();
+            for (const invoice of invoices) {
+              if (invoice.status === "paid") continue;
+              const amount = Number(invoice.amount || 0);
+              outstandingByCurrency.set(invoice.currency, (outstandingByCurrency.get(invoice.currency) || 0) + amount);
+            }
+            const receivables = [...outstandingByCurrency].map(([currency, amount]) => money(amount, currency)).join(" · ") || "KES 0.00";
+            const outstandingInvoices = invoices.filter((invoice) => invoice.status !== "paid").length;
+            const receivablesCaption = outstandingInvoices
+              ? `${outstandingInvoices} unpaid / overdue invoice${outstandingInvoices === 1 ? "" : "s"}`
+              : "All invoices settled";
+            const activeFiles = files.filter((file) => file.status === "active");
+            const transitFiles = activeFiles.filter((file) => /transit|on route|border/i.test(file.stage_name || ""));
+            const heading = (title, breadcrumb) =>
+              `<div class="client-preview-heading"><div><div class="mu">${esc(breadcrumb)}</div><h1>${esc(title)}</h1></div><button class="b s l" onclick="A.portalPreviewTab('dashboard')">← Back to Dashboard</button></div>`;
+            const dashboardContent = `<div class="client-preview-metrics"><article class="client-preview-metric"><small>Outstanding Receivables</small><b>${esc(receivables)}</b><span class="mu">${esc(receivablesCaption)}</span></article><article class="client-preview-metric"><small>Active Consignments</small><b>${activeFiles.length}</b><span class="mu">Clearing files managed</span></article><article class="client-preview-metric"><small>In Transit Corridors</small><b>${transitFiles.length}</b><span class="mu">En-route across corridors</span></article><article class="client-preview-metric"><small>Verified Documents</small><b>${documents.length}</b><span class="mu">Approved B/Ls, DOs &amp; entries</span></article></div><div class="c client-preview-search"><div><b>Track Consignment in Real-Time</b><div class="mu">Search by Container #, Bill of Lading (B/L), or Job Ref</div></div><div><input id="client-preview-search" aria-label="Track consignment" placeholder="e.g. TCLU3698803 or job reference" value="${esc(portalPreviewSearch)}" onkeydown="if(event.key==='Enter'){event.preventDefault();A.filterPortalPreview()}"></div><button class="b" onclick="A.filterPortalPreview()">Track →</button></div><div class="client-preview-toolbar"><h2>Recent Consignments &amp; 44-Step Corridor Progress</h2><button class="b s l" onclick="A.portalPreviewTab('consignments')">View All Shipments →</button></div>${portalTable(["B/L & Job Ref","Containers","Commodity","Corridor / Destination","Current Stage","Corridor Completion","Action"],shipmentRows(filteredFiles(files).slice(0,8)),"No consignments available yet.")}`;
+            const shipmentStatuses = [["all","All"],["transit","In Transit"],["port","Port / Customs"],["delivered","Delivered"]];
+            const shipmentContent = `${heading("Consignment Shipments","Client Portal / My Shipments")}<div class="c client-preview-filters"><input id="client-preview-search" aria-label="Search consignments" placeholder="Search B/L No, Container #, File Ref, or Commodity…" value="${esc(portalPreviewSearch)}" onkeydown="if(event.key==='Enter'){event.preventDefault();A.filterPortalPreview()}">${shipmentStatuses.map(([key,label])=>`<button class="b s ${portalPreviewShipmentStatus===key?"on":"l"}" onclick="A.portalPreviewShipmentFilter('${key}')">${label}</button>`).join("")}<button class="b s" onclick="A.filterPortalPreview()">Filter</button></div>${portalPreviewCurrentFileId && fileById.has(portalPreviewCurrentFileId) ? (()=>{const file=fileById.get(portalPreviewCurrentFileId);const updates=(eventsByFile.get(file.id)||[]);return `<article class="c client-preview-detail"><button class="b s l" onclick="A.portalPreviewTrack('')">← Back to shipments</button><h2>${esc(file.ref)}</h2><p class="mu">${esc(file.route||"—")} · ${esc(file.commodity||"")} · B/L ${esc(file.bl_no||"—")} · ETA ${esc(dt(file.eta)||"TBC")}</p><span class="p o">${esc(file.stage_name||"—")}</span><ul class="timeline">${updates.map((event)=>`<li><b>${esc(event.stage)}</b>${event.public_note?` · ${esc(event.public_note)}`:""}<div class="mu">${esc(eatDate(event.occurred_at))}</div></li>`).join("")||"<li>No shipment updates have been shared yet.</li>"}</ul></article>`;})():portalTable(["B/L & File Ref","Containers","Commodity","Destination","Stage","Progress","Action"],shipmentRows(filteredFiles(files)),"No consignments found.")}`;
+            const documentTypes = [...new Set(documents.map((document) => document.document_type || document.kind).filter(Boolean))];
+            const filteredDocuments = documents.filter((document) =>
+              searchable([document.filename,document.document_type,document.kind,document.reference_no,fileById.get(document.file_id)?.ref]) &&
+              (!portalPreviewDocumentType || portalPreviewDocumentType === (document.document_type || document.kind)),
+            );
+            const documentContent = `${heading("Verified Consignment Documents","Client Portal / Documents")}<div class="c client-preview-filters"><input id="client-preview-search" aria-label="Search documents" placeholder="Search by filename, document type, or reference number…" value="${esc(portalPreviewSearch)}" onkeydown="if(event.key==='Enter'){event.preventDefault();A.filterPortalPreview()}"><select aria-label="Document type" onchange="A.portalPreviewDocumentFilter(this.value)"><option value="">All Document Types</option>${documentTypes.map((type)=>`<option value="${esc(type)}" ${portalPreviewDocumentType===type?"selected":""}>${esc(type)}</option>`).join("")}</select><button class="b s" onclick="A.filterPortalPreview()">Filter</button></div>${portalTable(["Document Type","Filename · Ref #","Job / Transport Doc","Issuer · Date","Verification","Action"],filteredDocuments.map((document)=>`<tr>${td("Document Type",esc(document.document_type||document.kind))}${td("Filename · Ref #",`${esc(document.filename)}<div class="mu">${esc(document.reference_no||"—")}</div>`)}${td("Job / Transport Doc",esc(fileById.get(document.file_id)?.ref||"—"))}${td("Issuer · Date",esc(dt(document.issue_date||document.created_at)||"—"))}${td("Verification",`<span class="p g">${esc(document.verification||"Verified")}</span>`)}${td("Action",`<span class="mu">Available in portal</span>`)}</tr>`),"No verified documents available yet.")}`;
+            const billingContent = `${heading("Billing & Invoices","Client Portal / Billing & Invoices")} ${portalTable(["Invoice #","Consignment / Job","Issue Date · Due Date","Currency","Total Amount","Payment Status","Invoice PDF"],invoices.map((invoice)=>`<tr>${td("Invoice #",esc(invoice.number))}${td("Consignment / Job",esc(fileById.get(invoice.file_id)?.ref||"—"))}${td("Issue Date · Due Date",`${esc(dt(invoice.issued_at)||"—")} · ${esc(dt(invoice.due_date)||"—")}`)}${td("Currency",esc(invoice.currency))}${td("Total Amount",money(invoice.amount,invoice.currency))}${td("Payment Status",`<span class="p ${invoice.status==="paid"?"g":"o"}">${esc(invoice.status)}</span>`)}${td("Invoice PDF",`<span class="mu">—</span>`)}</tr>`),"No invoices found.")}`;
+            const agreementContent = `${heading("Commercial Agreements","Client Portal / Agreements")} ${portalTable(["Agreement #","Title & Category","Effective Dates","Currency","Status","Actions"],agreements.map((agreement)=>`<tr>${td("Agreement #",esc(agreement.agreement_no))}${td("Title & Category",`${esc(agreement.title)}<div class="mu">${esc(agreement.category)}</div>`)}${td("Effective Dates",`${esc(dt(agreement.effective_from))} – ${esc(dt(agreement.effective_to)||"—")}`)}${td("Currency",esc(agreement.currency))}${td("Status",`<span class="p ${agreement.status==="active"?"g":"o"}">${esc(agreement.status)}</span>`)}${td("Actions",`<span class="mu">View</span>`)}</tr>`),"No commercial agreements are on file for this account yet.")}`;
+            const sectionContent = {
+              dashboard: dashboardContent,
+              consignments: shipmentContent,
+              documents: documentContent,
+              billing: billingContent,
+              agreements: agreementContent,
+            };
+            const roleLabel = String(preview.entity.role||"Client").replaceAll("_"," ").replace(/\b\w/g,(letter)=>letter.toUpperCase());
+            const clientName = preview.entity.name;
+            return `<div class="portal-preview-shell"><header class="client-preview-top"><div class="client-preview-brand"><span class="client-preview-mark">BSSL</span><span class="client-preview-brand-name">${esc(clientName)}</span><span class="client-preview-badge">CLIENT PORTAL</span></div><nav class="client-preview-tabs" aria-label="Client portal">${sections.map(([key,label])=>`<button class="${selectedSection===key?"on":""}" aria-current="${selectedSection===key?"page":"false"}" onclick="A.portalPreviewTab('${key}')">${label}</button>`).join("")}</nav><div class="client-preview-user"><span class="staff-label">${esc(U?.name||"Staff")}</span><button onclick="A.stopPortalPreview()">↶ Return to Admin</button></div></header><div class="client-preview-banner"><span>◉ &nbsp; You are currently previewing this portal as <b>${esc(clientName)}</b>. All displayed tracking, verified documents, and invoices reflect this account's scope.</span><button class="b s" onclick="A.stopPortalPreview()">↶ Return to Admin</button></div><div class="client-preview-body"><div class="row" style="margin-bottom:8px"><div><h1 style="display:inline;font-size:16px;margin:0">${esc(clientName)}</h1> <span class="p">${esc(roleLabel)}</span><div class="mu">Real-time consignment tracking, corridor milestones, documents, and billing.</div></div>${selectedSection==="dashboard"?`<div class="client-preview-actions"><button class="b s l" onclick="A.exportPortalPreview()">Export CSV</button><span class="mu">Preview:</span><span class="p">${esc(clientName)}⌄</span></div>`:""}</div><section class="client-preview-content">${sectionContent[selectedSection]}</section></div></div>`;
           }
           const customers = await api("/entities?role=customer&active=true");
           return `${crmWorkspaceNav("portal-preview")}<div class="row"><div><h1>Client Portal Preview</h1><p class="mu">Open a read-only view of the selected customer's portal. Preview data is restricted to that customer's client-visible files, documents, milestones, invoices and agreements.</p></div></div><div class="c portal-preview-start"><h2>Preview a customer account</h2><label for="preview_entity">Customer</label><select id="preview_entity"><option value="">Select a customer</option>${opt(customers,"id","name")}</select><button class="b" onclick="A.startPortalPreview()">Start read-only preview</button></div>`;
@@ -1885,16 +2039,43 @@ ${q.status === "converted" ? `<p class="mu">Converted to job ${esc(q.file_ref ||
          },
         async customers() {
           const page = entityFilter.page || 1;
-          const params=new URLSearchParams(Object.fromEntries(Object.entries({...entityFilter,page,limit:50}).filter(([,x])=>x)));
-          const result = await api("/entities?"+params.toString(), { withResponse: true });
+          const query = new URLSearchParams(Object.fromEntries(
+            Object.entries({
+              search: entityFilter.search,
+              role: entityFilter.role,
+              active: entityFilter.active,
+              page,
+              limit: 12,
+            }).filter(([, value]) => value),
+          ));
+          const count = async (filters) => {
+            const params = new URLSearchParams({ ...filters, limit: "1" });
+            const response = await api("/entities?" + params, { withResponse: true });
+            return Number(response.headers.get("X-Total-Count") || response.data.length);
+          };
+          const [result, total, active, transporters, clearingAgents] = await Promise.all([
+            api("/entities?" + query, { withResponse: true }),
+            count({}),
+            count({ active: "true" }),
+            count({ role: "transporter", active: "true" }),
+            count({ role: "clearing_agent", active: "true" }),
+          ]);
           const l = result.data;
-          const total = Number(result.headers.get("X-Total-Count") || l.length);
-          const pages = Math.max(1, Math.ceil(total / 50));
-          return `${crmWorkspaceNav("customers")}<div class="row"><div><h1>Customers & Agents</h1><p class="mu">Customer, transporter, carrier and clearing agent directory.</p></div><button class="b" onclick="document.getElementById('newentity').scrollIntoView({behavior:'smooth'})">＋ New Customer</button></div>
-<div class="cards"><div class="c st"><b>${total}</b><span class="mu">Matching entities</span></div><div class="c st"><b>${l.length}</b><span class="mu">On this page</span></div></div>
-<div class="c"><div class="g2" style="grid-template-columns:2fr repeat(5,minmax(130px,1fr))"><div><label>Search customer by name or contact</label><input id="ef_s" placeholder="Search customer by name or contact…" value="${esc(entityFilter.search)}" onkeydown="if(event.key==='Enter')A.filterEntities()"></div><div><label>Type</label><select id="ef_r"><option value="">All types</option>${ROLES.map(([k,t])=>`<option value="${k}" ${entityFilter.role===k?'selected':''}>${t}</option>`).join("")}</select></div><div><label>Status</label><select id="ef_a"><option value="">All statuses</option><option value="true" ${entityFilter.active==='true'?'selected':''}>Active</option><option value="false" ${entityFilter.active==='false'?'selected':''}>Closed</option></select></div><div><label>Country</label><input id="ef_country" value="${esc(entityFilter.country)}" placeholder="Exact country"></div><div><label>Credit standing</label><select id="ef_standing"><option value="">All</option>${["good","watch","hold","blocked"].map(status=>`<option ${entityFilter.credit_standing===status?'selected':''}>${status}</option>`).join("")}</select></div><div><label>Finance approval</label><select id="ef_approval"><option value="">All</option>${["pending","approved","rejected","suspended"].map(status=>`<option ${entityFilter.finance_approval_status===status?'selected':''}>${status}</option>`).join("")}</select></div></div><div class="row" style="justify-content:flex-end"><button class="b" onclick="A.filterEntities()">Filter</button><button class="b s l" onclick="A.resetEntities()">Reset</button></div></div>
-${tbl(["Name","Type","Country","Contact","Credit standing","Finance approval","Portal access","Status","Actions"],l.map(x=>`<tr>${td("Name",`<b>${esc(x.name)}</b><div class="mu">${esc(x.code)}</div>`)}${td("Type",esc(x.role.replaceAll('_',' ')))}${td("Country",esc(x.country||"—"))}${td("Contact",`${esc(x.contact_name||"—")}<div class="mu">${esc(x.email||"")} ${esc(x.phone||"")}</div>`)}${td("Credit standing",esc(x.credit_standing||"good"))}${td("Finance approval",esc(x.finance_approval_status||"pending"))}${td("Portal access",x.portal_access?'<span class="p g">Portal on</span>':'<span class="p">Portal off</span>')}${td("Status",x.active?'<span class="p g">Active</span>':'<span class="p">Closed</span>')}${td("Actions",`<a class="b s l" href="#entity-${x.id}">View</a> <a class="b s" href="#entity-${x.id}">Manage</a>`)}</tr>`))}
-<div class="row" aria-label="Customer results pagination"><span class="mu">Page ${page} of ${pages} · ${total} matching entities</span><button class="b s l" onclick="A.entityPage(${page-1})" ${page<=1?"disabled":""}>Previous</button><button class="b s l" onclick="A.entityPage(${page+1})" ${page>=pages?"disabled":""}>Next</button></div>
+          const matching = Number(result.headers.get("X-Total-Count") || l.length);
+          const pages = Math.max(1, Math.ceil(matching / 12));
+          const entityType = (role) => ({
+            customer: "Consignee",
+            clearing_agent: "Clearing Agent",
+            bond_agent: "Bond Agent",
+          })[role] || String(role||"Other").replaceAll("_"," ").replace(/\b\w/g,(letter)=>letter.toUpperCase());
+          const rows = l.map((entity) => `<tr>${td("Name",`<b>${esc(entity.name)}</b>`)}${td("Type",esc(entityType(entity.role)))}${td("Contact",`${esc(entity.contact_name||"—")}<div class="mu">${esc(entity.email||"")}<br>${esc(entity.phone||"")}</div>`)}${td("Portal access",entity.portal_access?'<span class="p g">◉ Portal ON</span>':'<span class="p">◉ Portal OFF</span>')}${td("Status",entity.active?'<span class="p g">Active</span>':'<span class="p">Closed</span>')}${td("Actions",`<a class="b s l" href="#entity-${entity.id}">View</a> <a class="b s l" href="#entity-${entity.id}" aria-label="Edit ${esc(entity.name)}">✎</a>`)}</tr>`);
+          const grid = l.map((entity) => `<article class="c customer-card"><div class="row"><b>${esc(entity.name)}</b><span class="p g">${entity.active?"Active":"Closed"}</span></div><p class="mu">${esc(entityType(entity.role))}</p><p>${esc(entity.contact_name||"—")}<br><span class="mu">${esc(entity.email||"")} ${esc(entity.phone||"")}</span></p><div class="row"><span class="p">${entity.portal_access?"◉ Portal ON":"◉ Portal OFF"}</span><a class="b s l" href="#entity-${entity.id}">View</a></div></article>`);
+          return `<div class="row"><h1>Customers &amp; Agents</h1><div class="row"><button class="b s l" onclick="A.toggleEntityView()">${entityView==="list"?"▦ Grid View":"☷ List View"}</button><button class="b" onclick="document.getElementById('newentity').scrollIntoView({behavior:'smooth'})">＋ New Customer</button></div></div>
+<div class="cards customer-stats">${[[total,"Total"],[active,"Active"],[transporters,"Transporters"],[clearingAgents,"Clearing Agents"]].map(([value,label])=>`<div class="c st"><span class="mu">${label}</span><b>${value}</b></div>`).join("")}</div>
+<div class="c customer-filters"><div class="customer-filter-row"><input id="ef_s" aria-label="Search customers" placeholder="⌕  Search customer by name or contact…" value="${esc(entityFilter.search)}" onkeydown="if(event.key==='Enter')A.filterEntities()"><select id="ef_r" aria-label="Type" onchange="A.filterEntities()"><option value="">All Types</option>${ROLES.map(([key,label])=>`<option value="${key}" ${entityFilter.role===key?"selected":""}>${esc(label)}</option>`).join("")}</select><select id="ef_a" aria-label="Status" onchange="A.filterEntities()"><option value="">All Statuses</option><option value="true" ${entityFilter.active==="true"?"selected":""}>Active</option><option value="false" ${entityFilter.active==="false"?"selected":""}>Closed</option></select><button class="b s l" onclick="A.resetEntities()" aria-label="Reset filters">↻</button></div></div>
+<p class="mu">Showing ${l.length} of ${matching} customers</p>
+${entityView==="list"?tbl(["Name","Type","Contact","Portal Access","Status","Actions"],rows,"No customers found."):`<div class="cards customer-grid">${grid.join("")||'<p class="mu">No customers found.</p>'}</div>`}
+<div class="row" aria-label="Customer results pagination"><span class="mu">Page ${page} of ${pages} · ${matching} customers</span><button class="b s l" onclick="A.entityPage(${page-1})" ${page<=1?"disabled":""}>Previous</button><button class="b s l" onclick="A.entityPage(${page+1})" ${page>=pages?"disabled":""}>Next</button></div>
 <div class="c" id="newentity"><h2>New customer or agent</h2>${A.entityFields()}</div>`;
         },
         async entity(id) {
@@ -2002,10 +2183,10 @@ ${tbl(["Name","Type","Country","Contact","Credit standing","Finance approval","P
           const [l, all, options] = await Promise.all([api("/leads?"+params.toString()),api("/leads"),api("/files/options")]);
           const open=all.filter(x=>!['Won','Lost'].includes(x.status)).length, won=all.filter(x=>x.status==='Won').length, pipeline=all.filter(x=>!['Won','Lost'].includes(x.status)).reduce((a,x)=>a+Number(x.estimated_value||0),0);
           const sources=["Website","Referral","Cold Call","Exhibition","Existing Customer","Other"], statuses=["New","Contacted","Qualified","Proposal Sent","Won","Lost"];
-          return `${crmWorkspaceNav("leads")}<div class="row"><div><h1>CRM: Commercial Leads</h1><p class="mu">Website quote and booking requests, prospective customers, and freight inquiries.</p></div><button class="b" onclick="document.getElementById('newlead').scrollIntoView({behavior:'smooth'})">＋ New Lead</button></div>
-<div class="cards">${[[all.length,"Total leads"],[open,"Open leads"],[won,"Converted / won"],[money(pipeline),"Pipeline value"]].map(([n,t])=>`<div class="c st"><b>${n}</b><span class="mu">${t}</span></div>`).join("")}</div>
-<div class="c"><div class="g2" style="grid-template-columns:2fr 1fr 1fr"><div><label>Search company / contact / email</label><input id="lf_s" placeholder="Search by company or contact…" value="${esc(leadFilter.search)}" onkeydown="if(event.key==='Enter')A.filterLeads()"></div><div><label>Status</label><select id="lf_st"><option value="">All statuses</option>${statuses.map(s=>`<option ${leadFilter.status===s?'selected':''}>${s}</option>`).join("")}</select></div><div><label>Source</label><select id="lf_src"><option value="">All sources</option>${sources.map(s=>`<option ${leadFilter.source===s?'selected':''}>${s}</option>`).join("")}</select></div></div><div class="row" style="justify-content:flex-end"><button class="b" onclick="A.filterLeads()">Filter</button><button class="b s l" onclick="A.resetLeads()">Reset</button></div></div>
-${tbl(["Company / Booking Ref","Contact","Source","Est. value","Status","Assigned to","Actions"],l.map(x=>`<tr>${td("Company",`<b>${esc(x.company||"—")}</b>${x.public_ref?`<div class="pill o">${esc(x.public_ref)}</div>`:""}<div class="mu">${esc(x.email||"")}</div>`)}${td("Contact",`${esc(x.contact||"")}<div class="mu">${esc(x.phone||"")}</div>`)}${td("Source",esc(x.source))}${td("Est. value",`<input id="lv_${x.id}" type="number" min="0" step="0.01" value="${Number(x.estimated_value||0)}">`)}${td("Status",`<select id="ls_${x.id}">${statuses.map(s=>`<option ${x.status===s?'selected':''}>${s}</option>`).join("")}</select>`)}${td("Assigned to",`<select id="la_${x.id}"><option value="">Unassigned</option>${options.clerks.map(u=>`<option value="${u.id}" ${x.assigned_to===u.id?'selected':''}>${esc(u.name)}</option>`).join("")}</select>`)}${td("Actions",`<button class="b s" onclick="A.saveLead('${x.id}')">Save</button>${x.converted_entity_id?` <a class="b s l" href="#entity-${x.converted_entity_id}">View entity</a>`:` <button class="b s l" onclick="A.convertLead('${x.id}')">Convert to customer</button>`}`)}</tr>`))}
+          return `${crmWorkspaceNav("leads")}<div class="row"><div><h1>CRM: Commercial Leads</h1><p class="mu">Prospective importers, exporters, transit shippers, and freight inquiries.</p></div><button class="b" onclick="document.getElementById('newlead').scrollIntoView({behavior:'smooth'})">＋ New Lead</button></div>
+<div class="cards crm-lead-stats">${[[all.length,"Total Leads"],[open,"Open Leads"],[won,"Converted / Won"],[pipeline.toLocaleString("en"),"Pipeline Value"]].map(([n,t])=>`<div class="c st"><span class="mu">${t}</span><b>${n}</b><small class="mu">${t==="Total Leads"?"All commercial inquiries":t==="Open Leads"?"Active follow-ups":t==="Converted / Won"?"Onboarded accounts":"Estimated freight revenue"}</small></div>`).join("")}</div>
+<div class="c crm-lead-filters"><div class="g2" style="grid-template-columns:2fr 1.5fr 1.5fr"><div><label>Search Company / Contact / Email</label><input id="lf_s" placeholder="Search by company or contact…" value="${esc(leadFilter.search)}" onkeydown="if(event.key==='Enter')A.filterLeads()"></div><div><label>Status</label><select id="lf_st"><option value="">All Statuses</option>${statuses.map(s=>`<option ${leadFilter.status===s?'selected':''}>${s}</option>`).join("")}</select></div><div><label>Source</label><select id="lf_src"><option value="">All Sources</option>${sources.map(s=>`<option ${leadFilter.source===s?'selected':''}>${s}</option>`).join("")}</select></div></div><div class="row" style="justify-content:flex-end"><button class="b" onclick="A.filterLeads()">Filter</button><button class="b s l" onclick="A.resetLeads()">Reset</button></div></div>
+${tbl(["Company","Contact","Source","Est. Value","Status","Assigned to","Actions"],l.map(x=>`<tr>${td("Company",`<b>${esc(x.company||"—")}</b>${x.public_ref?`<div class="pill o">${esc(x.public_ref)}</div>`:""}`)}${td("Contact",`${esc(x.contact||"")}<div class="mu">${esc(x.email||"")} ${esc(x.phone||"")}</div>`)}${td("Source",esc(x.source))}${td("Est. Value",`<input id="lv_${x.id}" type="number" min="0" step="0.01" value="${Number(x.estimated_value||0)}">`)}${td("Status",`<select id="ls_${x.id}">${statuses.map(s=>`<option ${x.status===s?'selected':''}>${s}</option>`).join("")}</select>`)}${td("Assigned to",`<select id="la_${x.id}"><option value="">Unassigned</option>${options.clerks.map(u=>`<option value="${u.id}" ${x.assigned_to===u.id?'selected':''}>${esc(u.name)}</option>`).join("")}</select>`)}${td("Actions",`<button class="b s" onclick="A.saveLead('${x.id}')">Save</button>${x.converted_entity_id?` <a class="b s l" href="#entity-${x.converted_entity_id}">View entity</a>`:` <button class="b s l" onclick="A.convertLead('${x.id}')">Convert to customer</button>`}`)}</tr>`),"No leads found matching criteria.")}
 <div class="c" id="newlead"><h2>New commercial lead</h2><div class="g2"><div><label>Company</label><input id="nl_company"><label>Contact</label><input id="nl_contact"><label>Email</label><input id="nl_email" type="email"><label>Phone</label><input id="nl_phone"></div><div><label>Source</label><select id="nl_source">${sources.map(s=>`<option>${s}</option>`).join("")}</select><label>Estimated value</label><input id="nl_value" type="number" min="0" step="0.01" value="0"><label>Assign to</label><select id="nl_assigned"><option value="">Unassigned</option>${options.clerks.map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join("")}</select><label>Inquiry details</label><textarea id="nl_message" rows="3"></textarea></div></div><button class="b" onclick="A.newLead()">Create lead</button></div>`;
         },
         async site() {
@@ -2070,14 +2251,11 @@ ${tbl(["Company / Booking Ref","Contact","Source","Est. value","Status","Assigne
       };
       function updatePortalPreviewBanner() {
         const banner = $("#portal-preview-banner");
-        if (!banner) return;
-        if (portalPreviewId) {
-          banner.hidden = false;
-          $("#portal-preview-banner-name").textContent =
-            sessionStorage.getItem("portalPreviewName") || "selected entity";
-        } else {
-          banner.hidden = true;
-        }
+        if (banner) banner.hidden = true;
+        document.body.classList.toggle(
+          "portal-preview-active",
+          Boolean(portalPreviewId && location.hash.slice(1) === "portal-preview"),
+        );
       }
       async function render() {
         if (jobStatusRefreshTimer) clearInterval(jobStatusRefreshTimer);
@@ -2454,7 +2632,8 @@ ${tbl(["Company / Booking Ref","Contact","Source","Est. value","Status","Assigne
           systemEntityPage = page;
           render();
         },
-        resetEntities() { entityFilter={search:"",role:"",active:"true",country:"",credit_standing:"",finance_approval_status:"",page:1}; render(); },
+        resetEntities() { entityFilter={search:"",role:"",active:"",country:"",credit_standing:"",finance_approval_status:"",page:1}; render(); },
+        toggleEntityView() { entityView = entityView === "list" ? "grid" : "list"; render(); },
         filterHrEmployees() {
           hrEmployeeFilter = {
             ...hrEmployeeFilter,
@@ -3043,6 +3222,11 @@ ${values.map(rowXml).join("\n")}
             const session = await api("/portal-preview/start", { m: "POST", b: { entity_id: v("preview_entity").trim() } });
             portalPreviewId = session.id;
             portalPreviewSection = "dashboard";
+            portalPreviewSearch = "";
+            portalPreviewShipmentStatus = "all";
+            portalPreviewDocumentType = "";
+            portalPreviewCurrentFileId = "";
+            portalPreviewData = null;
             sessionStorage.setItem("portalPreviewId", session.id);
             sessionStorage.setItem("portalPreviewName", session.entity.name);
             updatePortalPreviewBanner();
@@ -3051,12 +3235,56 @@ ${values.map(rowXml).join("\n")}
         },
         portalPreviewTab(section) {
           portalPreviewSection = section;
+          portalPreviewSearch = "";
+          portalPreviewShipmentStatus = "all";
+          portalPreviewDocumentType = "";
+          portalPreviewCurrentFileId = "";
           render();
+        },
+        filterPortalPreview() {
+          portalPreviewSearch = v("client-preview-search").trim();
+          portalPreviewCurrentFileId = "";
+          render();
+        },
+        portalPreviewShipmentFilter(status) {
+          portalPreviewShipmentStatus = status;
+          portalPreviewCurrentFileId = "";
+          render();
+        },
+        portalPreviewDocumentFilter(documentType) {
+          portalPreviewDocumentType = documentType;
+          render();
+        },
+        portalPreviewTrack(fileId) {
+          portalPreviewCurrentFileId = fileId;
+          portalPreviewSection = "consignments";
+          render();
+        },
+        exportPortalPreview() {
+          if (!portalPreviewData) return toast("Client portal data is not available", 1);
+          const columns = ["ref", "bl_no", "route", "commodity", "stage_name", "status", "eta"];
+          const quote = (value) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+          const rows = portalPreviewData.files || [];
+          const csv = [
+            ["Job Ref", "B/L", "Destination", "Commodity", "Current Stage", "Status", "ETA"].join(","),
+            ...rows.map((file) => columns.map((column) => quote(file[column])).join(",")),
+          ].join("\r\n");
+          const url = URL.createObjectURL(new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" }));
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = "client-consignments.csv";
+          link.click();
+          URL.revokeObjectURL(url);
         },
         async stopPortalPreview() {
           try {
             await api(`/portal-preview/${portalPreviewId}/stop`, { m: "POST", b: {} });
             portalPreviewId = null;
+            portalPreviewData = null;
+            portalPreviewSearch = "";
+            portalPreviewShipmentStatus = "all";
+            portalPreviewDocumentType = "";
+            portalPreviewCurrentFileId = "";
             sessionStorage.removeItem("portalPreviewId");
             sessionStorage.removeItem("portalPreviewName");
             updatePortalPreviewBanner();

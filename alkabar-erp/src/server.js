@@ -1611,7 +1611,7 @@ staff.get("/audit-logs", need("admin"), h(async (req, res) => {
 staff.post("/portal-preview/start", need("admin", "ops_manager"), h(async (req, res) => {
   const { entity_id } = z.object({ entity_id: z.string().uuid() }).parse(req.body);
   const entity = (await pool.query(
-    `SELECT e.id,e.code,e.name
+    `SELECT e.id,e.code,e.name,e.role
      FROM entities e
      WHERE e.id=$1 AND e.active
        AND (e.role='customer' OR EXISTS(
@@ -1676,7 +1676,7 @@ staff.patch("/portal-agreements/:id", need("admin", "ops_manager"), h(async (req
 staff.get("/portal-preview/:id", need("admin", "ops_manager"), h(async (req, res) => {
   const id = uuid.parse(req.params.id);
   const session = (await pool.query(
-    `SELECT s.id,s.entity_id,s.started_at,s.ended_at,e.code,e.name
+    `SELECT s.id,s.entity_id,s.started_at,s.ended_at,e.code,e.name,e.role
      FROM portal_preview_sessions s JOIN entities e ON e.id=s.entity_id
      WHERE s.id=$1 AND s.staff_user_id=$2 AND s.ended_at IS NULL`,
     [id,req.staff.sub],
@@ -1684,16 +1684,41 @@ staff.get("/portal-preview/:id", need("admin", "ops_manager"), h(async (req, res
   if (!session) return res.status(404).json({ error: "Active preview session not found." });
   const previewData = await asPortal(session.entity_id, async (c) => {
     const files = await c.query(
-      `SELECT id,ref,file_type,bl_no,route,carrier,vessel,commodity,stage,status,eta,opened_at
-       FROM job_files WHERE customer_id=$1 ORDER BY opened_at DESC LIMIT 500`,
+      `SELECT f.id,f.ref,f.file_type,f.workflow,f.bl_no,f.route,f.carrier,f.vessel,f.commodity,
+          f.stage,f.status,f.eta,f.opened_at,st.name AS stage_name
+       FROM job_files f JOIN milestone_stages st ON st.code=f.stage
+       WHERE f.customer_id=$1 ORDER BY f.opened_at DESC LIMIT 500`,
       [session.entity_id],
     );
     const fileIds = files.rows.map((file) => file.id);
     const [workOrders, events, documents, invoices] = fileIds.length
       ? await Promise.all([
           c.query("SELECT id,file_id,container_no,size_type,stage FROM work_orders WHERE file_id=ANY($1::uuid[]) ORDER BY id", [fileIds]),
-          c.query("SELECT id,file_id,stage,public_note,occurred_at FROM tracking_events WHERE file_id=ANY($1::uuid[]) AND visible_to_client ORDER BY occurred_at DESC", [fileIds]),
-          c.query("SELECT id,file_id,kind,filename,created_at FROM documents WHERE file_id=ANY($1::uuid[]) AND visible_to_client ORDER BY created_at DESC", [fileIds]),
+          c.query(
+            `SELECT te.id,te.file_id,st.name AS stage,te.public_note,te.occurred_at
+             FROM tracking_events te
+             LEFT JOIN milestone_stages st ON st.code=te.stage
+             WHERE te.file_id=ANY($1::uuid[]) AND te.visible_to_client
+             ORDER BY te.occurred_at DESC`,
+            [fileIds],
+          ),
+          c.query(
+            `SELECT d.id,d.file_id,d.kind,d.filename,d.created_at,
+                r.document_type,r.reference_no,
+                coalesce(r.issue_date,d.created_at::date) AS issue_date,
+                coalesce(r.status,'verified') AS verification
+             FROM documents d
+             LEFT JOIN LATERAL (
+               SELECT document_type,reference_no,issue_date,status
+               FROM operations_document_register
+               WHERE document_id=d.id
+               ORDER BY created_at DESC
+               LIMIT 1
+             ) r ON true
+             WHERE d.file_id=ANY($1::uuid[]) AND d.visible_to_client
+             ORDER BY d.created_at DESC`,
+            [fileIds],
+          ),
           c.query("SELECT id,number,file_id,amount,currency,due_date,status,issued_at FROM invoices WHERE customer_id=$1 AND status IN ('issued','paid','overdue') ORDER BY issued_at DESC", [session.entity_id]),
         ])
       : [{ rows: [] }, { rows: [] }, { rows: [] }, { rows: [] }];
@@ -1715,7 +1740,7 @@ staff.get("/portal-preview/:id", need("admin", "ops_manager"), h(async (req, res
   });
   res.json({
     preview: { id: session.id, started_at: session.started_at, banner: `Read-only portal preview for ${session.name}` },
-    entity: { code: session.code, name: session.name },
+    entity: { code: session.code, name: session.name, role: session.role },
     ...previewData,
   });
 }));
