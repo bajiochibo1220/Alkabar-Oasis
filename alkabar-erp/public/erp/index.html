@@ -653,6 +653,62 @@
       .tower-filter .b { margin:0; }
       .tower-pagination { display:flex; align-items:center; justify-content:space-between; gap:12px; }
       .tower-pagination .row { margin:0; }
+      .tower-hero { min-height:82px; padding:14px 16px; border:1px solid var(--bd); border-left:0; border-radius:9px; background:var(--card); }
+      .tower-hero h1 { margin:3px 0 5px; font-size:17px; }
+      .tower-hero .tower-context { margin:0; font-size:11px; }
+      .tower-date-label { font-size:9px; font-weight:700; letter-spacing:.06em; }
+      .tower-role { display:inline-block; padding:3px 8px; border-radius:12px; background:#edf2f7; color:#536579; font-size:9px; font-weight:700; }
+      .tower-clock { display:block; color:#1687c9; font:700 15px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace; text-align:right; }
+      .tower-clock-zone { display:block; margin-top:2px; color:var(--mu); font-size:9px; text-align:right; }
+      .tower-hero .b { min-height:29px; padding:5px 10px; font-size:10px; }
+      .tower-summary { padding:10px 12px; }
+      .tower-summary-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:8px; }
+      .tower-summary-heading>div { display:flex; flex-direction:column; gap:3px; }
+      .tower-summary-title { font-size:10px; font-weight:800; letter-spacing:.035em; }
+      .tower-summary-caption { color:var(--mu); font-size:9px; font-weight:400; letter-spacing:0; }
+      .tower-kpis { grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px; margin-bottom:7px; }
+      .tower-kpi { min-width:0; min-height:61px; padding:8px 10px!important; margin:0!important; border:1px solid #e8edf2; border-radius:19px!important; background:#fafbfd; }
+      .tower-kpi-label { display:block; color:#758196; font-size:8px; font-weight:700; line-height:1.25; }
+      .tower-kpi-value { display:block; margin-top:4px; color:#26354b; font-size:19px; font-weight:800; line-height:1.05; }
+      .tower-kpi-value.is-positive { color:#22864f; }
+      .tower-kpi-value.is-accent { color:#4564b7; }
+      .tower-kpi-profit { background:#f0fbf4; border-color:#d9f1e1; }
+      .tower-kpi-profit .tower-kpi-label { color:#388353; }
+      .tower-kpi-profit .tower-kpi-value { display:inline-block; font-size:15px; }
+      .tower-kpi-profit .tower-kpi-sub { display:block; color:#568269; font-size:8px; }
+      .tower-kpi-profit .tower-kpi-margin { float:right; padding:3px 6px; border-radius:12px; color:#22864f; background:#dff4e6; font-size:8px; font-weight:700; }
+      .tower-breakdown { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+      .tower-breakdown-card { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; padding:7px 9px; border:1px solid transparent; border-radius:18px; font-size:9px; }
+      .tower-breakdown-main { min-width:0; }
+      .tower-breakdown-title { display:block; font-size:9px; font-weight:700; }
+      .tower-breakdown-detail { display:block; margin-top:3px; color:#64748b; font-size:8px; white-space:nowrap; }
+      .tower-breakdown-count { font-size:15px; font-weight:800; }
+      .tower-breakdown-card.im { color:#3566b1; background:#eff5ff; border-color:#e1ebff; }
+      .tower-breakdown-card.exp { color:#21855b; background:#effbf5; border-color:#daf3e5; }
+      .tower-breakdown-card.termco { color:#9a6b0d; background:#fff9e9; border-color:#f6ebc8; }
+      .tower-breakdown-card.trans { color:#7e54b2; background:#f6f1ff; border-color:#ece3ff; }
+      .tower-operations { padding:0 12px 10px; }
+      .tower-operations .tower-view-tabs { display:flex; flex-wrap:nowrap; gap:4px; overflow-x:auto; margin:0 -1px 5px; border:0; }
+      .tower-view-tabs button { flex:none; padding:9px 10px!important; border:0!important; border-radius:6px 6px 0 0!important; color:#778397; font-size:9px; }
+      .tower-view-tabs button[aria-selected="true"] { border-bottom:2px solid #1687c9!important; color:#386a8b; background:#eef4f8; }
+      .tower-operations-caption { padding:6px 5px; color:#536174; font-size:9px; }
+      .tower-operations .row { gap:8px; }
+      .tower-operations .row h2 { margin:0; font-size:11px; }
+      .tower-operations .tower-table { min-width:1050px; }
+      .tower-operations .tower-table th { white-space:nowrap; }
+      .tower-operations .tower-table td { padding:6px 7px; font-size:9px; }
+      .tower-operations .tower-table .p { font-size:8px; }
+      .tower-operations .tower-filter { margin:4px 0 8px; }
+      .tower-operations .tower-filter label { font-size:9px; }
+      .tower-operations .tower-filter input,.tower-operations .tower-filter select { min-height:29px; padding:5px 8px; font-size:10px; }
+      .tower-pagination { padding-top:7px; font-size:9px; }
+      .tower-pagination .b { min-height:26px; padding:4px 8px; font-size:9px; }
+      #who { display:flex; align-items:center; gap:7px; flex:none; }
+      .staff-avatar { display:grid; place-items:center; width:24px; height:24px; border-radius:50%; color:#fff; background:#1788c3; font-size:9px; font-weight:800; }
+      .staff-identity { display:flex; flex-direction:column; gap:2px; }
+      .staff-identity-name { color:#304056; font-size:10px; font-weight:700; }
+      .staff-identity-role { color:#738094; font-size:8px; }
+      @media(max-width:1100px) { .tower-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } }
       .calendar-scroll { overflow-x:auto; }
       .calendar-grid { display:grid; grid-template-columns:repeat(7,minmax(110px,1fr)); min-width:790px; gap:5px; }
       .calendar-day { min-height:104px; padding:7px; border:1px solid var(--bd); border-radius:8px; background:var(--card); }
@@ -827,6 +883,11 @@
         .tower-categories { grid-template-columns:repeat(2,minmax(0,1fr)); }
         .tower-shortcuts { gap:6px; }
         .tower-shortcuts .b { font-size:11px; }
+        .tower-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
+        .tower-breakdown { grid-template-columns:repeat(2,minmax(0,1fr)); }
+        .tower-hero { gap:10px; }
+        .tower-hero>div:last-child { align-self:stretch; display:flex; align-items:center; justify-content:space-between; width:100%; }
+        .tower-clock,.tower-clock-zone { text-align:left; }
       }
     </style>
   </head>
@@ -865,13 +926,13 @@
         <button class="ic mb" id="nav-toggle" onclick="A.toggleNav()" aria-label="Open navigation menu" aria-controls="nav" aria-expanded="false">☰</button>
       </header>
       <div class="tool-strip">
+        <span id="who"></span>
+        <span class="sp"></span>
         <form class="global-search" role="search" aria-label="Global file search" onsubmit="A.globalSearch(event)">
           <input id="erp-global-search" type="search" placeholder="Search files, B/L, containers" aria-label="Search files, bills of lading, and containers" />
           <button type="submit" aria-label="Search">⌕</button>
         </form>
         <a class="b" href="#files">Files</a>
-        <span class="sp"></span>
-        <span id="who" style="font-size:12px"></span>
         <button class="ic" id="theme-toggle" onclick="A.theme()" aria-label="Toggle light and dark mode" title="Toggle light and dark mode">◐</button>
         <button class="ic" id="logout-button" onclick="A.logout()" aria-label="Log out" title="Log out">⏻</button>
       </div>
@@ -963,6 +1024,21 @@
         }).format(new Date()));
         return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
       };
+      const staffRoleLabel = (role) => ({
+        admin: "Super Admin",
+        ops_manager: "Operations Manager",
+        clerk: "Operations Clerk",
+        finance: "Finance",
+        auditor: "Auditor",
+      })[String(role||"").toLowerCase()] ||
+        String(role||"Staff").replaceAll("_"," ").replace(/\b\w/g,(letter)=>letter.toUpperCase());
+      const eatClockTime = () => new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Africa/Nairobi",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hourCycle: "h23",
+      }).format(new Date());
       const ROLES = [
         ["customer", "Customers"],
         ["shipper", "Shippers"],
@@ -1038,7 +1114,6 @@
           ["Missing documents", "missing-documents"],
           ["Customs declarations", "kra-calculator"],
         ]],
-        ["HR", [["Attendance", "hr-attendance"], ["Employee Master", "hr-employees"]]],
         ["Finance", [
           ["Financial Reports", "report-suite"],
           ["Statement of Account", "finance-statements"],
@@ -1050,6 +1125,7 @@
           ["Asset Management", "finance-assets"],
           ["Finance Configuration", "finance-configuration"],
         ]],
+        ["HR", [["Attendance", "hr-attendance"], ["Employee Master", "hr-employees"]]],
         ["Reports", [["Job Status", "report-status"], ["Operational & financial reports", "report-suite"], ["Excel Workbooks", "report-excel"]]],
         ["System", [["Entity Management", "entities"]]],
         ["Admin", [
@@ -1368,54 +1444,78 @@ ${tbl(["Customer","Agreement","Category","Currency","Effective dates","Status","
           const d = await api("/dashboard");
           const typeTotals = new Map(d.by_type.map((item) => [item.file_type, item]));
           const categories = [
-            { key: "im", title: "IM", subtitle: "Import consignments", types: ["IM"] },
-            { key: "exp", title: "Exp", subtitle: "Export consignments", types: ["EX"] },
-            { key: "termco", title: "Termco", subtitle: "Transport files", types: ["TRANSPORT"] },
-            { key: "trans", title: "Trans", subtitle: "Transit & transshipment", types: ["TRANSIT", "TRANS"] },
+            { key: "im", title: "Import (IM)", types: ["IM"] },
+            { key: "exp", title: "Export (Exp)", types: ["EX"] },
+            { key: "termco", title: "Termcotank (Termco)", types: ["TRANSPORT"] },
+            { key: "trans", title: "Transshipment (Trans)", types: ["TRANSIT", "TRANS"] },
           ];
-          const catCount = (category, field) => category.types.reduce((sum, type) => sum + Number(typeTotals.get(type)?.[field] || 0), 0);
+          const catCount = (category, field) =>
+            category.types.reduce((sum, type) => sum + Number(typeTotals.get(type)?.[field] || 0), 0);
           const params = new URLSearchParams({
             view: dashboardFilter.view,
             search: dashboardFilter.search,
             page: String(dashboardFilter.page),
-            limit: "10",
+            limit: "5",
           });
           if (dashboardFilter.category) params.set("category", dashboardFilter.category);
           const ops = await api("/dashboard/operations?" + params.toString());
+          const profitCurrency = (value) => new Intl.NumberFormat("en-US", {
+            style: "currency",
+            currency: "USD",
+            maximumFractionDigits: 0,
+          }).format(Number(value || 0));
+          const profitabilityRevenue = Number(d.profitability_revenue || 0);
+          const profitabilityNet = Number(d.profitability_net ?? d.profitability ?? 0);
+          const profitabilityMargin = Number(d.profitability_margin ??
+            (profitabilityRevenue ? profitabilityNet / profitabilityRevenue * 100 : 0));
           const views = [
-            ["consignments", `Active Consignment Files (${ops.view === "consignments" ? ops.total : d.active_files})`],
+            ["consignments", `Active Consignment Files (${Math.min(5, ops.view === "consignments" ? ops.total : d.active_files)})`],
             ["convoys", `Live Transit Convoys (${d.trucks})`],
             ["delays", "Delays & Holds"],
             ["activity", "Recent Operational Activity"],
           ];
           const rows = {
-            consignments: ops.rows.map((item) => `<tr>${td("Job No. / Transport Doc.",`<a href="#file-${item.id}"><b>${esc(item.ref)}</b></a><div class="mu">${esc(item.bl_no||"—")}</div>`)}${td("Workflow",esc(item.workflow))}${td("Customer",esc(item.customer))}${td("Commodity",esc(item.commodity||"—"))}${td("Carrier / Vessel",`${esc(item.carrier||"—")}<div class="mu">${esc(item.vessel||"")}</div>`)}${td("Containers",item.work_orders)}${td("Current Stage",`<span class="p o">${esc(item.stage_name)}</span>`)}${td("Status",`<span class="p ${item.status==="active"?"g":""}">${esc(item.status)}</span>`)}${td("Action",`<a class="b s l" href="#file-${item.id}">Open 360</a>`)}</tr>`),
+            consignments: ops.rows.map((item) => `<tr>${td("Job Number",`<a href="#file-${item.id}"><b>${esc(item.ref)}</b></a>`)}${td("Transport Doc.",esc(item.bl_no||"—"))}${td("Workflow",esc(item.workflow))}${td("Customer",esc(item.customer))}${td("Commodity",esc(item.commodity||"—"))}${td("Carrier / Vessel",`${esc(item.carrier||"—")}<div class="mu">${esc(item.vessel||"")}</div>`)}${td("Containers",item.work_orders)}${td("Current Stage",`<span class="p o">${esc(item.stage_name)}</span>`)}${td("Status",`<span class="p ${item.status==="active"?"g":""}">${esc(item.status)}</span>`)}${td("Action",`<a class="b s l" href="#file-${item.id}">Open 360</a>`)}</tr>`),
             convoys: ops.rows.map((item) => `<tr>${td("Job / file",`<a href="#file-${item.file_id}"><b>${esc(item.ref)}</b></a><div class="mu">${esc(item.customer)}</div>`)}${td("Truck / trailer",`${esc(item.truck_plate)}<div class="mu">${esc(item.trailer_plate||"")}</div>`)}${td("Driver",esc(item.driver_name||"—"))}${td("Status",`<span class="p o">${esc(item.status)}</span>`)}${td("Location",esc(item.last_location_text||"—"))}${td("Progress",`${Number(item.progress_pct||0)}%`)}</tr>`),
             delays: ops.rows.map((item) => `<tr>${td("Job / file",`<a href="#file-${item.id}"><b>${esc(item.ref)}</b></a>`)}${td("Customer",esc(item.customer))}${td("Workflow",esc(item.workflow))}${td("ETA",esc(item.eta))}${td("Overdue",`${Number(item.days_overdue||0)} days`)}${td("Stage",esc(item.stage_name))}</tr>`),
             activity: ops.rows.map((item) => `<tr>${td("Time (EAT)",esc(eatDate(item.occurred_at)))}${td("Job / file",`<a href="#file-${item.file_id}"><b>${esc(item.ref)}</b></a>`)}${td("Customer",esc(item.customer))}${td("Activity",esc(item.stage_name))}${td("Note",esc(item.public_note||"—"))}</tr>`),
           };
           const headers = {
-            consignments: ["Job No. / Transport Doc.", "Workflow", "Customer", "Commodity", "Carrier / Vessel", "Containers", "Current Stage", "Status", "Action"],
+            consignments: ["Job Number", "Transport Doc.", "Workflow", "Customer", "Commodity", "Carrier / Vessel", "Containers", "Current Stage", "Status", "Action"],
             convoys: ["Job / file", "Truck / trailer", "Driver", "Status", "Last location", "Progress"],
             delays: ["Job / file", "Customer", "Workflow", "ETA", "Overdue", "Stage"],
             activity: ["Time (EAT)", "Job / file", "Customer", "Activity", "Note"],
           };
           const pageCount = Math.max(1, ops.pages);
-          const categoryNames = { im: "IM", exp: "Exp", termco: "Termco", trans: "Trans" };
           const greeting = eatGreeting();
-          const operationHeading = {
-            consignments: "Active Consignment Files",
-            convoys: "Live Transit Convoys",
-            delays: "Delays & Holds",
-            activity: "Recent Operational Activity",
-          }[ops.view];
-          return `<div class="c tower-hero"><div><div class="mu">${esc(eatDate(new Date(), { dateOnly: true }).toUpperCase())} · ${esc(SITE.settings.brand_name||"Alkabar Oasis").toUpperCase()} OPERATIONS CONTROL TOWER</div><h1>${greeting}, ${esc(U?.name||"Team")}</h1><p class="mu">Live multi-corridor operations · East Africa Time (EAT, UTC+3)</p></div><div><div class="tower-clock" aria-live="polite">◷ <span id="eat-clock">${esc(eatDate(new Date()))}</span> EAT</div><p style="margin:12px 0 0"><a class="b" href="#files">＋ Open new job</a></p></div></div>
-<div class="c"><b>Shortcuts</b><div class="tower-shortcuts" style="margin-top:12px"><a class="b s l" href="#files">All Files (${d.total_files})</a><a class="b s l" href="#shipment-tracking">Port Board</a><a class="b s l" href="#shipment-tracking">CFS Yard Board</a><a class="b s l" href="#operations-delays">Delays &amp; Holds</a><a class="b s l" href="#finance-estimates">Pending Estimates</a><a class="b s l" href="#missing-documents">Missing Docs</a></div></div>
-<details class="c tower-stats" open><summary>File Statistics <span class="mu">${d.total_files} total · ${d.active_files} active</span></summary><div class="cards">${[[d.total_files,"Total files"],[d.active_files,"Active files"],[d.closed_files,"Closed / done"],[d.opened_this_month,"Opened this month"],[d.containers,"Active units / work orders"],[money(d.profitability),"File profitability"]].map(([value,label])=>`<div class="c st"><b>${esc(value)}</b><span class="mu">${esc(label)}</span></div>`).join("")}</div><a class="b s l" href="#files">View all files →</a></details>
-<div class="cards tower-categories">${categories.map(category=>`<button type="button" class="c st tower-category ${dashboardFilter.category===category.key?'selected':''}" aria-pressed="${dashboardFilter.category===category.key}" onclick="A.dashboardCategory('${category.key}')"><b>${esc(category.title)}</b><span>${catCount(category,"active")} active</span><small>${catCount(category,"units")} work orders / units · ${esc(category.subtitle)}</small></button>`).join("")}</div>
-<div class="c"><div class="row"><h2>${operationHeading}</h2><a class="b s l" href="#files">View All Jobs</a><span class="p">${ops.total} ${ops.total===1?"record":"records"}</span></div><div class="tabs" role="tablist" aria-label="Active operations views">${views.map(([key,label])=>`<button type="button" class="b s ${dashboardFilter.view===key?'':'l'}" role="tab" aria-selected="${dashboardFilter.view===key}" onclick="A.dashboardView('${key}')">${label}</button>`).join("")}</div>
-<div class="tower-filter"><div><label for="dash-search">Search active operations</label><input id="dash-search" value="${esc(dashboardFilter.search)}" placeholder="Job, customer, truck, stage…" onkeydown="if(event.key==='Enter')A.filterDashboard()"></div><div><label for="dash-category">Category</label><select id="dash-category"><option value="">All categories</option>${Object.entries(categoryNames).map(([key,label])=>`<option value="${key}" ${dashboardFilter.category===key?'selected':''}>${label}</option>`).join("")}</select></div><button class="b" onclick="A.filterDashboard()">Filter</button><button class="b l" onclick="A.resetDashboardFilters()">Reset</button></div>
-${tbl(headers[ops.view],rows[ops.view])}<div class="tower-pagination"><span class="mu">Page ${ops.page} of ${pageCount} · ${ops.total} total</span><div class="row"><button class="b s l" ${ops.page<=1?'disabled':''} onclick="A.dashboardPage(${ops.page-1})">← Previous</button><button class="b s l" ${ops.page>=pageCount?'disabled':''} onclick="A.dashboardPage(${ops.page+1})">Next →</button></div></div></div>`;
+          const dateLabel = eatDate(new Date(), { dateOnly: true }).toUpperCase();
+          const categoryCards = categories.map((category) => {
+            const total = catCount(category, "total");
+            const active = catCount(category, "active");
+            const units = catCount(category, "units");
+            return `<button type="button" class="tower-breakdown-card ${category.key}" aria-pressed="${dashboardFilter.category===category.key}" onclick="A.dashboardCategory('${category.key}')"><span class="tower-breakdown-main"><span class="tower-breakdown-title">${esc(category.title)}</span><span class="tower-breakdown-detail">${active} active • ${units} unit(s)</span></span><span class="tower-breakdown-count">${total}</span></button>`;
+          }).join("");
+          const operationHeading = ops.view === "consignments"
+            ? "Active Clearing & Forwarding Consignments across corridors"
+            : ({
+              convoys: "Live Transit Convoys",
+              delays: "Delays & Holds",
+              activity: "Recent Operational Activity",
+            })[ops.view];
+          const operationTable = `<div class="sc"><table class="tower-table"><thead><tr>${headers[ops.view].map((label) => `<th>${esc(label)}</th>`).join("")}</tr></thead><tbody>${rows[ops.view].join("") || `<tr><td colspan="${headers[ops.view].length}" class="mu">Nothing here yet.</td></tr>`}</tbody></table></div>`;
+          return `<section class="c tower-hero"><div><div id="eat-date-label" class="mu tower-date-label">${esc(dateLabel)} · BILATERAL SEMITE OPERATIONS CONTROL TOWER</div><h1>${esc(greeting)}, ${esc(U?.name||"Team")}</h1><p class="mu tower-context"><span class="tower-role">${esc(staffRoleLabel(U?.role))}</span> · Multi-corridor transit · Mombasa → Malaba → Kampala + Port, CFS &amp; Shipping Line Clocks</p></div><div><div class="tower-clock" aria-live="polite"><span id="eat-clock">${esc(eatClockTime())}</span></div><span class="tower-clock-zone">EAT · UTC+3</span><p style="margin:7px 0 0"><a class="b" href="#files">Open New Job</a></p></div></section>
+<section class="c"><div class="tower-shortcuts"><span class="tower-summary-title">SHORTCUTS:</span><a class="b s l" href="#files">All Files (${d.total_files})</a><a class="b s l" href="#shipment-tracking">Port Board</a><a class="b s l" href="#shipment-tracking">CFS Yard Board</a><a class="b s l" href="#operations-delays">Delays &amp; Holds</a><a class="b s l" href="#finance-estimates">Pending Estimates</a><a class="b s l" href="#missing-documents">Missing Docs</a></div></section>
+<section class="c tower-summary"><div class="tower-summary-heading"><div><span class="tower-summary-title">▱ FILES STATISTICS</span><span class="tower-summary-caption">Consignment files overview &amp; breakdown by file type</span></div><a class="b s l" href="#files">View All Files →</a></div><div class="cards tower-kpis">
+<div class="c tower-kpi"><span class="tower-kpi-label">TOTAL FILES</span><b class="tower-kpi-value">${esc(d.total_files)}</b></div>
+<div class="c tower-kpi"><span class="tower-kpi-label">ACTIVE FILES</span><b class="tower-kpi-value is-accent">${esc(d.active_files)}</b></div>
+<div class="c tower-kpi"><span class="tower-kpi-label">CLOSED / DONE</span><b class="tower-kpi-value is-positive">${esc(d.closed_files)}</b></div>
+<div class="c tower-kpi"><span class="tower-kpi-label">OPENED THIS MONTH</span><b class="tower-kpi-value is-accent">${esc(d.opened_this_month)}</b></div>
+<div class="c tower-kpi"><span class="tower-kpi-label">ACTIVE UNITS (WOS)</span><b class="tower-kpi-value">${esc(d.containers)}</b></div>
+<div class="c tower-kpi tower-kpi-profit"><span class="tower-kpi-label">FILE PROFITABILITY</span><span class="tower-kpi-margin">${esc(profitabilityMargin.toFixed(1))}%</span><b class="tower-kpi-value">${esc(profitCurrency(profitabilityRevenue))}</b><span class="tower-kpi-sub">Net: ${esc(profitCurrency(profitabilityNet))}</span></div>
+</div><div class="tower-breakdown">${categoryCards}</div></section>
+<section class="c tower-operations"><div class="tabs tower-view-tabs" role="tablist" aria-label="Operations control tower views">${views.map(([key,label])=>`<button type="button" class="b s" role="tab" aria-selected="${dashboardFilter.view===key}" onclick="A.dashboardView('${key}')">${esc(label)}</button>`).join("")}</div>
+<div class="row"><span class="tower-operations-caption">${esc(operationHeading)}</span><a class="b s l" href="#files">View All Jobs</a></div>
+${operationTable}<details class="tower-filter-options"><summary>Search and filter jobs</summary><div class="tower-filter"><div><label for="dash-search">Search active operations</label><input id="dash-search" value="${esc(dashboardFilter.search)}" placeholder="Job, customer, truck, stage…" onkeydown="if(event.key==='Enter')A.filterDashboard()"></div><div><label for="dash-category">Category</label><select id="dash-category"><option value="">All categories</option>${[["im","Import (IM)"],["exp","Export (Exp)"],["termco","Termcotank (Termco)"],["trans","Transshipment (Trans)"]].map(([key,label])=>`<option value="${key}" ${dashboardFilter.category===key?'selected':''}>${label}</option>`).join("")}</select></div><button class="b" onclick="A.filterDashboard()">Filter</button><button class="b l" onclick="A.resetDashboardFilters()">Reset</button></div></details><div class="tower-pagination"><span>Page ${ops.page} of ${pageCount} · ${ops.total} total</span><div class="row"><button class="b s l" ${ops.page<=1?'disabled':''} onclick="A.dashboardPage(${ops.page-1})">← Previous</button><button class="b s l" ${ops.page>=pageCount?'disabled':''} onclick="A.dashboardPage(${ops.page+1})">Next →</button></div></div></section>`;
         },
         async ["job-costing"]() {
           const { rows } = await api("/finance/job-costing");
@@ -2012,8 +2112,10 @@ ${tbl(["Company / Booking Ref","Contact","Source","Est. value","Status","Assigne
           if (k === "dash")
             eatClockRefreshTimer = setInterval(() => {
               const clock = $("#eat-clock");
-              if (clock) clock.textContent = eatDate();
-            }, 15000);
+              if (clock) clock.textContent = eatClockTime();
+              const date = $("#eat-date-label");
+              if (date) date.textContent = `${eatDate(new Date(), { dateOnly: true }).toUpperCase()} · BILATERAL SEMITE OPERATIONS CONTROL TOWER`;
+            }, 1000);
         } catch (e) {
           m.innerHTML = `<div class="c neg">${esc(e.message)}</div>`;
         }
@@ -3324,7 +3426,26 @@ ${values.map(rowXml).join("\n")}
         $("#login").hidden = true;
         $("#shell").hidden = false;
         $("#bt").hidden = false;
-        $("#who").textContent = U ? `${U.name} · ${U.role}` : "";
+        const identity = $("#who");
+        identity.replaceChildren();
+        if (U) {
+          const initials = String(U.name || "Staff").trim().split(/\s+/).slice(0, 2)
+            .map((part) => part[0] || "").join("").toUpperCase();
+          const avatar = document.createElement("span");
+          avatar.className = "staff-avatar";
+          avatar.setAttribute("aria-hidden", "true");
+          avatar.textContent = initials;
+          const details = document.createElement("span");
+          details.className = "staff-identity";
+          const name = document.createElement("span");
+          name.className = "staff-identity-name";
+          name.textContent = U.name || "Staff";
+          const role = document.createElement("span");
+          role.className = "staff-identity-role";
+          role.textContent = staffRoleLabel(U.role);
+          details.append(name, role);
+          identity.append(avatar, details);
+        }
         updatePortalPreviewBanner();
         render();
       }
@@ -3350,9 +3471,9 @@ ${values.map(rowXml).join("\n")}
         try {
           SITE = await fetch("/api/public/site").then((r) => r.json());
           const s = SITE.settings;
-          $("#bn").textContent = (s.brand_name || "") + " ERP";
-          $("#lt").textContent = (s.brand_name || "") + " staff sign in";
-          document.title = (s.brand_name || "") + " ERP";
+          $("#bn").textContent = "Bilateral Semite SAP Ltd";
+          $("#lt").textContent = "Bilateral Semite SAP Ltd staff sign in";
+          document.title = "Bilateral Semite SAP Ltd ERP";
           if (s.logo) {
             $("#lg").src = s.logo;
             $("#lg").hidden = false;

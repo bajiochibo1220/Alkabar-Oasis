@@ -2777,14 +2777,20 @@ staff.get(
   need(),
   h(async (req, res) => {
     const n = async (sql) => (await pool.query(sql)).rows[0].n;
-    const [byType,recent] = await Promise.all([
+    const [byType,recent,profitability] = await Promise.all([
       pool.query(`SELECT file_type,count(*)::int AS total,count(*) FILTER (WHERE status='active')::int AS active,
         (SELECT count(*)::int FROM work_orders w JOIN job_files jf ON jf.id=w.file_id WHERE jf.file_type=f.file_type AND jf.status='active') AS units
         FROM job_files f GROUP BY file_type ORDER BY file_type`),
       pool.query(`SELECT f.id,f.ref,f.file_type,f.workflow,f.stage,f.status,f.opened_at,e.name AS customer,st.name AS stage_name
         FROM job_files f JOIN entities e ON e.id=f.customer_id JOIN milestone_stages st ON st.code=f.stage
         WHERE f.status='active' ORDER BY f.opened_at DESC LIMIT 8`),
+      pool.query(`SELECT
+        coalesce(sum(rate*qty) FILTER (WHERE account_type='income'),0)::float AS revenue,
+        coalesce(sum(rate*qty) FILTER (WHERE account_type='expense'),0)::float AS expenses
+        FROM cost_lines WHERE kind='actual'`),
     ]);
+    const profitabilityRevenue = profitability.rows[0].revenue;
+    const profitabilityNet = profitabilityRevenue - profitability.rows[0].expenses;
     res.json({
       total_files: await n("SELECT count(*)::int n FROM job_files"),
       active_files: await n(
@@ -2805,7 +2811,12 @@ staff.get(
       unpaid: await n(
         `SELECT coalesce(sum(amount),0)::float n FROM invoices WHERE status IN ('issued','overdue')`,
       ),
-      profitability: await n(`SELECT coalesce(sum(CASE WHEN account_type='income' THEN rate*qty WHEN account_type='expense' THEN -rate*qty ELSE 0 END),0)::float n FROM cost_lines WHERE kind='actual'`),
+      profitability: profitabilityNet,
+      profitability_revenue: profitabilityRevenue,
+      profitability_net: profitabilityNet,
+      profitability_margin: profitabilityRevenue
+        ? (profitabilityNet / profitabilityRevenue) * 100
+        : 0,
       by_type: byType.rows,
       recent: recent.rows,
     });
