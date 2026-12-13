@@ -9,7 +9,7 @@ UPDATE site_settings SET value = 'Container handling built around confidence.', 
 UPDATE site_settings SET value = 'Secure container storage, dependable handling and clear inventory visibility at our Changamwe depot in Mombasa.', updated_at = now() WHERE key='hero_text' AND value IN ('We prepare the documents, coordinate release and book the transport. You get a clear update at every stage.','Customs clearance, freight forwarding and transport brokerage across the East African corridor, with live tracking in your own client portal.');
 UPDATE site_settings SET value = 'Alkabar client portal', updated_at = now() WHERE key='portal_eyebrow' AND value='Alkabar Oasis client portal';
 UPDATE site_settings SET value = '+254 786 330 334', updated_at = now() WHERE key='contact_phone' AND value='';
-UPDATE site_settings SET value = 'info@bilateralcontainerdepot.com', updated_at = now() WHERE key='contact_email' AND value='';
+UPDATE site_settings SET value = 'bajiochibo@gmail.com', updated_at = now() WHERE key='contact_email' AND value='';
 UPDATE site_settings SET value = 'Changamwe Industrial Area, Mombasa, Kenya', updated_at = now() WHERE key='contact_address' AND value='';
 UPDATE site_settings SET value = '+254 712 309 148', updated_at = now() WHERE key='contact_whatsapp' AND value='';
 UPDATE site_settings SET value = '© Alkabar Container Depot', updated_at = now() WHERE key='footer_text' AND value='© Alkabar Oasis Investment Ltd';

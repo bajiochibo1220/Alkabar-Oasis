@@ -781,11 +781,11 @@
       .top { min-height:58px; gap:8px; padding:0 clamp(10px,1.8vw,26px); background:#062b57!important; box-shadow:none; }
       .brand { gap:8px; font:700 15px/1.1 system-ui,-apple-system,Segoe UI,sans-serif; }
       .brand img { height:34px; }
-      #nav { flex:1; min-width:0; justify-content:space-between; gap:0; margin:0 0 0 12px; }
+      #nav { flex:1; min-width:0; justify-content:flex-start; gap:clamp(4px,.45vw,8px); margin:0 0 0 6px; }
       #nav>a,.dl { border-radius:0; }
-      #nav>a { padding:18px clamp(6px,.8vw,12px); font-size:12px; }
+      #nav>a { padding:14px clamp(4px,.5vw,8px); font-size:12px; }
       #nav>a.on,.dd:has(a.on)>.dl { box-shadow:inset 0 -3px #23a0e8; }
-      .dl { padding:18px clamp(6px,.8vw,12px); font-size:12px; }
+      .dl { padding:14px clamp(4px,.5vw,8px); font-size:12px; }
       .dd>div { top:100%; min-width:220px; background:#062b57; border-color:#174c7c; border-radius:0 0 8px 8px; box-shadow:0 12px 28px #06192d44; }
       .dd>div a { padding:10px 16px; font-size:12px; }
       .nav-group { position:relative; }
@@ -4049,9 +4049,9 @@ ${values.map(rowXml).join("\n")}
         try {
           SITE = await fetch("/api/public/site").then((r) => r.json());
           const s = SITE.settings;
-          $("#bn").textContent = "Bilateral Semite SAP Ltd";
-          $("#lt").textContent = "Bilateral Semite SAP Ltd staff sign in";
-          document.title = "Bilateral Semite SAP Ltd ERP";
+          $("#bn").textContent = "ALKABAR";
+          $("#lt").textContent = "ALKABAR staff sign in";
+          document.title = "ALKABAR ERP";
           if (s.logo) {
             $("#lg").src = s.logo;
             $("#lg").hidden = false;

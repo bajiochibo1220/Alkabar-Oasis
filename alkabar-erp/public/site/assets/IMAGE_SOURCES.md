@@ -1,6 +1,6 @@
 # Website photo sources
 
-These generic container-port and cargo-handling photographs are used as the website defaults. They are not photographs of Bilateral Container Depot. ERP-managed media remains the preferred source when an administrator uploads an image for a matching slot.
+These generic container-port and cargo-handling photographs are used as the website defaults. They are not photographs of Alkabar Container Depot. ERP-managed media remains the preferred source when an administrator uploads an image for a matching slot.
 
 - `port-yard-1.jpg`: https://unsplash.com/photos/stacked-shipping-containers-at-a-busy-port-terminal-1NMoAIGt4p8
 - `port-yard-2.jpg`: https://unsplash.com/photos/cargo-ship-loaded-with-colorful-containers-at-a-port-w8VfTO3TGs8
