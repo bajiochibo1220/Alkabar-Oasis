@@ -1,0 +1,55 @@
+unit: express-application
+side_effects:
+  - source_loc: alkabar-erp/src/server.js:239
+    effect: "Public endpoints read site content, expose limited shipment status, and create CRM lead/booking records."
+    must_preserve: true
+  - source_loc: alkabar-erp/src/server.js:377
+    effect: "Portal registration creates pending user, sends email link and SMS challenge, and records audit event."
+    must_preserve: true
+  - source_loc: alkabar-erp/src/server.js:654
+    effect: "Portal access uses a DB-resolved customer link, transaction-local read role and RLS-scoped rows."
+    must_preserve: true
+  - source_loc: alkabar-erp/src/server.js:811
+    effect: "Portal quote decisions update status and audit/notify; staff offer and conversion create pricing and job records."
+    must_preserve: true
+  - source_loc: alkabar-erp/src/server.js:1050
+    effect: "Staff milestones update tracking history and current job stage; finance approval copies estimates to actuals."
+    must_preserve: true
+  - source_loc: alkabar-erp/src/server.js:1506
+    effect: "Job documents and website media use signed Cloudinary uploads; client downloads are time-limited."
+    must_preserve: true
+branches:
+  - source_loc: alkabar-erp/src/server.js:35
+    condition: "Required database/JWT config is absent, or production verification/HTTPS settings are incomplete."
+    behavior: "Startup throws rather than accepting requests in an incomplete production configuration."
+    must_preserve: true
+  - source_loc: alkabar-erp/src/server.js:935
+    condition: "Staff token is invalid, user is inactive, or route role requirement fails."
+    behavior: "Returns 401 or 403."
+    must_preserve: true
+  - source_loc: alkabar-erp/src/server.js:1005
+    condition: "Approval lacks both email/phone verification or an active customer entity."
+    behavior: "Refuses account activation."
+    must_preserve: true
+  - source_loc: alkabar-erp/src/server.js:2157
+    condition: "Request validation raises ZodError or another server error occurs."
+    behavior: "Zod errors return 400 with issue details; other errors are logged and return generic 500 JSON."
+    must_preserve: true
+error_paths:
+  - source_loc: alkabar-erp/src/server.js:1830
+    trigger: "Site-media schema or Cloudinary storage is not initialized/configured."
+    outcome: "503 with setup guidance; public site can still render without site_media table."
+    contract: "Media upload APIs do not claim success when unavailable."
+    must_preserve: true
+  - source_loc: alkabar-erp/src/server.js:838
+    trigger: "Portal requests a document that is not visible or storage cannot sign a download."
+    outcome: "404 or 503; no public document URL."
+    contract: "Portal visibility and private storage boundary."
+    must_preserve: true
+concurrency:
+  model: async event-loop
+  tx_boundary:
+    source_loc: alkabar-erp/src/server.js:164
+    scope: "Scoped portal reads use one pooled connection and local role/customer settings; several writes use explicit transactions for token, event, quote, finance and content consistency."
+    isolation: "PostgreSQL transaction-local role/config; configured DB default isolation."
+    must_preserve: true

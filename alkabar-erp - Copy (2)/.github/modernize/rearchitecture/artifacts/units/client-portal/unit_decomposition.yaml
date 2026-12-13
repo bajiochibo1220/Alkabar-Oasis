@@ -1,0 +1,11 @@
+unit: client-portal
+commit: false
+candidate_splits:
+  - id: alkabar-erp/public/portal/index.html:479-598
+    drivers: [concern_split]
+    rationale: "Registration, email/SMS verification, login and password recovery are a pre-approval identity lifecycle distinct from authenticated account workflows."
+    source_slice: {file: alkabar-erp/public/portal/index.html, lines: [479, 598]}
+  - id: alkabar-erp/public/portal/index.html:599-767
+    drivers: [concern_split, lifecycle_split]
+    rationale: "Shipment visibility, invoices, quotes and document access require an active customer link and are separate from public onboarding."
+    source_slice: {file: alkabar-erp/public/portal/index.html, lines: [599, 767]}

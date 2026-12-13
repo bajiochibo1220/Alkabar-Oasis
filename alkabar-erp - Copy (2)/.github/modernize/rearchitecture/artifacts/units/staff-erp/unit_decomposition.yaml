@@ -1,0 +1,15 @@
+unit: staff-erp
+commit: false
+candidate_splits:
+  - id: alkabar-erp/public/erp/index.html:787-861
+    drivers: [concern_split]
+    rationale: "Dashboard aggregation and the file detail tabs cover separate operational read and mutation workflows."
+    source_slice: {file: alkabar-erp/public/erp/index.html, lines: [787, 861]}
+  - id: alkabar-erp/public/erp/index.html:862-919
+    drivers: [concern_split, data_ownership_split]
+    rationale: "Quotes, entity directory, job-status reporting, portal approval and CRM lead management have distinct records and role policies."
+    source_slice: {file: alkabar-erp/public/erp/index.html, lines: [862, 919]}
+  - id: alkabar-erp/public/erp/index.html:920-979
+    drivers: [concern_split]
+    rationale: "Website content and media administration is independent from freight operations and finance screens."
+    source_slice: {file: alkabar-erp/public/erp/index.html, lines: [920, 979]}

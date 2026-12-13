@@ -1,0 +1,425 @@
+contracts:
+  - name: public-site-bootstrap
+    unit: express-application
+    type: rest
+    stability: must_preserve
+    source_loc: alkabar-erp/src/server.js:333
+    contract:
+      method: GET
+      path: /api/public/site
+      request: "No body; returns settings map, active services, milestone stages and media array."
+      response: "JSON {settings, services, stages, media}; Cache-Control: no-cache."
+      error: "Unexpected database failure uses common JSON 500 response; site_media absence is tolerated as an empty media list."
+      auth: none
+    target_contract:
+      method: "Keep GET /api/public/site and the current JSON response shape."
+      notes: "No replacement stack was requested; this records the current behavior as the preservation baseline."
+    semantic_divergence: []
+
+  - name: public-shipment-status
+    unit: express-application
+    type: rest
+    stability: must_preserve
+    source_loc: alkabar-erp/src/server.js:240
+    contract:
+      method: GET
+      path: /api/public/track
+      request: "Query q: shipment reference, bill of lading or container number."
+      response: "One matching shipment's ref, route, ETA and current stage only."
+      error: "400 for invalid query; 404 {error} when no match; rate limited."
+      auth: none
+    target_contract:
+      method: "Keep GET /api/public/track and status-only response."
+      notes: "The handler explicitly excludes customer, container-list, truck, document and financial data."
+    semantic_divergence: []
+
+  - name: public-lead-intake
+    unit: express-application
+    type: rest
+    stability: must_preserve
+    source_loc: alkabar-erp/src/server.js:258
+    contract:
+      method: POST
+      path: /api/public/leads
+      request: "Company/contact/email/message; optional phone must be in international format when provided; hidden website honeypot."
+      response: "201 {ok:true}; honeypot submissions receive 202 {ok:true}."
+      error: "400 validation error; rate limited; insertion failure returns common 500."
+      auth: none
+    target_contract:
+      method: "Keep POST /api/public/leads input and accepted response semantics."
+      notes: "Creates a CRM lead and asynchronously attempts notification email when configured."
+    semantic_divergence: []
+
+  - name: public-booking-intake
+    unit: express-application
+    type: rest
+    stability: must_preserve
+    source_loc: alkabar-erp/src/server.js:286
+    contract:
+      method: POST
+      path: /api/public/bookings
+      request: "Contact details, request/service, origin, container/size/shipping line, units, dates and instructions."
+      response: "201 {ok:true, reference}; reference is stored as a website lead public_ref."
+      error: "400 validation; honeypot receives accepted 202 response; rate limited."
+      auth: none
+    target_contract:
+      method: "Keep POST /api/public/bookings and returned booking reference."
+      notes: "Booking becomes a Website-source CRM lead; notification is best-effort when configured."
+    semantic_divergence: []
+
+  - name: public-booking-lookup
+    unit: express-application
+    type: rest
+    stability: must_preserve
+    source_loc: alkabar-erp/src/server.js:322
+    contract:
+      method: POST
+      path: /api/public/bookings/track
+      request: "Booking reference and matching email or phone."
+      response: "Reference, lead status and created_at."
+      error: "400 invalid input; 404 when reference and contact do not match; rate limited."
+      auth: "Reference plus matching contact detail."
+    target_contract:
+      method: "Keep POST /api/public/bookings/track and contact-match requirement."
+      notes: "History lookup is repeated per locally saved reference; no client names or message contents are returned."
+    semantic_divergence: []
+
+  - name: portal-registration-and-verification
+    unit: express-application
+    type: rest
+    stability: must_preserve
+    source_loc: alkabar-erp/src/server.js:377
+    contract:
+      method: POST
+      path: "/api/portal/register; /api/portal/resend-verification; /api/portal/resend-phone-code; /api/portal/verify-phone; /api/portal/verify"
+      request: "Registration profile/password/accepted terms; email token for email verification; email and code for phone verification."
+      response: "Registration/resent verification is privacy-preserving 202; successful verifications return JSON success."
+      error: "400 invalid/expired tokens or codes; 503 registration unavailable when SMTP or Twilio is unconfigured; endpoint-specific rate limits."
+      auth: "Email token and Twilio Verify code prove ownership; staff approval is a separate step."
+    target_contract:
+      method: "Keep existing POST routes, verification requirements, token expiry and response behavior."
+      notes: "Email verification tokens are stored hashed and single-use; email link expires after one day."
+    semantic_divergence: []
+
+  - name: portal-password-recovery
+    unit: express-application
+    type: rest
+    stability: must_preserve
+    source_loc: alkabar-erp/src/server.js:488
+    contract:
+      method: POST
+      path: "/api/portal/forgot-password; /api/portal/reset-password"
+      request: "Email for recovery request; single-use reset token and new password to complete."
+      response: "Forgot-password always returns 202 generic response; reset succeeds with {ok:true}."
+      error: "400 invalid/expired reset token; token lifetime is one hour."
+      auth: "Reset token delivered by email; reset revokes all refresh tokens for that portal account."
+    target_contract:
+      method: "Keep the generic recovery response and single-use token/reset semantics."
+      notes: "Password hashes use Argon2."
+    semantic_divergence: []
+
+  - name: portal-session
+    unit: express-application
+    type: rest
+    stability: must_preserve
+    source_loc: alkabar-erp/src/server.js:558
+    contract:
+      method: POST
+      path: "/api/portal/login; /api/portal/refresh; /api/portal/logout"
+      request: "Login email/password; refresh/logout use HttpOnly rt cookie."
+      response: "Login/refresh return 15-minute portal JWT; login/refresh set/rotate a 30-day refresh cookie; logout returns {ok:true}."
+      error: "401 invalid credentials/session; 403 unverified, pending or suspended account; 429 lockout/rate limit."
+      auth: "Portal-specific JWT secret; refresh token is one-use and stored hashed."
+    target_contract:
+      method: "Keep portal JWT type, short access-token lifetime, cookie path/security flags and one-time refresh rotation."
+      notes: "A successful login requires both email verification and active staff approval/linkage."
+    semantic_divergence: []
+
+  - name: portal-profile-and-shipment-reads
+    unit: express-application
+    type: rest
+    stability: frozen
+    source_loc: alkabar-erp/src/server.js:654
+    contract:
+      method: GET
+      path: "/api/portal/me; /api/portal/files; /api/portal/files/:id"
+      request: "Portal bearer JWT; file detail takes UUID path parameter."
+      response: "Profile; own shipment summaries; shipment detail with public events, containers, trips and visible documents."
+      error: "401 unauthenticated/inactive account; 404 for inaccessible file."
+      auth: "Portal bearer JWT plus DB-linked customer scope; transaction-local RLS and column grants."
+    target_contract:
+      method: "Keep paths and customer-scoped fields; do not expose internal notes or other customers' records."
+      notes: "Customer scope is resolved from portal_users in PostgreSQL, not from a request-supplied customer ID."
+    semantic_divergence: []
+
+  - name: portal-invoices-and-quotes
+    unit: express-application
+    type: rest
+    stability: must_preserve
+    source_loc: alkabar-erp/src/server.js:727
+    contract:
+      method: "GET /api/portal/invoices; GET, POST /api/portal/quotes; POST /api/portal/quotes/:id/decision"
+      path: "/api/portal/invoices; /api/portal/quotes; /api/portal/quotes/:id/decision"
+      request: "JWT; quote request has service/type/origin/destination/commodity/details; decision is accepted or declined."
+      response: "Invoices visible under portal policy; quote list includes line totals; quote request returns id/number; decision returns {ok:true}."
+      error: "400 invalid/disabled service; 409 quote no longer awaiting response or expired; 401 unauthenticated."
+      auth: "Portal JWT; customer ownership checked in SQL/RLS."
+    target_contract:
+      method: "Keep customer isolation, quote-state transitions, response shapes and invoice visibility."
+      notes: "Decision only applies to a sent, non-expired quote owned by the authenticated customer."
+    semantic_divergence: []
+
+  - name: portal-private-document-download
+    unit: express-application
+    type: rest
+    stability: must_preserve
+    source_loc: alkabar-erp/src/server.js:838
+    contract:
+      method: GET
+      path: /api/portal/documents/:id/download
+      request: "Portal bearer JWT and document UUID."
+      response: "Filename, authenticated Cloudinary download URL and expires_in=300."
+      error: "404 not visible/not found; 503 if storage provider is not configured."
+      auth: "Portal bearer JWT and RLS-scoped document visibility."
+    target_contract:
+      method: "Keep ownership/visibility checks and five-minute private download behavior."
+      notes: "The API signs the download; documents are not exposed as public assets."
+    semantic_divergence: []
+
+  - name: staff-first-admin-and-login
+    unit: express-application
+    type: rest
+    stability: must_preserve
+    source_loc: alkabar-erp/src/server.js:878
+    contract:
+      method: "GET /api/staff/setup-status; POST /api/staff/setup-admin; POST /api/staff/login"
+      path: "/api/staff/setup-status; /api/staff/setup-admin; /api/staff/login"
+      request: "Setup-admin takes name/email/password; login takes email/password."
+      response: "Setup status {configured}; one-time setup 201; login returns token/name/role."
+      error: "409 if initial admin already exists; 401 invalid credentials; rate limited."
+      auth: "Admin setup is available only before any admin exists; staff login signs with separate staff secret."
+    target_contract:
+      method: "Keep one-time admin creation guard and staff JWT response semantics."
+      notes: "The server also provides a create-admin CLI."
+    semantic_divergence: []
+
+  - name: staff-users-and-readiness
+    unit: express-application
+    type: rest
+    stability: must_preserve
+    source_loc: alkabar-erp/src/server.js:960
+    contract:
+      method: "GET /api/staff/users; GET /api/staff/system-status; POST /api/staff/users"
+      path: "/api/staff/users; /api/staff/system-status"
+      request: "Create staff requires name/email/password and ops_manager, clerk or finance role."
+      response: "Staff list; readiness booleans; account-created message."
+      error: "401 unauthenticated; 403 insufficient role; 400 invalid account input."
+      auth: "Users list/create require admin; system status requires admin or ops_manager."
+    target_contract:
+      method: "Keep role checks and supported staff roles."
+      notes: "Initial staff passwords are set by staff and delivered outside the app."
+    semantic_divergence: []
+
+  - name: staff-portal-approval
+    unit: express-application
+    type: rest
+    stability: must_preserve
+    source_loc: alkabar-erp/src/server.js:977
+    contract:
+      method: "GET /api/staff/portal-users; POST /api/staff/portal-users/:id/resend-verification, /approve, /suspend"
+      path: "/api/staff/portal-users; /api/staff/portal-users/:id/resend-verification; /api/staff/portal-users/:id/approve; /api/staff/portal-users/:id/suspend"
+      request: "Status filter; approval requires entity_id of active customer."
+      response: "Filtered user verification states; resend outcome; approve/suspend {ok:true}."
+      error: "400 approval unless both verification timestamps exist and active customer is selected; 404 missing account."
+      auth: "Admin or ops_manager."
+    target_contract:
+      method: "Keep both-check approval gate, customer linkage and suspension token revocation."
+      notes: "Account emails and phone verification are resent independently when incomplete."
+    semantic_divergence: []
+
+  - name: staff-leads
+    unit: express-application
+    type: rest
+    stability: must_preserve
+    source_loc: alkabar-erp/src/server.js:1134
+    contract:
+      method: "GET /api/staff/leads; POST /api/staff/leads; PATCH /api/staff/leads/:id"
+      path: "/api/staff/leads; /api/staff/leads/:id"
+      request: "Filter/search; create contact/source/value/assignment; patch status/value/assignment."
+      response: "Lead rows; create returns inserted lead; patch returns {ok:true}."
+      error: "400 invalid values; 404 unknown lead."
+      auth: "Admin or ops_manager."
+    target_contract:
+      method: "Keep lead pipeline states, filters, assignment and source fields."
+      notes: "Public bookings and inquiries enter this same CRM table."
+    semantic_divergence: []
+
+  - name: staff-quotes
+    unit: express-application
+    type: rest
+    stability: must_preserve
+    source_loc: alkabar-erp/src/server.js:1180
+    contract:
+      method: "GET /api/staff/quotes; POST /api/staff/quotes/:id/offer; POST /api/staff/quotes/:id/convert"
+      path: "/api/staff/quotes; /api/staff/quotes/:id/offer; /api/staff/quotes/:id/convert"
+      request: "Optional status filter; offer lines/currency/validity/notes; conversion identifies quote."
+      response: "Quote rows with totals/lines/job reference; offer {ok:true}; conversion returns job id/ref."
+      error: "409 only requested/sent quotes can be priced and only accepted quotes can convert; duplicate conversion rejected."
+      auth: "Quote list: any active staff; offer: admin/ops_manager/finance; convert: admin/ops_manager/clerk."
+    target_contract:
+      method: "Keep transactional quote status and one-job-per-quote conversion."
+      notes: "Offer replaces quote lines; conversion inserts job and opening event."
+    semantic_divergence: []
+
+  - name: staff-entities
+    unit: express-application
+    type: rest
+    stability: must_preserve
+    source_loc: alkabar-erp/src/server.js:1335
+    contract:
+      method: "GET /api/staff/entities; GET /api/staff/entities/:id; POST /api/staff/entities; PUT /api/staff/entities/:id"
+      path: "/api/staff/entities; /api/staff/entities/:id"
+      request: "Search/filter; create/update contact, role, currency, credit limit and active state."
+      response: "Entity rows/profile; create returns id/code; update returns {ok:true}."
+      error: "400 validation; 404 missing entity; 409 active portal account must be suspended before incompatible role/status changes."
+      auth: "Reads require active staff; create/update require admin or ops_manager."
+    target_contract:
+      method: "Keep entity codes, supported roles/currencies and portal-linking constraints."
+      notes: "Entities are shared as customers, shippers, receivers, carriers and agents."
+    semantic_divergence: []
+
+  - name: staff-job-files
+    unit: express-application
+    type: rest
+    stability: must_preserve
+    source_loc: alkabar-erp/src/server.js:1366
+    contract:
+      method: "GET /api/staff/files; GET /api/staff/files/options; POST /api/staff/files; GET /api/staff/files/:id; PUT /api/staff/files/:id"
+      path: "/api/staff/files; /api/staff/files/options; /api/staff/files/:id"
+      request: "List filters/search; new file type/customer/route and optional details; updates workflow, route, BL, ETA, carrier, vessel, status and clerk."
+      response: "Filtered file summaries/options; create returns id/ref; detail includes operations, finance and documents."
+      error: "400 invalid query/body; 404 unknown job."
+      auth: "Reads require active staff; create/update require admin, ops_manager or clerk."
+    target_contract:
+      method: "Keep job reference generation, filters, file fields and staff-only detail shape."
+      notes: "Opening a file also creates its stage-0 tracking event."
+    semantic_divergence: []
+
+  - name: staff-job-operations
+    unit: express-application
+    type: rest
+    stability: must_preserve
+    source_loc: alkabar-erp/src/server.js:1050
+    contract:
+      method: "POST /api/staff/files/:id/events, /work-orders, /trips; PUT /api/staff/trips/:id/location"
+      path: "/api/staff/files/:id/events; /api/staff/files/:id/work-orders; /api/staff/files/:id/trips; /api/staff/trips/:id/location"
+      request: "Milestone/public and internal notes; container number/size; truck/driver; trip location/progress/status."
+      response: "Created or updated JSON success."
+      error: "400 invalid stage/location/status; 404 unknown file/trip."
+      auth: "Admin, ops_manager or clerk."
+    target_contract:
+      method: "Keep event visibility, stage update/completion behavior, work-order and trip fields."
+      notes: "Milestone write and job-file stage/status update are in one transaction; stage 6 marks file completed."
+    semantic_divergence: []
+
+  - name: staff-private-documents
+    unit: express-application
+    type: rest
+    stability: must_preserve
+    source_loc: alkabar-erp/src/server.js:1506
+    contract:
+      method: "POST /api/staff/files/:id/documents/upload-signature, /documents; PATCH /api/staff/documents/:id"
+      path: "/api/staff/files/:id/documents/upload-signature; /api/staff/files/:id/documents; /api/staff/documents/:id"
+      request: "File metadata/signature; share flag."
+      response: "Cloudinary signed upload parameters; inserted document; sharing {ok:true}."
+      error: "400 invalid extension/signature; 404 missing file/document; 503 storage unconfigured."
+      auth: "Admin, ops_manager or clerk."
+    target_contract:
+      method: "Keep authenticated Cloudinary storage, upload signature validation and client visibility default false."
+      notes: "Client download is a separate portal contract with a five-minute signed URL."
+    semantic_divergence: []
+
+  - name: staff-finance
+    unit: express-application
+    type: rest
+    stability: must_preserve
+    source_loc: alkabar-erp/src/server.js:1607
+    contract:
+      method: "POST /api/staff/files/:id/cost-lines, /approve-estimate, /invoice; GET /api/staff/charges/:accountName"
+      path: "/api/staff/files/:id/cost-lines; /api/staff/files/:id/approve-estimate; /api/staff/files/:id/invoice; /api/staff/charges/:accountName"
+      request: "Cost kind/type/name/rate/quantity; estimate approval or job id."
+      response: "Cost-line result; estimate approval line count; issued invoice number/amount; charge-account rows."
+      error: "409 actuals already exist; 400 invoice without actual income; account name validated."
+      auth: "Reads require active staff; cost/approve/invoice require admin, ops_manager or finance."
+    target_contract:
+      method: "Keep estimate-to-actual copy semantics and invoice amount calculation from actual income lines."
+      notes: "Invoice due date is set to current date plus 30 days by the handler."
+    semantic_divergence: []
+
+  - name: staff-site-content-and-services
+    unit: express-application
+    type: rest
+    stability: must_preserve
+    source_loc: alkabar-erp/src/server.js:1774
+    contract:
+      method: "GET/PUT /api/staff/site; POST /api/staff/services; PUT/DELETE /api/staff/services/:id"
+      path: "/api/staff/site; /api/staff/services; /api/staff/services/:id"
+      request: "Editable website settings map; service title/summary/details/order/active."
+      response: "Current settings/services/media; saved count; created/updated/deleted service result."
+      error: "400 invalid JSON, color, social URL, CTA or value; 404 missing service."
+      auth: "Admin or ops_manager."
+    target_contract:
+      method: "Keep allow-listed settings, input validation and service-content shape."
+      notes: "Public page reads from GET /api/public/site."
+    semantic_divergence: []
+
+  - name: staff-site-media
+    unit: express-application
+    type: rest
+    stability: must_preserve
+    source_loc: alkabar-erp/src/server.js:1830
+    contract:
+      method: "POST /api/staff/site-media/upload-signature, /api/staff/site-media; DELETE /api/staff/site-media/:id"
+      path: "/api/staff/site-media/upload-signature; /api/staff/site-media; /api/staff/site-media/:id"
+      request: "Image/video filename/type; Cloudinary asset metadata and signature; media UUID to delete."
+      response: "Signed upload parameters; saved media record; delete {ok:true}."
+      error: "400 invalid type/format/signature/URL; 404 missing media; 503 missing schema/storage."
+      auth: "Admin or ops_manager."
+    target_contract:
+      method: "Keep Cloudinary ownership/signature checks and unique media-slot replacement behavior."
+      notes: "Website media rows require migration 009; public reads tolerate a missing table."
+    semantic_divergence: []
+
+  - name: staff-dashboard-and-reporting
+    unit: express-application
+    type: rest
+    stability: must_preserve
+    source_loc: alkabar-erp/src/server.js:1920
+    contract:
+      method: "GET /api/staff/dashboard; GET /api/staff/reports/job-status"
+      path: "/api/staff/dashboard; /api/staff/reports/job-status"
+      request: "Report filters: workflow, customer, status, date range."
+      response: "Dashboard counts/recent files; report rows/count with latest event and next action."
+      error: "400 invalid filter."
+      auth: "Active staff."
+    target_contract:
+      method: "Keep dashboard fields and filtered report row semantics."
+      notes: "CSV and print/PDF generation are performed by the ERP browser."
+    semantic_divergence: []
+
+  - name: health
+    unit: express-application
+    type: rest
+    stability: must_preserve
+    source_loc: alkabar-erp/src/server.js:2150
+    contract:
+      method: GET
+      path: /api/health
+      request: none
+      response: "{ok:true,database:'connected'} after SELECT 1."
+      error: "Database failure uses common JSON 500 response."
+      auth: none
+    target_contract:
+      method: "Keep GET /api/health as a database connectivity probe."
+      notes: "It is not a deployment readiness check for SMTP, Twilio or Cloudinary."
+    semantic_divergence: []

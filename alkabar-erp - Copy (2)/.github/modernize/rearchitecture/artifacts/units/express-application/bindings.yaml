@@ -1,0 +1,51 @@
+unit: express-application
+bindings:
+  - type: route-declaration
+    name: "Express routers /api/public, /api/portal, /api/staff; GET /api/health"
+    source_loc: alkabar-erp/src/server.js:353
+    target: "Express application"
+    must_appear_in_target: true
+    notes: "The application also serves /erp, /portal and / static pages."
+  - type: filter
+    name: "Helmet CSP, JSON parser, cookie parser and credentialed CORS"
+    source_loc: alkabar-erp/src/server.js:183
+    target: "Express middleware chain"
+    must_appear_in_target: true
+    notes: "CORS origin list derives from ALLOWED_ORIGINS; body limit is 600kb."
+  - type: convention
+    name: "Zod validation and common error middleware"
+    source_loc: alkabar-erp/src/server.js:2157
+    target: "Express error handling"
+    must_appear_in_target: true
+    notes: "Zod issues return 400; other errors are logged and returned as generic 500."
+runtime_config:
+  - key: DATABASE_URL
+    source_loc: alkabar-erp/src/server.js:35
+    source: env
+    default_value: null
+    must_appear_in_target: true
+    notes: "Required PostgreSQL connection."
+  - key: JWT_SECRET / STAFF_JWT_SECRET
+    source_loc: alkabar-erp/src/server.js:35
+    source: env
+    default_value: null
+    must_appear_in_target: true
+    notes: "Required, distinct portal and staff JWT secrets."
+  - key: SMTP_URL / TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN / TWILIO_VERIFY_SERVICE_SID
+    source_loc: alkabar-erp/src/server.js:37
+    source: env
+    default_value: null
+    must_appear_in_target: true
+    notes: "Production-required email/SMS verification providers."
+  - key: SITE_URL
+    source_loc: alkabar-erp/src/server.js:43
+    source: env
+    default_value: "http://localhost:5500"
+    must_appear_in_target: true
+    notes: "Production must use public HTTPS URL for generated verification/recovery links."
+  - key: CLOUDINARY_CLOUD_NAME / CLOUDINARY_API_KEY / CLOUDINARY_API_SECRET / CLOUDINARY_FOLDER
+    source_loc: alkabar-erp/src/server.js:22
+    source: env
+    default_value: "alkabar-oasis/documents for folder"
+    must_appear_in_target: true
+    notes: "Required for job-document and site-media upload/download operations."

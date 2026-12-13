@@ -1,0 +1,1336 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Alkabar Oasis</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Playfair+Display:wght@600;700&display=swap"
+      rel="preload"
+      as="style"
+      onload="this.onload=null;this.rel='stylesheet'"
+    />
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" /></noscript>
+    <style>
+      :root {
+        --navy: #0a1048;
+        --ac: #f26a1b;
+        --bg2: var(--navy);
+        --bg: color-mix(in srgb, var(--navy) 90%, #4a63ff);
+        --card: color-mix(in srgb, var(--navy) 80%, #4a63ff);
+        --bd: color-mix(in srgb, var(--navy) 62%, #7f92ff);
+        --tx: #fff;
+        --mu: #b9c0e8;
+        --ok: #2fbf71;
+        box-sizing: border-box;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      :root[data-theme="light"] {
+        --bg2: #e4e8f7;
+        --bg: #f3f5fc;
+        --card: #fff;
+        --bd: #ccd2ee;
+        --tx: var(--navy);
+        --mu: #4a5280;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-padding-top: env(safe-area-inset-top, 0px);
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--tx);
+        font-family: Montserrat, system-ui, sans-serif;
+        line-height: 1.6;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0 0 auto;
+        height: env(safe-area-inset-top, 0px);
+        background: var(--bg2);
+        z-index: 30;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: "Playfair Display", Georgia, serif;
+        margin: 0 0 0.5em;
+        line-height: 1.15;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      header {
+        position: sticky;
+        top: env(safe-area-inset-top, 0px);
+        z-index: 20;
+        background: transparent;
+        isolation: isolate;
+        border-bottom: 0;
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        min-height: 104px;
+        padding: 12px 36px;
+      }
+      header::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        background: color-mix(in srgb, var(--bg2) 94%, transparent);
+        -webkit-backdrop-filter: blur(16px) saturate(160%);
+        backdrop-filter: blur(16px) saturate(160%);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        pointer-events: none;
+      }
+      header > * {
+        position: relative;
+        z-index: 1;
+      }
+      .topbar {
+        min-height: 54px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 8px 36px;
+        color: #fff;
+        background: #070b2c;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .topbar[hidden] { display: none; }
+      .topbar-social,
+      .topbar-contact {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+      }
+      .topbar-social span {
+        color: #fff;
+        font-size: 18px;
+        font-weight: 700;
+      }
+      .topbar-social a {
+        color: #fff;
+        font-size: 18px;
+        font-weight: 700;
+      }
+      .topbar-contact a {
+        white-space: nowrap;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        font-size: 19px;
+        text-transform: uppercase;
+        min-width: 300px;
+      }
+      .brand small {
+        display: block;
+        font-size: 12px;
+        color: var(--mu);
+      }
+      .brand img {
+        width: 96px;
+        height: 80px;
+        object-fit: contain;
+        border-radius: 5px;
+        background: #fff;
+      }
+      header nav {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        margin-left: auto;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+      header nav a.on {
+        border-bottom-color: var(--ac);
+        color: var(--ac);
+      }
+      header nav > a:not(.btn),
+      .dd > a {
+        display: inline-block;
+        padding-bottom: 4px;
+        border-bottom: 2px solid transparent;
+        transition: color 0.18s ease, border-color 0.18s ease;
+      }
+      header nav > a:not(.btn):hover,
+      header nav > a:not(.btn):focus-visible,
+      .dd > a:hover,
+      .dd > a:focus-visible {
+        color: var(--ac);
+        border-bottom-color: var(--ac);
+      }
+      .dd {
+        position: relative;
+      }
+      .dd > div {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        background: var(--card);
+        border: 1px solid var(--bd);
+        min-width: 210px;
+        padding: 6px 0;
+        border-radius: 6px;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .dd:hover > div,
+        .dd:focus-within > div {
+          display: block;
+        }
+      }
+      .dd > div a {
+        display: block;
+        padding: 10px 18px;
+      }
+      .dd > div a:hover,
+      .dd > div a:focus-visible {
+        color: var(--ac);
+        background: color-mix(in srgb, var(--ac) 12%, transparent);
+      }
+      .btn {
+        display: inline-block;
+        padding: 10px 18px;
+        border: 2px solid var(--tx);
+        font-weight: 700;
+        font-size: 12px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        background: none;
+        color: var(--tx);
+        cursor: pointer;
+        font-family: inherit;
+        border-radius: 2px;
+      }
+      .btn.or {
+        background: var(--ac);
+        border-color: var(--ac);
+        color: #fff;
+      }
+      .btn.s {
+        padding: 6px 12px;
+      }
+      .burger {
+        display: none;
+        margin-left: auto;
+        width: 44px;
+        height: 44px;
+        border: 1px solid var(--bd);
+        border-radius: 8px;
+        background: none;
+        color: var(--tx);
+        font-size: 22px;
+        cursor: pointer;
+        position: relative;
+        z-index: 50;
+      }
+      .theme-toggle {
+        flex: 0 0 44px;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+      }
+      .nav-close {
+        display: none;
+      }
+      .wrap {
+        max-width: 1100px;
+        margin: auto;
+        padding: 36px 20px;
+      }
+      .narrow {
+        max-width: 480px;
+      }
+      .hero {
+        position: relative;
+        overflow: hidden;
+        min-height: 630px;
+        display: flex;
+        align-items: center;
+        background: #050a2e;
+        padding: 60px 0;
+      }
+      .hero .art {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .hero-slides,
+      .hero-slide {
+        position: absolute;
+        inset: 0;
+      }
+      .hero-slides {
+        overflow: hidden;
+        background: #050a2e;
+      }
+      .hero-slide {
+        background-position: center;
+        background-size: cover;
+        opacity: 0;
+        transform: scale(1.04);
+        transition: opacity 1.4s ease-in-out, transform 2s ease-in-out;
+      }
+      .hero-slide.active {
+        opacity: 1;
+        transform: scale(1);
+      }
+      .hero-slide:nth-child(1) {
+        background-image: url("https://images.unsplash.com/photo-1494412519320-aa613dfb7738?auto=format&fit=crop&w=1600&q=75");
+      }
+      .hero-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: center;
+      }
+      .hero::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          90deg,
+          rgba(5, 10, 46, 0.88),
+          rgba(5, 10, 46, 0.2)
+        );
+      }
+      .hero .wrap {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        max-width: 1530px;
+      }
+      .hero h1 {
+        font-size: clamp(54px, 6vw, 100px);
+        line-height: 1.1;
+        max-width: 950px;
+        color: #fff;
+      }
+      .hero h1 em {
+        color: var(--ac);
+        font-style: italic;
+      }
+      .hero p,
+      .hero .lab {
+        color: #d3d8f5;
+      }
+      .hero.sm {
+        min-height: 170px;
+        padding: 0;
+      }
+      .hero.sm h1 {
+        font-size: clamp(28px, 5vw, 44px);
+        margin: 0;
+      }
+      .hero.sm .wrap {
+        padding: 30px 20px;
+      }
+      main.sub .wrap > h1:first-child {
+        display: none;
+      }
+      .lab {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: var(--mu);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.25em;
+        text-transform: uppercase;
+        margin-bottom: 14px;
+      }
+      .lab::before {
+        content: "";
+        width: 34px;
+        height: 2px;
+        background: var(--ac);
+      }
+      .two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 40px;
+        padding: 50px 0;
+        border-bottom: 1px solid var(--bd);
+      }
+      .about-section {
+        min-height: 360px;
+        display: flex;
+        align-items: center;
+        padding: 36px;
+        background: color-mix(in srgb, var(--navy) 86%, #283c9a);
+      }
+      .about-section:nth-child(even) {
+        background: #070b2c;
+      }
+      .about-section .two {
+        width: 100%;
+        max-width: 1530px;
+        margin: 0 auto;
+        padding: 28px 0;
+        border: 0;
+        align-items: center;
+      }
+      .about-section .two h2 {
+        font-size: clamp(38px, 4.4vw, 64px);
+      }
+      .two h2 {
+        font-size: clamp(30px, 4.5vw, 48px);
+      }
+      .two p {
+        color: var(--mu);
+        font-size: 18px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 16px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--bd);
+        border-radius: 10px;
+        padding: 20px;
+      }
+      .service-card {
+        display: block;
+        color: inherit;
+        transition: transform 160ms ease, border-color 160ms ease;
+      }
+      .service-card:hover,
+      .service-card:focus-visible {
+        transform: translateY(-3px);
+        border-color: var(--ac);
+      }
+      .service-more {
+        display: inline-block;
+        margin-top: 8px;
+        color: var(--ac);
+        font-weight: 700;
+      }
+      .service-detail-copy {
+        white-space: pre-line;
+        font-size: 17px;
+        color: var(--mu);
+      }
+      .card h3 {
+        font-size: 20px;
+      }
+      .mu {
+        color: var(--mu);
+      }
+      input,
+      select,
+      textarea {
+        width: 100%;
+        padding: 11px 12px;
+        margin: 6px 0 14px;
+        background: var(--bg);
+        color: var(--tx);
+        border: 1px solid var(--bd);
+        border-radius: 6px;
+        font: inherit;
+      }
+      label {
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--mu);
+      }
+      .tl {
+        list-style: none;
+        padding: 0;
+        margin: 14px 0;
+      }
+      .tl li {
+        position: relative;
+        padding: 0 0 14px 28px;
+        font-size: 14px;
+      }
+      .tl li::before {
+        content: "";
+        position: absolute;
+        left: 4px;
+        top: 5px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--ok);
+      }
+      .tl li::after {
+        content: "";
+        position: absolute;
+        left: 9px;
+        top: 19px;
+        bottom: -5px;
+        width: 2px;
+        background: var(--bd);
+      }
+      .tl li:last-child::after {
+        display: none;
+      }
+      .bar {
+        height: 8px;
+        background: var(--bd);
+        border-radius: 6px;
+        overflow: hidden;
+        margin: 8px 0;
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        background: var(--ac);
+      }
+      .pill {
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+        background: var(--bd);
+      }
+      .pill.g {
+        background: rgba(47, 191, 113, 0.2);
+        color: var(--ok);
+      }
+      .pill.o {
+        background: rgba(242, 106, 27, 0.2);
+        color: var(--ac);
+      }
+      .tabs {
+        display: flex;
+        gap: 8px;
+        margin: 16px 0;
+      }
+      .tabs button {
+        padding: 8px 16px;
+        border-radius: 20px;
+        border: 1px solid var(--bd);
+        background: none;
+        color: var(--tx);
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .tabs .on {
+        background: var(--ac);
+        border-color: var(--ac);
+        color: #fff;
+      }
+      .sc {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      td,
+      th {
+        text-align: left;
+        padding: 10px;
+        border-bottom: 1px solid var(--bd);
+        white-space: nowrap;
+      }
+      th {
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        color: var(--mu);
+        text-transform: uppercase;
+      }
+      .note {
+        background: rgba(242, 106, 27, 0.12);
+        border: 1px solid var(--ac);
+        border-radius: 8px;
+        padding: 12px 14px;
+        font-size: 13px;
+        margin: 14px 0;
+      }
+      .pl {
+        display: grid;
+        grid-template-columns: 250px 1fr;
+        gap: 24px;
+        max-width: 1200px;
+        margin: auto;
+        padding: 24px 20px;
+      }
+      .side {
+        position: sticky;
+        top: 84px;
+        align-self: start;
+        background: var(--card);
+        border: 1px solid var(--bd);
+        border-radius: 12px;
+        padding: 16px;
+      }
+      .side b {
+        display: block;
+        font-family: "Playfair Display", Georgia, serif;
+        font-size: 18px;
+      }
+      .side button {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        width: 100%;
+        min-height: 44px;
+        padding: 10px 12px;
+        margin-top: 6px;
+        border: 0;
+        border-radius: 8px;
+        background: none;
+        color: var(--tx);
+        font: inherit;
+        font-size: 14px;
+        cursor: pointer;
+        text-align: left;
+      }
+      .side button.on {
+        background: var(--ac);
+        color: #fff;
+      }
+      .pcont {
+        min-width: 0;
+      }
+      footer {
+        border-top: 1px solid var(--bd);
+        padding: 48px max(20px, calc((100vw - 1200px) / 2)) 100px;
+        color: var(--mu);
+        font-size: 13px;
+        background: color-mix(in srgb, var(--bg2) 72%, var(--bg));
+      }
+      .footer-grid {
+        display: grid;
+        grid-template-columns: 1.3fr 1fr 1.1fr 1.4fr;
+        gap: 32px;
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+      .footer-grid h2 {
+        margin: 0 0 14px;
+        color: var(--tx);
+        font: 700 15px Montserrat, system-ui, sans-serif;
+      }
+      .footer-brand img {
+        display: block;
+        width: 88px;
+        height: 64px;
+        object-fit: contain;
+        padding: 5px;
+        margin-bottom: 12px;
+        border-radius: 6px;
+        background: #fff;
+      }
+      .footer-brand strong {
+        color: var(--tx);
+        font-size: 15px;
+      }
+      .footer-brand p {
+        margin: 8px 0 0;
+      }
+      .footer-menu,
+      .footer-services,
+      .footer-contact-list {
+        display: grid;
+        gap: 9px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .footer-menu a:hover,
+      .footer-services a:hover,
+      .footer-contact-list a:hover {
+        color: var(--ac);
+      }
+      .social-dock {
+        position: fixed;
+        z-index: 12;
+        left: max(20px, env(safe-area-inset-left, 0px));
+        right: max(20px, env(safe-area-inset-right, 0px));
+        bottom: max(18px, env(safe-area-inset-bottom, 0px));
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        pointer-events: none;
+      }
+      .social-dock[hidden] { display: none; }
+      .social-dock-links {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .social-dock a {
+        width: 42px;
+        height: 42px;
+        display: grid;
+        place-items: center;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 50%;
+        color: #fff;
+        background: #10194f;
+        font-weight: 800;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.24);
+        pointer-events: auto;
+        transition: transform 0.18s ease, background 0.18s ease;
+      }
+      .social-dock a:hover,
+      .social-dock a:focus-visible {
+        transform: translateY(-3px);
+        background: var(--ac);
+      }
+      .social-dock a[data-social="whatsapp"] {
+        width: 54px;
+        height: 54px;
+        color: #fff;
+        border-color: #25d366;
+        background: #25d366;
+        font-size: 12px;
+      }
+      .social-dock a[data-social="whatsapp"]:hover,
+      .social-dock a[data-social="whatsapp"]:focus-visible {
+        background: #1fb95a;
+      }
+      .footer-social-empty {
+        margin: 0;
+        font-size: 12px;
+        line-height: 1.6;
+      }
+      .footer-bottom {
+        max-width: 1200px;
+        margin: 32px auto 0;
+        padding-top: 18px;
+        border-top: 1px solid var(--bd);
+        text-align: center;
+      }
+      @media (max-width: 900px) {
+        .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      @media (max-width: 520px) {
+        footer { padding: 36px 20px 94px; }
+        .footer-grid { grid-template-columns: 1fr; gap: 26px; }
+        .social-dock { left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom, 0px)); gap: 6px; }
+        .social-dock-links { gap: 6px; }
+        .social-dock a { width: 36px; height: 36px; font-size: 12px; }
+        .social-dock a[data-social="whatsapp"] { width: 48px; height: 48px; }
+      }
+      @media (max-width: 900px) {
+        .burger {
+          display: block;
+        }
+        header {
+          min-height: 82px;
+          padding: 10px 16px;
+          gap: 10px;
+        }
+        .topbar {
+          min-height: 42px;
+          padding: 6px 16px;
+          font-size: 11px;
+        }
+        .topbar-social,
+        .topbar-contact {
+          gap: 10px;
+        }
+        .brand {
+          min-width: 0;
+          font-size: 13px;
+        }
+        .brand img {
+          width: 58px;
+          height: 58px;
+        }
+        header nav {
+          position: fixed;
+          top: 0;
+          right: 0;
+          bottom: 0;
+          width: min(82vw, 320px);
+          background: var(--bg2);
+          flex-direction: column;
+          align-items: stretch;
+          gap: 0;
+          padding: calc(70px + env(safe-area-inset-top, 0px)) 20px 20px;
+          transform: translateX(100%);
+          transition: transform 0.25s;
+          z-index: 40;
+          margin: 0;
+          overflow-y: auto;
+          border-left: 1px solid var(--bd);
+        }
+        .nav-close {
+          position: absolute;
+          top: calc(env(safe-area-inset-top, 0px) + 12px);
+          right: 14px;
+          width: 44px;
+          height: 44px;
+          display: grid;
+          place-items: center;
+          border: 1px solid var(--bd);
+          border-radius: 50%;
+          background: var(--card);
+          color: var(--tx);
+          font: 28px/1 Montserrat, system-ui, sans-serif;
+          cursor: pointer;
+          z-index: 45;
+        }
+        body.menu header nav {
+          transform: none;
+        }
+        body.menu #bg {
+          visibility: hidden;
+        }
+        body.menu::after {
+          content: "";
+          position: fixed;
+          inset: 0;
+          background: rgba(0, 0, 0, 0.55);
+          z-index: 15;
+        }
+        header nav > a,
+        .dd > a {
+          display: block;
+          padding: 14px 4px;
+          border-bottom: 1px solid var(--bd);
+        }
+        .dd > div,
+        .dd:hover > div {
+          display: none;
+          position: static;
+          border: 0;
+          background: none;
+          padding: 0 0 0 14px;
+          min-width: 0;
+        }
+        .dd.open > div {
+          display: block;
+        }
+        .dd > div a {
+          padding: 10px 4px;
+          color: var(--mu);
+        }
+        header nav .btn {
+          text-align: center;
+          margin-top: 12px;
+        }
+        .two {
+          grid-template-columns: 1fr;
+          gap: 10px;
+          padding: 34px 0;
+        }
+        .about-section {
+          min-height: 0;
+          padding: 24px 16px;
+        }
+        .about-section .two {
+          padding: 16px 0;
+        }
+        .hero {
+          min-height: 600px;
+        }
+        .hero h1 {
+          font-size: clamp(48px, 12vw, 70px);
+        }
+        .hero::after {
+          background: linear-gradient(
+            180deg,
+            rgba(5, 10, 46, 0.9),
+            rgba(5, 10, 46, 0.25)
+          );
+        }
+        .hero .btn {
+          display: block;
+          text-align: center;
+          margin: 10px 0;
+        }
+        input,
+        select,
+        textarea {
+          font-size: 16px;
+        }
+        .pl {
+          grid-template-columns: 1fr;
+          padding: 16px 14px 96px;
+        }
+        .side {
+          position: fixed;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          top: auto;
+          z-index: 22;
+          border-radius: 14px 14px 0 0;
+          display: flex;
+          gap: 4px;
+          padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+        }
+        .side .who {
+          display: none;
+        }
+        .side button {
+          flex-direction: column;
+          justify-content: center;
+          text-align: center;
+          font-size: 11px;
+          margin: 0;
+          padding: 6px 2px;
+        }
+      }
+      @media (max-width: 520px) {
+        .hero h1 {
+          font-size: clamp(42px, 12vw, 58px);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .hero-slide {
+          transition: none;
+        }
+        .hero-slide:first-child {
+          opacity: 1;
+          transform: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <div class="topbar-social" id="top-social" aria-label="Social media links" hidden></div>
+      <div class="topbar-contact">
+        <a id="top-phone" hidden></a>
+        <a id="top-email" hidden></a>
+      </div>
+    </div>
+    <header>
+      <a href="#home" class="brand" id="brand"></a
+      ><button class="burger" id="bg" aria-label="Menu">☰</button>
+      <nav id="nav"></nav>
+      <button class="btn theme-toggle" id="th" aria-label="Toggle light and dark mode" title="Toggle light and dark mode">☀</button>
+    </header>
+    <main id="app"></main>
+    <footer id="ft"></footer>
+    <div class="social-dock" id="social-dock" aria-label="Social media links" hidden></div>
+    <script>
+      // Public copy and service cards are loaded from the database so staff
+      // edits in the ERP appear on the website without a code deployment.
+      let S = { brand_name: "Alkabar Oasis", brand_tagline: "Investment Ltd" },
+        SV = [],
+        tok = null,
+        tab = "ships",
+        cur = null,
+        msg = "",
+        lm = "in",
+        heroTimer = null;
+      const $ = (s) => document.querySelector(s),
+        B = document.body.classList;
+      const esc = (s) =>
+        String(s ?? "").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+      const ART =
+        '<svg class="art" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050a2e"/><stop offset=".65" stop-color="#18268a"/><stop offset="1" stop-color="#f26a1b" stop-opacity=".6"/></linearGradient></defs><rect width="1200" height="520" fill="url(#ag)"/><circle cx="900" cy="360" r="80" fill="#f26a1b" opacity=".45"/><g fill="#060b33"><path d="M0 430h1200v90H0z"/><path d="M90 430V250h12v180zM150 430V250h12v180zM60 250h150v12H60zM200 250l110-40v10l-110 50zM520 430V300h10v130zM470 300h110v9H470z"/><path d="M380 430l36-52h560l56-36v88z"/></g><g><rect x="430" y="346" width="64" height="32" fill="#f26a1b"/><rect x="498" y="346" width="64" height="32" fill="#3a52d6"/><rect x="566" y="346" width="64" height="32" fill="#e8ecff"/><rect x="634" y="346" width="64" height="32" fill="#f26a1b"/><rect x="702" y="346" width="64" height="32" fill="#2b3fb8"/><rect x="770" y="346" width="64" height="32" fill="#f26a1b"/><rect x="498" y="312" width="64" height="32" fill="#e8ecff"/><rect x="566" y="312" width="64" height="32" fill="#2b3fb8"/><rect x="702" y="312" width="64" height="32" fill="#f26a1b"/></g><path d="M0 450q60-12 120 0t120 0 120 0 120 0 120 0 120 0 120 0 120 0 120 0 120 0v70H0z" fill="#0a1048" opacity=".7"/></svg>';
+      const BT = {
+        about: "About Us",
+        services: "Our Services",
+        service: "Service Details",
+        track: "Track Shipment",
+        partner: "Partner With Us",
+        contact: "Contact Us",
+        login: "Client Portal",
+      };
+      async function api(p, o = {}) {
+        const r = await fetch("/api" + p, {
+          method: o.m || "GET",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+            ...(tok ? { Authorization: "Bearer " + tok } : {}),
+          },
+          body: o.b ? JSON.stringify(o.b) : undefined,
+        });
+        const d = await r.json().catch(() => ({}));
+        if (r.status === 401 && tok && !o.r && (await refresh()))
+          return api(p, { ...o, r: 1 });
+        if (!r.ok)
+          throw new Error(
+            d.error || (d.details || []).join(", ") || "Request failed",
+          );
+        return d;
+      }
+      async function refresh() {
+        try {
+          const r = await fetch("/api/portal/refresh", {
+            method: "POST",
+            credentials: "include",
+          });
+          tok = r.ok ? (await r.json()).token : null;
+        } catch {
+          tok = null;
+        }
+        return !!tok;
+      }
+      const two = (l, h, p) =>
+        `<div class="two"><div><div class="lab">${l}</div><h2>${esc(h)}</h2></div><p>${esc(p)}</p></div>`;
+      const cards = (l) =>
+        `<div class="grid">${l.map((x) => `<a class="card service-card" href="#service-${encodeURIComponent(x.id)}"><h3>${esc(x.title)}</h3><p class="mu">${esc(x.summary)}</p><span class="service-more">View service details →</span></a>`).join("")}</div>`;
+      const SOCIAL = {
+        social_facebook: ["Facebook", "f", ["facebook.com", "fb.com", "fb.me"]],
+        social_instagram: ["Instagram", "◎", ["instagram.com"]],
+        social_linkedin: ["LinkedIn", "in", ["linkedin.com", "lnkd.in"]],
+        social_x: ["X", "𝕏", ["x.com", "twitter.com"]],
+        social_tiktok: ["TikTok", "♪", ["tiktok.com"]],
+        social_youtube: ["YouTube", "▶", ["youtube.com", "youtu.be"]],
+      };
+      function safeSocialUrl(raw, hosts) {
+        try {
+          const u = new URL(raw);
+          return u.protocol === "https:" && hosts.some((h) => u.hostname === h || u.hostname.endsWith("." + h)) ? u.href : "";
+        } catch { return ""; }
+      }
+      function whatsappLinkMarkup(className) {
+        const digits = String(S.contact_whatsapp || "").replace(/\D/g, "");
+        return /^[1-9]\d{7,14}$/.test(digits)
+          ? `<a class="${className}" href="https://wa.me/${digits}" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" title="WhatsApp" data-social="whatsapp">WA</a>`
+          : "";
+      }
+      function socialLinksMarkup(className, includeWhatsapp = true) {
+        const links = Object.entries(SOCIAL).flatMap(([key, [label, icon, hosts]]) => {
+          const href = safeSocialUrl(S[key] || "", hosts);
+          return href ? [`<a class="${className}" href="${esc(href)}" target="_blank" rel="noopener noreferrer" aria-label="${label}" title="${label}" data-social="${key}">${icon}</a>`] : [];
+        });
+        if (includeWhatsapp) {
+          const whatsapp = whatsappLinkMarkup(className);
+          if (whatsapp) links.push(whatsapp);
+        }
+        return links.join("");
+      }
+      const heroTitleMarkup = (title) => esc(title).replace(/\b(delivered)\b/i, "<em>$1</em>");
+      function renderFooter() {
+        const name = S.brand_name || "Alkabar Oasis";
+        const digits = String(S.contact_whatsapp || "").replace(/\D/g, "");
+        const links = [
+          ["Home", "#home"], ["About", "#about"], ["Services", "#services"],
+          ["Track shipment", "#track"], ["Partner with us", "#partner"],
+          ["Contact", "#contact"], ["Client portal", "/portal/"],
+        ];
+        const contacts = [
+          S.contact_phone ? `<li><a href="tel:${esc(S.contact_phone.replace(/[^+\d]/g, ""))}">${esc(S.contact_phone)}</a></li>` : "",
+          S.contact_email ? `<li><a href="mailto:${esc(S.contact_email)}">${esc(S.contact_email)}</a></li>` : "",
+          /^[1-9]\d{7,14}$/.test(digits) ? `<li><a href="https://wa.me/${digits}" target="_blank" rel="noopener noreferrer">WhatsApp: ${esc(S.contact_whatsapp)}</a></li>` : "",
+          S.contact_address ? `<li>${esc(S.contact_address)}</li>` : "",
+        ].filter(Boolean).join("");
+        $("#ft").innerHTML = `<div class="footer-grid">
+          <section class="footer-brand">${S.logo ? `<img src="${esc(S.logo)}" alt="${esc(name)} logo">` : ""}<strong>${esc(name)}</strong>${S.brand_tagline ? `<p>${esc(S.brand_tagline)}</p>` : ""}</section>
+          <section><h2>Explore</h2><nav class="footer-menu" aria-label="Footer navigation">${links.map(([label, href]) => `<a href="${href}">${label}</a>`).join("")}</nav></section>
+          <section><h2>Our services</h2><ul class="footer-services">${SV.map((service) => `<li><a href="#service-${encodeURIComponent(service.id)}">${esc(service.title)}</a></li>`).join("")}</ul></section>
+          <section><h2>Contact us</h2><ul class="footer-contact-list">${contacts || `<li>${esc(S.footer_text || "Contact details coming soon")}</li>`}</ul></section>
+        </div><div class="footer-bottom">${esc(S.footer_text || `© ${name}`)}</div>`;
+      }
+      const form = (t) =>
+        `<div class="wrap narrow"><h1>${t}</h1><label>Company</label><input id="f_company"><label>Contact name</label><input id="f_contact"><label>Email</label><input id="f_email" type="email"><label>Phone</label><input id="f_phone"><label>Message</label><textarea id="f_message" rows="4"></textarea><input id="f_website" style="display:none" tabindex="-1" autocomplete="off"><button class="btn or" data-a="lead">Send</button><div id="res"></div>${S.contact_phone || S.contact_email || S.contact_address ? `<div class="card" style="margin-top:20px">${[S.contact_phone, S.contact_email, S.contact_address].filter(Boolean).map(esc).join("<br>")}</div>` : ""}</div>`;
+      function apply() {
+        const r = document.documentElement.style;
+        if (S.color_navy) r.setProperty("--navy", S.color_navy);
+        if (S.color_orange) r.setProperty("--ac", S.color_orange);
+        document.title = S.brand_name || "Alkabar Oasis";
+        $("#brand").innerHTML =
+          (S.logo ? `<img src="${esc(S.logo)}" alt="">` : "") +
+          `<span>${esc(S.brand_name || "Alkabar Oasis")}<small>${esc(S.brand_tagline || "Investment Ltd")}</small></span>`;
+        const phone = S.contact_phone || "";
+        const email = S.contact_email || "";
+        $("#top-phone").hidden = !phone;
+        $("#top-phone").textContent = phone;
+        $("#top-phone").href = "tel:" + phone.replace(/[^+\d]/g, "");
+        $("#top-email").hidden = !email;
+        $("#top-email").textContent = email;
+        $("#top-email").href = "mailto:" + email;
+        $(".topbar-contact").hidden = !phone && !email;
+        $("#top-social").replaceChildren();
+        $("#top-social").hidden = true;
+        $(".topbar").hidden = $(".topbar-contact").hidden;
+        const networkLinks = socialLinksMarkup("dock-social-link", false);
+        const whatsapp = whatsappLinkMarkup("dock-whatsapp");
+        $("#social-dock").innerHTML = `${networkLinks ? `<div class="social-dock-links" aria-label="Other social media">${networkLinks}</div>` : ""}${whatsapp}`;
+        $("#social-dock").hidden = !networkLinks && !whatsapp;
+        renderFooter();
+      }
+      function nav(h) {
+        const L = [
+          ["home", "Home"],
+          ["about", "About"],
+          ["services", "Services"],
+          ["track", "Track Shipment"],
+          ["partner", "Partner With Us"],
+          ["contact", "Contact"],
+        ];
+        $("#nav").innerHTML =
+          `<button class="nav-close" type="button" data-close-menu aria-label="Close menu" title="Close menu">×</button>` +
+          L.map(([k, t]) =>
+            k === "services"
+              ? `<span class="dd"><a href="#services" class="${h === k || h === "service" ? "on" : ""}">Services ▾</a><div>${SV.map((s) => `<a href="#service-${encodeURIComponent(s.id)}">${esc(s.title)}</a>`).join("")}</div></span>`
+              : `<a href="#${k}" class="${h === k ? "on" : ""}">${t}</a>`,
+          ).join("") +
+          `<a class="btn or" href="/portal/">${tok ? "My Portal" : "Client Portal"}</a><a class="btn" href="#contact">Request Quote</a>`;
+        $("#th").onclick = () => {
+          const r = document.documentElement;
+          r.dataset.theme = r.dataset.theme === "light" ? "dark" : "light";
+        };
+      }
+      const V = {
+        home: () =>
+          `<section class="hero"><div class="hero-slides" aria-hidden="true"><div class="hero-slide active"></div><div class="hero-slide"></div><div class="hero-slide"></div></div><div class="wrap hero-layout"><div><div class="lab">${esc(S.hero_eyebrow || "Port to doorstep")}</div><h1>${heroTitleMarkup(S.hero_title || "Cargo cleared at the port, delivered on time.")}</h1><p style="max-width:720px;font-size:20px">${esc(S.hero_text || "We prepare the documents, coordinate release and book the transport. You get a clear update at every stage.")}</p><p><a class="btn or" href="#track">Track a shipment</a> &nbsp;<a class="btn" href="#about">How it works</a></p></div></div></section><div class="wrap">${cards(SV)}</div>`,
+        about: () =>
+          `<section class="about-section">${two("Our Vision", S.vision_heading || "Building trusted global connections", S.vision_text || "To become a leading and trusted global investment and logistics company, connecting businesses, creating opportunities and driving sustainable economic growth through innovation, excellence and reliable service delivery.")}</section><section class="about-section">${two("Our Mission", S.mission_heading || "Connecting markets with reliable service", S.mission_text || "To provide reliable, efficient and innovative investment and logistics solutions that connect markets, empower businesses and create lasting value for our clients and partners. We are committed to professionalism, integrity, customer satisfaction and excellence while building sustainable partnerships and contributing to economic development.")}</section>`,
+        services: () =>
+          `<div class="wrap"><h1>Our Services</h1>${cards(SV)}</div>`,
+        service: (id) => {
+          const service = SV.find((x) => String(x.id) === id);
+          if (!service) return `<div class="wrap"><h1>Service not found</h1><a class="btn" href="#services">View all services</a></div>`;
+          return `<div class="wrap narrow"><a href="#services">← All services</a><h1 style="margin-top:24px">${esc(service.title)}</h1><p class="service-detail-copy">${esc(service.details || service.summary)}</p><p><a class="btn or" href="#contact">Ask us about this service</a></p></div>`;
+        },
+        track: () =>
+          `<div class="wrap narrow"><h1>Track Shipment</h1><p class="mu">Enter your file reference, BL or container number.</p><label>Reference / BL / Container</label><input id="q" placeholder="e.g. AO-IM/2026/0001"><button class="btn or" data-a="track">Track</button><div id="res"></div></div>`,
+        partner: () => form("Partner With Us"),
+        contact: () => form("Contact / Request Quote"),
+        login: () =>
+          `<div class="wrap narrow"><h1>Client Portal</h1><div class="tabs"><button data-a="lm" data-i="in" class="${lm === "in" ? "on" : ""}">Login</button><button data-a="lm" data-i="up" class="${lm === "up" ? "on" : ""}">Register</button></div>${msg ? `<div class="note">${esc(msg)}</div>` : ""}${lm === "in" ? `<label>Email</label><input id="l_e" type="email"><label>Password</label><input id="l_p" type="password"><button class="btn or" data-a="login">Log in</button>` : `<label>Your name</label><input id="r_n"><label>Company</label><input id="r_c"><label>Email</label><input id="r_e" type="email"><label>Phone</label><input id="r_p"><label>Password (10+ characters)</label><input id="r_w" type="password"><button class="btn or" data-a="reg">Register</button><p class="mu" style="font-size:13px">We will email you a link to verify, then our team approves your account.</p>`}<div id="res"></div></div>`,
+        async portal() {
+          if (!tok && !(await refresh())) {
+            location.hash = "login";
+            return "";
+          }
+          const me = await api("/portal/me");
+          let main;
+          if (cur) {
+            const f = await api("/portal/files/" + cur);
+            main = `<button class="btn s" data-a="back">← All shipments</button><div class="card" style="margin-top:12px"><h2>${esc(f.ref)}</h2><p class="mu">${esc(f.route)} · ${esc(f.commodity || "")} · BL ${esc(f.bl_no || "-")} · ETA ${f.eta ? String(f.eta).slice(0, 10) : "TBC"}</p><span class="pill o">${esc(f.stage_name)}</span><ul class="tl">${f.events.map((e) => `<li>${esc(e.stage)}${e.public_note ? " · " + esc(e.public_note) : ""}<br><small class="mu">${new Date(e.occurred_at).toLocaleString()}</small></li>`).join("")}</ul>${f.containers.length ? `<p class="mu">Containers: ${f.containers.map((c) => esc(c.container_no)).join(", ")}</p>` : ""}${f.trips.map((t) => `<div class="note"><b>Truck ${esc(t.truck_plate)}</b> · ${esc(t.driver_name || "")} ${esc(t.driver_phone || "")}<br>Last location: ${esc(t.last_location_text || "-")}<div class="bar"><i style="width:${t.progress_pct}%"></i></div>${t.progress_pct}% of route</div>`).join("")}${f.documents.length ? `<b>Documents</b><p class="mu">${f.documents.map((d) => esc(d.kind)).join(" · ")}</p>` : ""}</div>`;
+          } else if (tab === "inv") {
+            const l = await api("/portal/invoices");
+            main = `<h1>Invoices</h1><div class="card sc"><table><tr><th>Invoice</th><th>Amount</th><th>Due</th><th>Status</th></tr>${l.map((i) => `<tr><td>${esc(i.number)}</td><td>${esc(i.currency)} ${Number(i.amount).toLocaleString()}</td><td>${i.due_date ? String(i.due_date).slice(0, 10) : ""}</td><td><span class="pill ${i.status === "paid" ? "g" : "o"}">${esc(i.status)}</span></td></tr>`).join("") || '<tr><td colspan="4" class="mu">No invoices yet.</td></tr>'}</table></div>`;
+          } else {
+            const l = await api("/portal/files");
+            main = `<h1>My Shipments</h1>${l.map((f) => `<div class="card" style="margin-bottom:12px;cursor:pointer" data-a="open" data-i="${f.id}"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><h3>${esc(f.ref)}</h3><span class="mu">${esc(f.route)} · ${esc(f.commodity || "")}</span></div><span class="pill ${f.stage >= 6 ? "g" : "o"}">${esc(f.stage_name)}</span></div></div>`).join("") || '<p class="mu">No shipments yet.</p>'}`;
+          }
+          return `<div class="pl"><aside class="side"><div class="who"><div class="lab" style="margin:0 0 6px">Client</div><b>${esc(me.company || me.name)}</b><p class="mu" style="font-size:12px;margin:4px 0 12px">${esc(me.email)}</p></div><button data-a="tab" data-i="ships" class="${tab === "ships" && !cur ? "on" : ""}">🚚 Shipments</button><button data-a="tab" data-i="inv" class="${tab === "inv" ? "on" : ""}">🧾 Invoices</button><button data-a="out">🚪 Log out</button></aside><div class="pcont">${main}</div></div>`;
+        },
+      };
+      async function render() {
+        const rawHash = location.hash.slice(1);
+        const serviceMatch = rawHash.match(/^service-([0-9a-f-]{36})$/i);
+        let h = serviceMatch ? "service" : rawHash || "home";
+        if (h === "portal" || h === "login") {
+          location.href = "/portal/";
+          return;
+        }
+        if (h.startsWith("verify=")) {
+          location.href = "/portal/#" + h;
+          return;
+        }
+        if (!V[h]) h = "home";
+        nav(h);
+        B.remove("menu");
+        B.toggle("pt", h === "portal");
+        let body;
+        try {
+          body = h === "service" ? V.service(serviceMatch[1]) : await V[h]();
+        } catch (e) {
+          body = `<div class="wrap"><div class="note">${esc(e.message)}</div></div>`;
+        }
+        $("#app").className = BT[h] ? "sub" : "";
+        $("#app").innerHTML =
+          (BT[h]
+            ? `<section class="hero sm">${ART}<div class="wrap"><div class="lab">${esc(S.brand_name)}</div><h1>${BT[h]}</h1></div></section>`
+            : "") + body;
+        if (heroTimer) clearInterval(heroTimer);
+        heroTimer = null;
+        const slides = [...document.querySelectorAll(".hero-slide")];
+        if (slides.length > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          const heroImages = [
+            "https://images.unsplash.com/photo-1494412519320-aa613dfb7738?auto=format&fit=crop&w=1600&q=75",
+            "https://images.unsplash.com/photo-1519003722824-194d4455a60c?auto=format&fit=crop&w=1600&q=75",
+            "https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=1600&q=75",
+          ];
+          const preloadSlide = (i) => {
+            if (!slides[i] || slides[i].dataset.loaded) return;
+            const img = new Image();
+            img.onload = () => {
+              slides[i].style.backgroundImage = `url("${heroImages[i]}")`;
+              slides[i].dataset.loaded = "true";
+            };
+            img.src = heroImages[i];
+          };
+          let active = slides.findIndex((slide) => slide.classList.contains("active"));
+          slides.forEach((slide, i) => { if (i > 0) slide.style.backgroundImage = "none"; });
+          preloadSlide((active + 1) % slides.length);
+          heroTimer = setInterval(() => {
+            slides[active].classList.remove("active");
+            active = (active + 1) % slides.length;
+            slides[active].classList.add("active");
+            preloadSlide((active + 1) % slides.length);
+          }, 3000);
+        }
+        window.scrollTo(0, 0);
+      }
+      const v = (id) => ($("#" + id) || {}).value || "",
+        show = (t, ok) => {
+          $("#res").innerHTML =
+            `<p class="note" ${ok ? "" : 'style="border-color:#d64545"'}>${esc(t)}</p>`;
+        };
+      const ACT = {
+        async lead() {
+          try {
+            await api("/public/leads", {
+              m: "POST",
+              b: {
+                company: v("f_company") || undefined,
+                contact: v("f_contact"),
+                email: v("f_email"),
+                phone: v("f_phone") || undefined,
+                message: v("f_message") || undefined,
+                website: v("f_website") || undefined,
+              },
+            });
+            show("Thank you. We will be in touch shortly.", 1);
+          } catch (e) {
+            show(e.message);
+          }
+        },
+        async track() {
+          try {
+            const d = await api(
+              "/public/track?q=" + encodeURIComponent(v("q")),
+            );
+            $("#res").innerHTML =
+              `<div class="card" style="margin-top:16px"><h3>${esc(d.ref)}</h3><p class="mu">${esc(d.route)}</p><span class="pill o">${esc(d.stage)}</span><p class="mu">ETA ${d.eta ? String(d.eta).slice(0, 10) : "TBC"}</p><p class="note">Log in to the <a href="/portal/"><u>client portal</u></a> for containers, truck location and documents.</p></div>`;
+          } catch (e) {
+            show(e.message);
+          }
+        },
+        lm(i) {
+          lm = i;
+          msg = "";
+          render();
+        },
+        async login() {
+          try {
+            const d = await api("/portal/login", {
+              m: "POST",
+              b: { email: v("l_e"), password: v("l_p") },
+            });
+            tok = d.token;
+            msg = "";
+            location.hash = "portal";
+          } catch (e) {
+            show(e.message);
+          }
+        },
+        async reg() {
+          try {
+            const d = await api("/portal/register", {
+              m: "POST",
+              b: {
+                name: v("r_n"),
+                company: v("r_c"),
+                email: v("r_e"),
+                phone: v("r_p") || undefined,
+                password: v("r_w"),
+              },
+            });
+            show(d.message, 1);
+          } catch (e) {
+            show(e.message);
+          }
+        },
+        open(i) {
+          cur = i;
+          render();
+        },
+        back() {
+          cur = null;
+          render();
+        },
+        tab(i) {
+          tab = i;
+          cur = null;
+          render();
+        },
+        async out() {
+          await api("/portal/logout", { m: "POST" }).catch(() => {});
+          tok = null;
+          cur = null;
+          location.hash = "home";
+        },
+      };
+      document.addEventListener("click", (e) => {
+        if (e.target.closest("[data-close-menu]")) {
+          B.remove("menu");
+          return;
+        }
+        const d = e.target.closest(".dd>a");
+        if (d && matchMedia("(max-width:900px)").matches) {
+          e.preventDefault();
+          d.parentNode.classList.toggle("open");
+          return;
+        }
+        if (
+          B.contains("menu") &&
+          (e.target.closest("nav a") || !e.target.closest("nav,#bg"))
+        )
+          B.remove("menu");
+        const a = e.target.closest("[data-a]");
+        if (a) ACT[a.dataset.a](a.dataset.i);
+      });
+      $("#bg").onclick = () => B.toggle("menu");
+      addEventListener("hashchange", render);
+      apply();
+      render();
+      (async () => {
+        const siteRequest = fetch("/api/public/site").then((r) => {
+          if (!r.ok) throw new Error("Site settings unavailable");
+          return r.json();
+        });
+        const sessionRequest = refresh();
+        try {
+          const [d] = await Promise.all([siteRequest, sessionRequest]);
+          S = d.settings || {};
+          SV = d.services || [];
+          apply();
+        } catch {}
+        render();
+      })();
+    </script>
+  </body>
+</html>

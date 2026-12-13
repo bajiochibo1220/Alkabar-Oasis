@@ -1,0 +1,44 @@
+import "dotenv/config";
+import pg from "pg";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+// Keep the CLI task names explicit so production migrations cannot be confused
+// with development-only sample data.
+const tasks = {
+  schema: "db/schema.sql",
+  seed: "db/seed.sql",
+  "seed-site": "db/seed_site.sql",
+  test: "db/test_isolation.sql",
+  "migrate:portal": "db/migrations/001_portal_registration.sql",
+  "migrate:quotes": "db/migrations/002_quotes.sql",
+  "migrate:cloudinary": "db/migrations/003_cloudinary_documents.sql",
+  "migrate:erp": "db/migrations/004_erp_workflows.sql",
+  "migrate:social-services": "db/migrations/005_social_service_details.sql",
+  "migrate:homepage": "db/migrations/006_homepage_copy.sql",
+  "migrate:depot-site": "db/migrations/007_container_depot_site.sql",
+  "migrate:public-bookings": "db/migrations/008_public_booking_requests.sql",
+  "migrate:site-media-security": "db/migrations/009_phone_verification_and_site_media.sql",
+  "migrate:editable-site": "db/migrations/010_editable_site_defaults.sql",
+  "migrate:company-introduction": "db/migrations/011_company_introduction.sql",
+  "migrate:excel-workbooks": "db/migrations/012_staff_workbooks.sql",
+};
+const task = process.argv[2];
+if (!tasks[task])
+  throw new Error(`Unknown database task: ${task || "(missing)"}`);
+if (!process.env.DATABASE_URL) throw new Error("Set DATABASE_URL in .env");
+
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+try {
+  // Each schema, seed, or migration file is a single PostgreSQL task.
+  const sql = await readFile(path.join(root, tasks[task]), "utf8");
+  await pool.query(sql);
+  console.log(`Database task completed: ${task}`);
+} catch (error) {
+  console.error(`Database task failed (${task}): ${error.message}`);
+  process.exitCode = 1;
+} finally {
+  await pool.end();
+}

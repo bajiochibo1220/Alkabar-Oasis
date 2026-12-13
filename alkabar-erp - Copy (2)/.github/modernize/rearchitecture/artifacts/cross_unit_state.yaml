@@ -1,0 +1,75 @@
+flows:
+  - name: portal-refresh-cookie-client-workspace
+    medium: cookie
+    key: rt
+    writer:
+      unit: express-application
+      source_loc: alkabar-erp/src/server.js:359
+    reader:
+      unit: client-portal
+      source_loc: alkabar-erp/public/portal/index.html:601
+    pairing: matched
+    must_preserve: true
+    must_confirm: null
+    verification_hint: "Sign in, reload /portal/, and confirm refresh succeeds once; inspect cookie Path, HttpOnly, SameSite and production Secure behavior."
+    notes: "The API writes an HttpOnly refresh cookie scoped to /api/portal; the portal page sends credentials on refresh."
+
+  - name: portal-refresh-cookie-public-site
+    medium: cookie
+    key: rt
+    writer:
+      unit: express-application
+      source_loc: alkabar-erp/src/server.js:359
+    reader:
+      unit: public-site
+      source_loc: alkabar-erp/public/site/index.html:1241
+    pairing: matched
+    must_preserve: true
+    must_confirm: null
+    verification_hint: "Sign in through the embedded public-site portal view, navigate/reload, and confirm the cookie refreshes the session."
+    notes: "The public page also uses the /api/portal refresh cookie for its embedded portal view."
+
+  - name: portal-bearer-token
+    medium: http-header
+    key: "Authorization: Bearer <portal JWT>"
+    writer:
+      unit: client-portal
+      source_loc: alkabar-erp/public/portal/index.html:584
+    reader:
+      unit: express-application
+      source_loc: alkabar-erp/src/server.js:629
+    pairing: matched
+    must_preserve: true
+    must_confirm: null
+    verification_hint: "Authenticated portal requests carry a portal-typed JWT and reject missing/expired tokens."
+    notes: "The portal JWT is held in page memory and sent on data requests; the API additionally resolves the active customer link from PostgreSQL."
+
+  - name: public-site-portal-bearer-token
+    medium: http-header
+    key: "Authorization: Bearer <portal JWT>"
+    writer:
+      unit: public-site
+      source_loc: alkabar-erp/public/site/index.html:1685
+    reader:
+      unit: express-application
+      source_loc: alkabar-erp/src/server.js:629
+    pairing: matched
+    must_preserve: true
+    must_confirm: null
+    verification_hint: "Embedded portal login and authenticated calls in the public page use a portal-typed JWT."
+    notes: "The public site embeds a separate client sign-in/workspace flow in addition to the standalone /portal page."
+
+  - name: staff-bearer-token
+    medium: http-header
+    key: "Authorization: Bearer <staff JWT>"
+    writer:
+      unit: staff-erp
+      source_loc: alkabar-erp/public/erp/index.html:1063
+    reader:
+      unit: express-application
+      source_loc: alkabar-erp/src/server.js:935
+    pairing: matched
+    must_preserve: true
+    must_confirm: null
+    verification_hint: "Staff requests require a staff-typed JWT; inactive staff and disallowed roles are rejected."
+    notes: "The ERP keeps the token and user summary in sessionStorage; its API helper attaches the bearer header."

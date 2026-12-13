@@ -1,0 +1,50 @@
+units:
+  - name: public-site
+    trigger: page
+    trigger_detail: "GET /; hash-routed public home, about, services, booking, tracking, contact and embedded portal views"
+    source_anchors:
+      - path: alkabar-erp/public/site/index.html
+        line: 1515
+    exported_signature: []
+    dynamic_entrypoints: []
+    depends_on:
+      - unit: express-application
+        via: "GET /api/public/site; public leads/bookings/track; optional portal auth and refresh endpoints"
+    shared_refs: []
+
+  - name: client-portal
+    trigger: page
+    trigger_detail: "GET /portal/; registration/login/recovery and authenticated client workspace"
+    source_anchors:
+      - path: alkabar-erp/public/portal/index.html
+        line: 418
+    exported_signature: []
+    dynamic_entrypoints: []
+    depends_on:
+      - unit: express-application
+        via: "GET /api/public/site; POST and GET /api/portal/*"
+    shared_refs: []
+
+  - name: staff-erp
+    trigger: page
+    trigger_detail: "GET /erp; staff sign-in and hash-routed ERP workspace"
+    source_anchors:
+      - path: alkabar-erp/public/erp/index.html
+        line: 590
+    exported_signature: []
+    dynamic_entrypoints: []
+    depends_on:
+      - unit: express-application
+        via: "GET /api/public/site and /api/staff/*"
+    shared_refs: []
+
+  - name: express-application
+    trigger: api
+    trigger_detail: "Express export: /api/public/*, /api/portal/*, /api/staff/* and /api/health; also serves the three static pages"
+    source_anchors:
+      - path: alkabar-erp/src/server.js
+        line: 1
+    exported_signature: []
+    dynamic_entrypoints: []
+    depends_on: []
+    shared_refs: []

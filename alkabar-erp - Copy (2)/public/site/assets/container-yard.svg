@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" role="img" aria-label="Illustration of an organized container depot">
+  <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#55a9e8"/><stop offset="1" stop-color="#d6efff"/></linearGradient><linearGradient id="ground" x2="0" y2="1"><stop stop-color="#777e88"/><stop offset="1" stop-color="#303744"/></linearGradient></defs>
+  <rect width="1200" height="760" fill="url(#sky)"/><path d="M0 425h1200v335H0z" fill="url(#ground)"/><path d="M0 565 1200 470v35L0 650z" fill="#f4b843" opacity=".7"/>
+  <g stroke="#102f51" stroke-width="8"><path fill="#126ca7" d="M70 220h300v210H70z"/><path fill="#e07037" d="M390 170h300v260H390z"/><path fill="#1b5f8e" d="M710 235h390v195H710z"/><path fill="#d9a539" d="M100 65h300v145H100z"/><path fill="#b94a3d" d="M430 50h300v110H430z"/><path fill="#25778e" d="M760 90h330v135H760z"/></g>
+  <g stroke="#ffffff" stroke-opacity=".35" stroke-width="4"><path d="M105 220v210m40-210v210m40-210v210m40-210v210m40-210v210m40-210v210m40-210v210M425 170v260m40-260v260m40-260v260m40-260v260m40-260v260m40-260v260m40-260v260M745 235v195m45-195v195m45-195v195m45-195v195m45-195v195m45-195v195m45-195v195M135 65v145m45-145v145m45-145v145m45-145v145m45-145v145M465 50v110m45-110v110m45-110v110m45-110v110m45-110v110M795 90v135m45-135v135m45-135v135m45-135v135m45-135v135"/></g>
+  <path d="M0 680h1200" stroke="#f4b843" stroke-width="10" stroke-dasharray="48 32" opacity=".85"/><circle cx="970" cy="110" r="48" fill="#fff4c2" opacity=".9"/>
+</svg>

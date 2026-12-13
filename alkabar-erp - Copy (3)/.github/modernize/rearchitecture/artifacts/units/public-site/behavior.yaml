@@ -1,0 +1,53 @@
+unit: public-site
+side_effects:
+  - source_loc: alkabar-erp/public/site/index.html:1515
+    effect: "Loads website settings, services and media from the public API; renders home/about/services/facility/partner/contact and legal hash routes."
+    must_preserve: true
+  - source_loc: alkabar-erp/public/site/index.html:1634
+    effect: "Submits public inquiries and site request forms to the public lead intake API."
+    must_preserve: true
+  - source_loc: alkabar-erp/public/site/index.html:1660
+    effect: "Creates depot booking lead, shows returned reference and stores up to 20 references in localStorage for history lookup."
+    must_preserve: true
+  - source_loc: alkabar-erp/public/site/index.html:1669
+    effect: "Looks up booking status using reference plus contact email/phone."
+    must_preserve: true
+  - source_loc: alkabar-erp/public/site/index.html:1535
+    effect: "Redirects #portal and #login navigation to the standalone client portal."
+    must_preserve: true
+branches:
+  - source_loc: alkabar-erp/public/site/index.html:1519
+    condition: "Hash is #track/history, #service-<id>, #portal/#login, or one of the known page hashes."
+    behavior: "Maps hash into page/section state; unknown state falls back to home."
+    must_preserve: true
+  - source_loc: alkabar-erp/public/site/index.html:1418
+    condition: "A configured media slot or remote image fails to load."
+    behavior: "Uses configured/photo/default fallback media so sections remain present."
+    must_preserve: true
+  - source_loc: alkabar-erp/public/site/index.html:1665
+    condition: "Booking API returns a reference."
+    behavior: "Shows the reference and makes it available for contact-verified history lookup."
+    must_preserve: true
+error_paths:
+  - source_loc: alkabar-erp/public/site/index.html:1671
+    trigger: "Booking tracking lookup fails or reference/contact do not match."
+    outcome: "Displays a request error; history displays no matching saved requests."
+    contract: "Public API returns 404 for unmatched booking/contact."
+    must_preserve: true
+  - source_loc: alkabar-erp/public/site/index.html:1220
+    trigger: "Public API request fails."
+    outcome: "User receives an inline form/status message; public content can fall back to static/default values."
+    contract: "Errors are rendered as user-facing messages."
+    must_preserve: true
+  - source_loc: alkabar-erp/public/site/index.html:1535
+    trigger: "A visitor opens #portal or #login from the public site."
+    outcome: "The route redirects to /portal/; the legacy embedded login/register implementation is unreachable."
+    contract: "Client registration and verification use the standalone portal's current form and API contract."
+    must_preserve: true
+  - source_loc: alkabar-erp/public/site/index.html:1634
+    trigger: "A public lead/contact form is submitted with an invalid phone number."
+    outcome: "The API rejects the request; an omitted phone is accepted."
+    contract: "POST /api/public/leads accepts an optional phone; supplied values must match the international format."
+    must_preserve: true
+concurrency:
+  model: event-loop

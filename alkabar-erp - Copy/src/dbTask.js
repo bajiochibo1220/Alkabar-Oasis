@@ -1,0 +1,43 @@
+import "dotenv/config";
+import pg from "pg";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+// Keep the CLI task names explicit so production migrations cannot be confused
+// with development-only sample data.
+const tasks = {
+  schema: "db/schema.sql",
+  seed: "db/seed.sql",
+  "seed-quotes": "db/seed_quotes.sql",
+  "seed-site": "db/seed_site.sql",
+  test: "db/test_isolation.sql",
+  "migrate:portal": "db/migrations/001_portal_registration.sql",
+  "migrate:quotes": "db/migrations/002_quotes.sql",
+  "migrate:cloudinary": "db/migrations/003_cloudinary_documents.sql",
+  "migrate:erp": "db/migrations/004_erp_workflows.sql",
+  "migrate:social-services": "db/migrations/005_social_service_details.sql",
+  "migrate:homepage": "db/migrations/006_homepage_copy.sql",
+};
+const task = process.argv[2];
+if (!tasks[task])
+  throw new Error(`Unknown database task: ${task || "(missing)"}`);
+if (!process.env.DATABASE_URL) throw new Error("Set DATABASE_URL in .env");
+
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+try {
+  // Each schema, seed, or migration file is a single PostgreSQL task.
+  const sql = await readFile(path.join(root, tasks[task]), "utf8");
+  const quoteSeed =
+    task === "seed"
+      ? await readFile(path.join(root, tasks["seed-quotes"]), "utf8")
+      : "";
+  await pool.query(`${sql}\n${quoteSeed}`);
+  console.log(`Database task completed: ${task}`);
+} catch (error) {
+  console.error(`Database task failed (${task}): ${error.message}`);
+  process.exitCode = 1;
+} finally {
+  await pool.end();
+}

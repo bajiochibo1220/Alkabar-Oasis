@@ -1,0 +1,33 @@
+unit: staff-erp
+bindings:
+  - type: route-declaration
+    name: "GET /erp with hash-based views"
+    source_loc: alkabar-erp/public/erp/index.html:980
+    target: "Staff ERP single-page navigation"
+    must_appear_in_target: true
+    notes: "Views include dashboard, operations files, CRM leads, quotes, entities, reports, approvals, site editor and admin staff."
+  - type: convention
+    name: "Staff JWT bearer auth"
+    source_loc: alkabar-erp/public/erp/index.html:1067
+    target: "Staff API helper"
+    must_appear_in_target: true
+    notes: "Token is stored in sessionStorage; 401 clears the session."
+  - type: convention
+    name: "Responsive drawer, bottom shortcuts and theme preference"
+    source_loc: alkabar-erp/public/erp/index.html:725
+    target: "ERP navigation shell"
+    must_appear_in_target: true
+    notes: "Staff view navigation and dark/light mode are browser state."
+runtime_config:
+  - key: "alkabar-erp-theme"
+    source_loc: alkabar-erp/public/erp/index.html:713
+    source: code
+    default_value: light
+    must_appear_in_target: true
+    notes: "Browser localStorage theme preference."
+  - key: "staff JWT session"
+    source_loc: alkabar-erp/public/erp/index.html:644
+    source: code
+    default_value: "No token; login required"
+    must_appear_in_target: true
+    notes: "sessionStorage key st contains token; su contains user summary."

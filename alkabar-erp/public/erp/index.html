@@ -779,13 +779,13 @@
       :root[data-theme="dark"] { --ac:#48a9e3!important; --navy:#151b27!important; --bg:#0d1119; --card:#171d28; --tx:#f3f5f8; --mu:#a7b0c0; --bd:#2c3544; }
       body::before { background:#062b57; }
       .top { min-height:58px; gap:8px; padding:0 clamp(10px,1.8vw,26px); background:#062b57!important; box-shadow:none; }
-      .brand { gap:8px; font:700 15px/1.1 system-ui,-apple-system,Segoe UI,sans-serif; }
-      .brand img { height:34px; }
-      #nav { flex:1; min-width:0; justify-content:flex-start; gap:clamp(4px,.45vw,8px); margin:0 0 0 6px; }
+      .brand { gap:10px; font:700 20px/1.1 system-ui,-apple-system,Segoe UI,sans-serif; flex:none; }
+      .brand img { height:48px; }
+      #nav { flex:1; min-width:0; justify-content:center; gap:clamp(8px,.75vw,14px); margin:0 0 0 12px; }
       #nav>a,.dl { border-radius:0; }
-      #nav>a { padding:14px clamp(4px,.5vw,8px); font-size:12px; }
+      #nav>a { padding:14px clamp(7px,.6vw,10px); font-size:14px; }
       #nav>a.on,.dd:has(a.on)>.dl { box-shadow:inset 0 -3px #23a0e8; }
-      .dl { padding:14px clamp(4px,.5vw,8px); font-size:12px; }
+      .dl { padding:14px clamp(7px,.6vw,10px); font-size:14px; }
       .dd>div { top:100%; min-width:220px; background:#062b57; border-color:#174c7c; border-radius:0 0 8px 8px; box-shadow:0 12px 28px #06192d44; }
       .dd>div a { padding:10px 16px; font-size:12px; }
       .nav-group { position:relative; }
@@ -793,6 +793,21 @@
       .nav-group-label:hover,.nav-group:focus-within>.nav-group-label { color:#fff; background:#ffffff12; }
       .nav-nested { display:none; position:absolute; top:-7px; left:100%; min-width:210px; padding:6px 0; background:#062b57; border:1px solid #174c7c; border-radius:8px; box-shadow:0 12px 28px #06192d44; }
       .nav-group:hover>.nav-nested,.nav-group:focus-within>.nav-nested { display:block; }
+      @media(min-width:1041px) {
+        #nav {
+          position:absolute;
+          left:50%;
+          top:0;
+          bottom:0;
+          width:auto;
+          flex:none;
+          margin:0;
+          transform:translateX(-50%);
+        }
+        .top>#quick-action {
+          margin-left:auto;
+        }
+      }
       .tool-strip { min-height:48px; display:flex; align-items:center; gap:12px; padding:5px clamp(14px,2.1vw,30px); background:var(--card); border-bottom:1px solid var(--bd); }
       .tool-strip .global-search { flex:0 1 420px; min-width:180px; }
       .tool-strip .global-search input { height:34px; margin:0; border-color:var(--bd); background:var(--bg); color:var(--tx); }

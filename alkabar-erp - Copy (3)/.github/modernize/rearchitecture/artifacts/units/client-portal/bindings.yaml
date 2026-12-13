@@ -1,0 +1,21 @@
+unit: client-portal
+bindings:
+  - type: route-declaration
+    name: "GET /portal/ with hash modes"
+    source_loc: alkabar-erp/public/portal/index.html:627
+    target: "Client portal single-page hash router"
+    must_appear_in_target: true
+    notes: "Modes include register, login, forgot, reset, email verification, and the authenticated portal workspace."
+  - type: convention
+    name: "Authorization bearer token and credentialed refresh cookie"
+    source_loc: alkabar-erp/public/portal/index.html:441
+    target: "Portal API client"
+    must_appear_in_target: true
+    notes: "Fetch uses credentials include; access JWT is in memory; refresh token is HttpOnly cookie."
+runtime_config:
+  - key: "portal client settings and service catalog"
+    source_loc: alkabar-erp/public/portal/index.html:770
+    source: api
+    default_value: "Fallback brand/copy and client-type list"
+    must_appear_in_target: true
+    notes: "Initializes brand, theme colors, social links and quote service options from public site API."
