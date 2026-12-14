@@ -731,7 +731,8 @@
       @media(max-width:700px) { .tower-hero { align-items:flex-start; flex-direction:column; } .tower-categories { grid-template-columns:repeat(2,minmax(0,1fr)); } }
       body.open .top { z-index:60; }
       @media(max-width:1040px) {
-        .top { min-height:64px; padding:0 12px; gap:8px; }
+        .top { position:sticky; min-height:64px; padding:0 12px; gap:8px; }
+        .tool-strip { top:calc(env(safe-area-inset-top,0px) + 64px); }
         .brand { order:1; font-size:16px; }
         .global-search { order:2; flex:0 1 200px; margin-left:auto; }
         #quick-action { order:3; }
@@ -795,7 +796,7 @@
       .nav-nested { display:none; position:absolute; top:-7px; left:100%; min-width:210px; padding:6px 0; background:#062b57; border:1px solid #174c7c; border-radius:8px; box-shadow:0 12px 28px #06192d44; }
       .nav-group:hover>.nav-nested,.nav-group:focus-within>.nav-nested { display:block; }
       @media(min-width:1041px) {
-        .top { position:relative; }
+        .top { position:sticky; }
         #nav {
           position:absolute;
           left:50%;
@@ -818,7 +819,7 @@
         #nav { gap:2px; }
         #nav>a,.dl { padding-left:5px; padding-right:5px; font-size:12px!important; }
       }
-      .tool-strip { min-height:48px; display:flex; align-items:center; gap:12px; padding:5px clamp(14px,2.1vw,30px); background:var(--card); border-bottom:1px solid var(--bd); }
+      .tool-strip { position:sticky; top:calc(env(safe-area-inset-top,0px) + 58px); z-index:39; min-height:48px; display:flex; align-items:center; gap:12px; padding:5px clamp(14px,2.1vw,30px); background:var(--card); border-bottom:1px solid var(--bd); }
       .tool-strip .global-search { flex:0 1 420px; min-width:180px; }
       .tool-strip .global-search input { height:34px; margin:0; border-color:var(--bd); background:var(--bg); color:var(--tx); }
       .tool-strip .global-search input::placeholder { color:var(--mu); }
@@ -962,7 +963,8 @@
         main { padding:14px 14px 100px; }
       }
       @media(max-width:860px) {
-        .top { justify-content:flex-end; }
+        .top { justify-content:flex-end; min-height:56px; }
+        .tool-strip { top:calc(env(safe-area-inset-top,0px) + 56px); }
         .brand { position:absolute; left:50%; order:1; transform:translateX(-50%); z-index:65; }
         #quick-action { order:2; margin-left:0; }
         #nav-toggle { order:3; }
@@ -1096,7 +1098,7 @@
         <button class="ic" id="theme-toggle" onclick="A.theme()" aria-label="Toggle light and dark mode" title="Toggle light and dark mode">◐</button>
         <button class="ic" id="logout-button" onclick="A.logout()" aria-label="Log out" title="Log out">⏻</button>
       </div>
-      <div id="portal-preview-banner" hidden style="position:sticky;top:58px;z-index:30;padding:9px 16px;background:#fff2b3;color:#4b3b00;text-align:center;font-weight:700;border-bottom:1px solid #e5c95d">
+      <div id="portal-preview-banner" hidden style="position:sticky;top:106px;z-index:30;padding:9px 16px;background:#fff2b3;color:#4b3b00;text-align:center;font-weight:700;border-bottom:1px solid #e5c95d">
         READ-ONLY PORTAL PREVIEW · <span id="portal-preview-banner-name"></span>
         <button class="b s" style="margin-left:12px;background:#123d68" onclick="A.stopPortalPreview()">Return to Admin</button>
       </div>
