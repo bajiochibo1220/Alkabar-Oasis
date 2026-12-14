@@ -1697,7 +1697,6 @@
           const stages=[...document.querySelectorAll(".journey-stage")];
           const activeIndex=Number(index);
           stages.forEach((stage,i)=>stage.classList.toggle("active",i===activeIndex));
-          if (matchMedia("(max-width:600px)").matches) stages[activeIndex]?.scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"});
         },
         async track() {
           try {
