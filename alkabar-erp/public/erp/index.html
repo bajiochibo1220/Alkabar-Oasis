@@ -1067,6 +1067,15 @@
         <p id="lm" class="neg"></p>
         <button id="setup-admin-link" class="b l" style="width:100%;margin-top:10px" hidden onclick="A.openSetup()">Create account as Super Admin</button>
       </div>
+      <div class="c" id="mfa-box" hidden>
+        <h2>Two-step verification</h2>
+        <p id="mfa-email" class="mu"></p>
+        <label>6-digit sign-in code</label>
+        <input id="mfa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" onkeydown="if(event.key==='Enter')A.verifyLogin();" />
+        <button class="b" onclick="A.verifyLogin()">Verify and sign in</button>
+        <button class="b l" style="margin-left:6px" onclick="A.cancelMfa()">Back</button>
+        <p id="mfa-message" class="neg"></p>
+      </div>
       <div class="c" id="setupbox" hidden>
         <h2>One-time Super Admin setup</h2>
         <p class="mu">Create the first Super Admin account. This option disappears after setup is complete.</p>
@@ -1154,7 +1163,8 @@
         delayStatus = "",
         delaySearch = "",
         delaySeverity = "",
-        kraEstimate = null;
+        kraEstimate = null,
+        mfaChallengeId = "";
       const $ = (s) => document.querySelector(s),
         v = (id) => ($("#" + id) || {}).value || "",
         ck = (id) => !!($("#" + id) || {}).checked;
@@ -1187,6 +1197,14 @@
             ? { weekday: "long", day: "2-digit", month: "long", year: "numeric" }
             : { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }),
         }).format(date);
+      };
+      const reportValue = (value) => {
+        if (value == null || value === "") return "—";
+        if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}T/.test(value)) {
+          return eatDate(value, { dateOnly: true });
+        }
+        if (typeof value === "number") return value.toLocaleString();
+        return String(value);
       };
       const eatGreeting = () => {
         const hour = Number(new Intl.DateTimeFormat("en", {
@@ -1777,10 +1795,8 @@ ${tbl(["Customer","Agreement","Category","Currency","Effective dates","Status","
           if (dashboardFilter.category) params.set("category", dashboardFilter.category);
           const ops = await api("/dashboard/operations?" + params.toString());
           const profitCurrency = (value) => new Intl.NumberFormat("en-US", {
-            style: "currency",
-            currency: "USD",
             maximumFractionDigits: 0,
-          }).format(Number(value || 0));
+          }).format(Number(value || 0)) + " (currency not recorded)";
           const profitabilityRevenue = Number(d.profitability_revenue || 0);
           const profitabilityNet = Number(d.profitability_net ?? d.profitability ?? 0);
           const profitabilityMargin = Number(d.profitability_margin ??
@@ -1821,6 +1837,7 @@ ${tbl(["Customer","Agreement","Category","Currency","Effective dates","Status","
             })[ops.view];
           const operationTable = `<div class="sc"><table class="tower-table"><thead><tr>${headers[ops.view].map((label) => `<th>${esc(label)}</th>`).join("")}</tr></thead><tbody>${rows[ops.view].join("") || `<tr><td colspan="${headers[ops.view].length}" class="mu">Nothing here yet.</td></tr>`}</tbody></table></div>`;
           return `<section class="c tower-hero"><div><div id="eat-date-label" class="mu tower-date-label">${esc(dateLabel)} · BILATERAL SEMITE OPERATIONS CONTROL TOWER</div><h1>${esc(greeting)}, ${esc(U?.name||"Team")}</h1><p class="mu tower-context"><span class="tower-role">${esc(staffRoleLabel(U?.role))}</span> · Multi-corridor transit · Mombasa → Malaba → Kampala + Port, CFS &amp; Shipping Line Clocks</p></div><div><div class="tower-clock" aria-live="polite"><span id="eat-clock">${esc(eatClockTime())}</span></div><span class="tower-clock-zone">EAT · UTC+3</span><p style="margin:7px 0 0"><a class="b" href="#files">Open New Job</a></p></div></section>
+<section class="c"><div class="row" style="flex-wrap:wrap"><b>Needs attention today</b><a class="b s d" href="#operations-delays">Delays &amp; holds</a><a class="b s d" href="#finance-receivables">Overdue / open invoices (${esc(d.unpaid || 0)})</a><a class="b s l" href="#missing-documents">Missing documents</a><a class="b s l" href="#portal-approvals">Pending portal approvals (${esc(d.pending_users || 0)})</a></div></section>
 <section class="c"><div class="tower-shortcuts"><span class="tower-summary-title">SHORTCUTS:</span><a class="b s l" href="#files">All Files (${d.total_files})</a><a class="b s l" href="#shipment-tracking">Port Board</a><a class="b s l" href="#shipment-tracking">CFS Yard Board</a><a class="b s l" href="#operations-delays">Delays &amp; Holds</a><a class="b s l" href="#finance-estimates">Pending Estimates</a><a class="b s l" href="#missing-documents">Missing Docs</a></div></section>
 <section class="c tower-summary"><div class="tower-summary-heading"><div><span class="tower-summary-title">▱ FILES STATISTICS</span><span class="tower-summary-caption">Consignment files overview &amp; breakdown by file type</span></div><a class="b s l" href="#files">View All Files →</a></div><div class="cards tower-kpis">
 <div class="c tower-kpi"><span class="tower-kpi-label">TOTAL FILES</span><b class="tower-kpi-value">${esc(d.total_files)}</b></div>
@@ -1860,7 +1877,7 @@ ${tbl(["Job / File","Customer","Legacy estimate income","Legacy estimate expense
         },
         async ["finance-estimates"]() {
           const [data, files] = await Promise.all([api("/finance/estimates"), api("/excel/job-files")]);
-          return `<h1>Finance: Estimates</h1><p class="mu">Create a versioned estimate with effective-dated tax snapshots. Only accepted estimates may be invoiced.</p><div class="c"><label>Job file</label><select id="fe_file">${opt(files,"id","ref")}</select><label>Currency</label><select id="fe_currency"><option>KES</option><option>USD</option></select><label>Tax effective date</label><input id="fe_effective" type="date"><label>Valid until</label><input id="fe_due" type="date"><label>Estimate lines (JSON array)</label><textarea id="fe_lines" rows="5">[{"description":"Clearing service","account_type":"income","quantity":1,"unit_price":0,"tax_key":null}]</textarea><button class="b" onclick="A.financeEstimate()">Create estimate</button></div>${tbl(["Estimate","Job","Entity","Status","Total","Tax effective date","Actions"],data.rows.map(x=>`<tr>${td("Estimate",esc(x.estimate_no))}${td("Job",esc(x.file_ref))}${td("Entity",esc(x.entity_name))}${td("Status",esc(x.status))}${td("Total",money(x.total,x.currency))}${td("Tax effective date",dt(x.tax_effective_date))}${td("Actions",x.status==="draft"?`<button class="b s" onclick="A.financeStatus('${x.id}','sent')">Send</button>`:x.status==="sent"?`<button class="b s" onclick="A.financeStatus('${x.id}','accepted')">Accept</button>`:"—")}</tr>`))}`;
+          return `<h1>Finance: Estimates</h1><p class="mu">Create a versioned estimate with effective-dated tax snapshots. Only accepted estimates may be invoiced.</p><div class="c"><div class="g2"><div><label>Job file</label><select id="fe_file">${opt(files,"id","ref")}</select><label>Currency</label><select id="fe_currency"><option>KES</option><option>USD</option></select></div><div><label>Tax effective date</label><input id="fe_effective" type="date"><label>Valid until</label><input id="fe_due" type="date"></div></div><h2>Estimate lines</h2><div id="fe_lines" class="estimate-lines"><div class="g2 estimate-line" style="grid-template-columns:minmax(180px,2fr) repeat(3,minmax(100px,1fr));align-items:end"><div><label>Item / description</label><input class="fe-item" value=""></div><div><label>Quantity</label><input class="fe-qty" type="number" min="0" step="0.01" value="1"></div><div><label>Rate</label><input class="fe-rate" type="number" min="0" step="0.01" value="0"></div><div><label>Tax</label><input class="fe-tax" placeholder="Optional tax key"></div></div></div><button type="button" class="b s l" onclick="A.addEstimateLine()">Add line</button> <button class="b" onclick="A.financeEstimate()">Create estimate</button></div>${tbl(["Estimate","Job","Entity","Status","Total","Tax effective date","Actions"],data.rows.map(x=>`<tr>${td("Estimate",esc(x.estimate_no))}${td("Job",esc(x.file_ref))}${td("Entity",esc(x.entity_name))}${td("Status",esc(x.status))}${td("Total",money(x.total,x.currency))}${td("Tax effective date",dt(x.tax_effective_date))}${td("Actions",x.status==="draft"?`<button class="b s" onclick="A.financeStatus('${x.id}','sent')">Send</button>`:x.status==="sent"?`<button class="b s" onclick="A.financeStatus('${x.id}','accepted')">Accept</button>`:"—")}</tr>`))}`;
         },
         async ["finance-events"]() {
           const [data, files] = await Promise.all([api("/finance/job-events"), api("/excel/job-files")]);
@@ -1869,7 +1886,7 @@ ${tbl(["Job / File","Customer","Legacy estimate income","Legacy estimate expense
         async ["finance-invoices"]() {
           const [data, files, estimates] = await Promise.all([api("/finance/invoices"), api("/excel/job-files"), api("/finance/estimates")]);
           const accepted = estimates.rows.filter(x=>x.status==="accepted");
-          return `<h1>Finance: Invoice register</h1><div class="c"><label>Job file</label><select id="fi_file">${opt(files,"id","ref")}</select><label>Accepted estimate (optional)</label><select id="fi_estimate"><option value="">Manual invoice</option>${accepted.map(x=>`<option value="${x.id}">${esc(x.estimate_no)} · ${money(x.total,x.currency)}</option>`).join("")}</select><label>Amount</label><input id="fi_amount" type="number" min="0" step="0.01"><label>Currency</label><select id="fi_currency"><option>KES</option><option>USD</option></select><label>Due date</label><input id="fi_due" type="date"><button class="b" onclick="A.financeInvoice()">Issue invoice</button></div>${tbl(["Invoice","Job","Entity","Amount","Due","Status"],data.rows.map(x=>`<tr>${td("Invoice",esc(x.number))}${td("Job",esc(x.file_ref||"—"))}${td("Entity",esc(x.entity_name))}${td("Amount",money(x.amount,x.currency))}${td("Due",dt(x.due_date))}${td("Status",esc(x.status))}</tr>`))}`;
+          return `<div class="row"><div><h1>Finance: Invoice register</h1><p class="mu">${data.rows.length} invoices</p></div><button class="b" onclick="A.toggleInvoiceForm()">New invoice</button></div>${tbl(["Invoice","Job","Entity","Amount","Due","Status"],data.rows.map(x=>`<tr>${td("Invoice",esc(x.number))}${td("Job",esc(x.file_ref||"—"))}${td("Entity",esc(x.entity_name))}${td("Amount",money(x.amount,x.currency))}${td("Due",dt(x.due_date))}${td("Status",esc(x.status))}</tr>`))}<div class="c" id="invoice-form" hidden><h2>Issue invoice</h2><div class="g2"><div><label>Job file</label><select id="fi_file">${opt(files,"id","ref")}</select><label>Accepted estimate (optional)</label><select id="fi_estimate"><option value="">Manual invoice</option>${accepted.map(x=>`<option value="${x.id}">${esc(x.estimate_no)} · ${money(x.total,x.currency)}</option>`).join("")}</select></div><div><label>Amount</label><input id="fi_amount" type="number" min="0" step="0.01"><label>Currency</label><select id="fi_currency"><option>KES</option><option>USD</option></select><label>Due date</label><input id="fi_due" type="date"></div></div><button class="b" onclick="A.financeInvoice()">Issue invoice</button></div>`;
         },
         async ["finance-receivables"]() {
           const data = await api("/finance/receivables");
@@ -1943,7 +1960,7 @@ ${tbl(["File ref / BL no","Customer / shipper","Clerk","Workflow","Carrier & ves
           });
           const headers = ["B/L","Customer","Route","Container / WO","ETA","Truck",...fields.map((field)=>field.label),"Status"];
           return `${operationsWorkspaceNav("shipment-tracking")}<div class="row"><div><h1>Shipment tracking report</h1><p class="mu">Track containerized and non-containerized work orders using the configured 20-field and 18-field sets. Changes save when you leave a field.</p></div></div>
-<div class="c"><p class="mu">The specification identifies the two tracking-set sizes but does not provide complete field names. Fields without a defined label remain configurable placeholders.</p><div class="g2" style="grid-template-columns:repeat(6,minmax(130px,1fr))"><div><label>Tracking set</label><select id="track-set"><option value="20_field" ${trackingFilter.tracking_set==="20_field"?"selected":""}>Containerized · 20 fields</option><option value="18_field" ${trackingFilter.tracking_set==="18_field"?"selected":""}>Non-containerized · 18 fields</option></select></div><div><label>Search</label><input id="track-search" value="${esc(trackingFilter.search)}" placeholder="File, B/L, container, truck…" onkeydown="if(event.key==='Enter')A.filterTracking()"></div><div><label>File status</label><select id="track-status"><option value="">All statuses</option>${["active","completed","closed"].map(status=>`<option value="${status}" ${trackingFilter.status===status?"selected":""}>${status}</option>`).join("")}</select></div><div><label>ETA from</label><input id="track-from" type="date" value="${esc(trackingFilter.from)}"></div><div><label>ETA to</label><input id="track-to" type="date" value="${esc(trackingFilter.to)}"></div><div class="row"><button class="b" onclick="A.filterTracking()">Filter</button><button class="b s l" onclick="A.resetTracking()">Reset</button></div></div></div>
+<div class="c"><p class="mu">Fields below are named for the selected containerized or non-containerized tracking set.</p><div class="g2" style="grid-template-columns:repeat(6,minmax(130px,1fr))"><div><label>Tracking set</label><select id="track-set"><option value="20_field" ${trackingFilter.tracking_set==="20_field"?"selected":""}>Containerized · 20 fields</option><option value="18_field" ${trackingFilter.tracking_set==="18_field"?"selected":""}>Non-containerized · 18 fields</option></select></div><div><label>Search</label><input id="track-search" value="${esc(trackingFilter.search)}" placeholder="File, B/L, container, truck…" onkeydown="if(event.key==='Enter')A.filterTracking()"></div><div><label>File status</label><select id="track-status"><option value="">All statuses</option>${["active","completed","closed"].map(status=>`<option value="${status}" ${trackingFilter.status===status?"selected":""}>${status}</option>`).join("")}</select></div><div><label>ETA from</label><input id="track-from" type="date" value="${esc(trackingFilter.from)}"></div><div><label>ETA to</label><input id="track-to" type="date" value="${esc(trackingFilter.to)}"></div><div class="row"><button class="b" onclick="A.filterTracking()">Filter</button><button class="b s l" onclick="A.resetTracking()">Reset</button></div></div></div>
 <div class="c"><h2>Add tracking work order</h2><div class="g2"><div><label>Job file</label><select id="track-file">${opt(files,"id","ref")}</select><label>Tracking type</label><select id="track-create-set"><option value="20_field">Containerized</option><option value="18_field">Non-containerized</option></select></div><div><label>Container number (containerized only)</label><input id="track-container" maxlength="20"><label>Size / type</label><input id="track-size" maxlength="20" placeholder="40HC"><button class="b" onclick="A.createTrackingWorkOrder()">Add work order</button></div></div></div>
 <p class="mu">Showing ${data.rows.length} of ${data.total} matching records · Page ${data.page} of ${Math.max(1,data.pages)}</p>${tbl(headers,rows)}`;
         },
@@ -2138,8 +2155,8 @@ ${tbl(["Job File","Container / Unit","Milestone Event Affected","Exception Categ
             .filter((entry) => entry.document_id)
             .map((entry) => [entry.document_id, entry]));
           const body = {
-            ms: `<div class="g2"><div>${ev.map((e) => `<div class="c"><b>${esc(sn(e.stage))}</b> <span class="p ${e.visible_to_client ? "g" : ""}">${e.visible_to_client ? "Client sees" : "Internal"}</span><div>${esc(e.public_note || "")}</div>${e.internal_note ? `<div class="mu">Note: ${esc(e.internal_note)}</div>` : ""}<div class="mu">${new Date(e.occurred_at).toLocaleString()}</div></div>`).join("") || '<p class="mu">No milestones yet.</p>'}</div>
- <div class="c"><h2>Add milestone</h2><label>Stage</label><select id="e_s">${opt(SITE.stages, "code", "name", Math.min(f.stage + 1, 6))}</select><label>Message for client</label><input id="e_p"><label>Internal note</label><input id="e_i"><label><input type="checkbox" id="e_v" checked>Visible to client</label><br><br><button class="b" onclick="A.event('${id}')">Save milestone</button></div></div>`,
+            ms: `<div class="g2"><div>${ev.map((e) => `<div class="c"><b>${esc(sn(e.stage))}</b> <span class="p ${e.visible_to_client ? "g" : ""}">${e.visible_to_client ? "Client sees" : "Internal"}</span><div>${esc(e.public_note || "")}</div>${e.internal_note ? `<div class="mu">Note: ${esc(e.internal_note)}</div>` : ""}<div class="mu">${eatDate(e.occurred_at)}</div></div>`).join("") || `<div class="c"><b>${esc(sn(f.stage))}</b><p class="mu">Current job stage is recorded, but no milestone events have been entered yet.</p></div>`}</div>
+ <div class="c"><h2>Add milestone</h2><label>Stage</label><select id="e_s">${opt(SITE.stages, "code", "name", f.stage)}</select><label>Message for client</label><input id="e_p"><label>Internal note</label><input id="e_i"><label><input type="checkbox" id="e_v">Visible to client</label><br><br><button class="b" onclick="A.event('${id}')">Save milestone</button></div></div>`,
             ct: `<div class="g2"><div>${tbl(
               ["WO", "Container", "Size"],
               f.containers.map(
@@ -2392,7 +2409,7 @@ ${entityView==="list"?tbl(["Name","Type","Contact","Portal Access","Status","Act
             : "";
           const columns = selected.columns;
           const tableRows = data.rows.map((row) => `<tr>${columns.map((column) =>
-            `<td>${esc(row[column.key] == null ? "—" : typeof row[column.key] === "number" ? row[column.key].toLocaleString() : row[column.key])}</td>`,
+            `<td>${esc(reportValue(row[column.key]))}</td>`,
           ).join("")}</tr>`).join("") || `<tr><td class="mu" colspan="${columns.length}">No rows match these filters.</td></tr>`;
           const metric = ["dso_days", "turnaround_days", "lead_hours", "age_days", "dwell_days"]
             .find((key) => columns.some((column) => column.key === key));
@@ -2572,6 +2589,12 @@ ${tbl(["Company","Contact","Source","Est. Value","Status","Assigned to","Actions
         }
       }
       const A = {
+        toggleInvoiceForm() {
+          const form = $("#invoice-form");
+          if (!form) return;
+          form.hidden = !form.hidden;
+          if (!form.hidden) $("#fi_file")?.focus();
+        },
         globalSearch(event) {
           event.preventDefault();
           const search = v("erp-global-search").trim();
@@ -3512,6 +3535,14 @@ ${values.map(rowXml).join("\n")}
               }),
               d = await r.json();
             if (!r.ok) throw new Error(d.error || "Login failed");
+            if (d.mfa_required) {
+              mfaChallengeId = d.challenge_id;
+              $("#mfa-email").textContent = `Enter the code sent to ${d.masked_email || "your work email"}.`;
+              $("#login > .c").hidden = true;
+              $("#mfa-box").hidden = false;
+              $("#mfa-code").focus();
+              return;
+            }
             T = d.token;
             U = d;
             sessionStorage.setItem("st", T);
@@ -3520,6 +3551,39 @@ ${values.map(rowXml).join("\n")}
           } catch (e) {
             $("#lm").textContent = e.message;
           }
+        },
+        async verifyLogin() {
+          const code = v("mfa-code").trim();
+          if (!/^\d{6}$/.test(code)) {
+            $("#mfa-message").textContent = "Enter the 6-digit code.";
+            return;
+          }
+          $("#mfa-message").textContent = "";
+          try {
+            const r = await fetch("/api/staff/verify-login", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ challenge_id: mfaChallengeId, code }),
+            });
+            const d = await r.json();
+            if (!r.ok) throw new Error(d.error || "Verification failed");
+            T = d.token;
+            U = d;
+            sessionStorage.setItem("st", T);
+            sessionStorage.setItem("su", JSON.stringify(d));
+            $("#mfa-box").hidden = true;
+            start();
+          } catch (e) {
+            $("#mfa-message").textContent = e.message;
+          }
+        },
+        cancelMfa() {
+          mfaChallengeId = "";
+          $("#mfa-box").hidden = true;
+          $("#login > .c").hidden = false;
+          $("#mfa-code").value = "";
+          $("#mfa-message").textContent = "";
+          $("#le").focus();
         },
         async setupAdmin() {
           const msg = $("#sam"); msg.textContent = "";
@@ -3713,9 +3777,23 @@ ${values.map(rowXml).join("\n")}
             toast(error.message, 1);
           }
         },
+        addEstimateLine() {
+          const row = document.createElement("div");
+          row.className = "g2 estimate-line";
+          row.style.cssText = "grid-template-columns:minmax(180px,2fr) repeat(3,minmax(100px,1fr));align-items:end";
+          row.innerHTML = `<div><label>Item / description</label><input class="fe-item"></div><div><label>Quantity</label><input class="fe-qty" type="number" min="0" step="0.01" value="1"></div><div><label>Rate</label><input class="fe-rate" type="number" min="0" step="0.01" value="0"></div><div><label>Tax</label><input class="fe-tax" placeholder="Optional tax key"></div>`;
+          $("#fe_lines").appendChild(row);
+          row.querySelector(".fe-item").focus();
+        },
         financeEstimate() {
-          let lines;
-          try { lines = JSON.parse(v("fe_lines")); } catch { return toast("Estimate lines must be valid JSON", 1); }
+          const lines = [...document.querySelectorAll("#fe_lines .estimate-line")].map((row) => ({
+            description: row.querySelector(".fe-item")?.value.trim() || "",
+            account_type: "income",
+            quantity: Number(row.querySelector(".fe-qty")?.value || 0),
+            unit_price: Number(row.querySelector(".fe-rate")?.value || 0),
+            tax_key: row.querySelector(".fe-tax")?.value.trim() || null,
+          })).filter((line) => line.description);
+          if (!lines.length) return toast("Add at least one estimate item", 1);
           return this.financeAction("/finance/estimates", {
             file_id: v("fe_file"), currency: v("fe_currency"), effective_date: v("fe_effective") || undefined,
             valid_until: v("fe_due") || null, lines,

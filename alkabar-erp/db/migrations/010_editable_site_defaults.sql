@@ -9,7 +9,7 @@ INSERT INTO site_settings(key,value) VALUES
 ('facility_heading','A Purpose-Built Depot Site'),('facility_text','Controlled access, on-site administration and a paved operating yard.'),
 ('options_heading','Storage and Logistics Options'),('options_intro','Choose storage, dedicated space or integrated logistics support.'),
 ('partner_heading','A Depot That Acts as an Extension of Your Logistics Team.'),('partner_text','Tell us about your operation and how we can support it.'),
-('regional_heading','Gateway to East & Central Africa'),('regional_intro','Connected to the Northern Corridor and regional markets.'),
+('regional_heading','Gateway to East & Central Africa'),('regional_intro','Connected to the Northern and Central Corridors and regional markets.'),
 ('home_quote_heading','Ready to Secure Depot Space?'),('home_quote_text','Tell us what you need and we will respond with a tailored quotation.'),
 ('contact_heading','Our team is available by phone 24/7.'),('contact_intro','Call, email or visit our Changamwe depot.'),
 ('hero_1_eyebrow','WELCOME'),('hero_1_title','Welcome to AlKabar Oasis Investment & Logistics Company'),('hero_1_text','Connecting Opportunities. Delivering Excellence. Building Tomorrow.'),('hero_1_cta1_label','Explore our services'),('hero_1_cta1_href','#services'),('hero_1_cta2_label','Talk to our team'),('hero_1_cta2_href','#contact'),

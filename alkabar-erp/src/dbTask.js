@@ -38,6 +38,7 @@ const tasks = {
   "migrate:event-recording-time": "db/migrations/023_event_recording_time.sql",
   "migrate:operations-delay-severity": "db/migrations/024_operations_delay_severity.sql",
   "migrate:system-entity-role-details": "db/migrations/025_system_entity_role_details.sql",
+  "migrate:staff-mfa-tracking": "db/migrations/026_staff_mfa_tracking_fields.sql",
 };
 const task = process.argv[2];
 if (!tasks[task])
@@ -59,6 +60,7 @@ try {
     sql += `\n${await readFile(path.join(root, tasks["migrate:event-recording-time"]), "utf8")}`;
     sql += `\n${await readFile(path.join(root, tasks["migrate:operations-delay-severity"]), "utf8")}`;
     sql += `\n${await readFile(path.join(root, tasks["migrate:system-entity-role-details"]), "utf8")}`;
+    sql += `\n${await readFile(path.join(root, tasks["migrate:staff-mfa-tracking"]), "utf8")}`;
   }
   const quoteSeed =
     task === "seed"

@@ -1223,17 +1223,63 @@ staff.post(
       "UPDATE staff_users SET failed_logins=0,locked_until=NULL WHERE id=$1",
       [u.id],
     );
-    await recordLogin(req, "staff", u.id, b.email, "success");
-    const permissions = await staffPermissions(u.id);
+    if (!mailer) {
+      return res.status(503).json({ error: "Email-based two-step login is not configured." });
+    }
+    await pool.query(
+      "UPDATE staff_mfa_challenges SET consumed_at=now() WHERE staff_user_id=$1 AND consumed_at IS NULL",
+      [u.id],
+    );
+    const code = String(crypto.randomInt(100000, 1000000));
+    const codeHash = await argon2.hash(code);
+    const challenge = await pool.query(
+      `INSERT INTO staff_mfa_challenges(staff_user_id,code_hash,expires_at)
+       VALUES ($1,$2,now()+interval '10 minutes') RETURNING id`,
+      [u.id, codeHash],
+    );
+    await mail(u.email, "Your AlKabar staff sign-in code", `Your sign-in code is ${code}. It expires in 10 minutes.`);
+    await recordLogin(req, "staff", u.id, b.email, "mfa_required");
+    res.json({ mfa_required: true, challenge_id: challenge.rows[0].id, masked_email: u.email.replace(/^([^@]{2}).*(@.*)$/, "$1***$2") });
+  }),
+);
+staff.post(
+  "/verify-login",
+  limiter(10, 15),
+  h(async (req, res) => {
+    const b = z.object({
+      challenge_id: z.string().uuid(),
+      code: z.string().trim().regex(/^\d{6}$/),
+    }).parse(req.body);
+    const challenge = (await pool.query(
+      `SELECT c.*,u.email,u.name,u.role,u.active,u.id AS user_id
+       FROM staff_mfa_challenges c JOIN staff_users u ON u.id=c.staff_user_id
+       WHERE c.id=$1 AND c.consumed_at IS NULL AND c.expires_at>now()`,
+      [b.challenge_id],
+    )).rows[0];
+    if (!challenge || !challenge.active) {
+      return res.status(401).json({ error: "The sign-in code is invalid or has expired." });
+    }
+    if (challenge.attempts >= 5) {
+      await pool.query("UPDATE staff_mfa_challenges SET consumed_at=now() WHERE id=$1", [b.challenge_id]);
+      return res.status(429).json({ error: "Too many verification attempts." });
+    }
+    const ok = await argon2.verify(challenge.code_hash, b.code);
+    if (!ok) {
+      await pool.query("UPDATE staff_mfa_challenges SET attempts=attempts+1 WHERE id=$1", [b.challenge_id]);
+      return res.status(401).json({ error: "The sign-in code is incorrect." });
+    }
+    await pool.query("UPDATE staff_mfa_challenges SET consumed_at=now() WHERE id=$1", [b.challenge_id]);
+    await recordLogin(req, "staff", challenge.user_id, challenge.email, "success");
+    const permissions = await staffPermissions(challenge.user_id);
     res.json({
       token: jwt.sign(
-        { sub: u.id, typ: "staff", role: u.role },
+        { sub: challenge.user_id, typ: "staff", role: challenge.role },
         STAFF_JWT_SECRET,
         { expiresIn: "8h" },
       ),
-      id: u.id,
-      name: u.name,
-      role: u.role,
+      id: challenge.user_id,
+      name: challenge.name,
+      role: challenge.role,
       permissions: permissions ? [...permissions] : [],
     });
   }),
