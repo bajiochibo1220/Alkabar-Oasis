@@ -140,7 +140,11 @@ pool.on("error", (e) =>
 );
 const mailer = SMTP_URL ? nodemailer.createTransport(SMTP_URL) : null;
 const mail = async (to, subject, text) => {
-  if (!mailer) throw new Error("Email delivery is not configured");
+  if (!mailer) {
+    if (NODE_ENV === "production") throw new Error("Email delivery is not configured");
+    console.info(`[development email] To: ${to}\nSubject: ${subject}\n${text}`);
+    return { preview: true };
+  }
   return mailer.sendMail({ from: MAIL_FROM, to, subject, text });
 };
 const smsReady = () => Boolean(TWILIO_ACCOUNT_SID && TWILIO_AUTH_TOKEN && TWILIO_VERIFY_SERVICE_SID);
@@ -1223,9 +1227,6 @@ staff.post(
       "UPDATE staff_users SET failed_logins=0,locked_until=NULL WHERE id=$1",
       [u.id],
     );
-    if (!mailer) {
-      return res.status(503).json({ error: "Email-based two-step login is not configured." });
-    }
     const code = String(crypto.randomInt(100000, 1000000));
     const codeHash = await argon2.hash(code);
     const client = await pool.connect();
@@ -1249,14 +1250,17 @@ staff.post(
          VALUES ($1,$2,now()+interval '10 minutes') RETURNING id`,
         [u.id, codeHash],
       );
+      await mail(u.email, "Your AlKabar staff sign-in code", `Your sign-in code is ${code}. It expires in 10 minutes.`);
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK");
+      if (!mailer || /Email delivery|Email.*not configured/i.test(error.message || "")) {
+        return res.status(503).json({ error: "Email-based two-step login is unavailable. Configure SMTP_URL and try again." });
+      }
       throw error;
     } finally {
       client.release();
     }
-    await mail(u.email, "Your AlKabar staff sign-in code", `Your sign-in code is ${code}. It expires in 10 minutes.`);
     await recordLogin(req, "staff", u.id, b.email, "mfa_required");
     res.json({ mfa_required: true, challenge_id: challenge.rows[0].id, masked_email: u.email.replace(/^([^@]{2}).*(@.*)$/, "$1***$2") });
   }),
