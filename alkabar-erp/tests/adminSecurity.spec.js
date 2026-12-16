@@ -20,6 +20,8 @@ describe("staff RBAC route permissions", () => {
     expect(permissionForStaffRoute("GET", "/users")).toBe("staff.users.read");
     expect(permissionForStaffRoute("POST", "/users")).toBe("staff.users.manage");
     expect(permissionForStaffRoute("DELETE", "/users/abc")).toBe("staff.users.manage");
+    expect(permissionForStaffRoute("GET", "/me")).toBe("staff.access");
+    expect(permissionForStaffRoute("POST", "/change-password")).toBe("staff.access");
     expect(permissionForStaffRoute("GET", "/roles")).toBe("staff.roles.manage");
     expect(permissionForStaffRoute("POST", "/roles")).toBe("staff.roles.manage");
     expect(permissionForStaffRoute("GET", "/permissions")).toBe("staff.roles.manage");

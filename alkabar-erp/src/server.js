@@ -1226,17 +1226,36 @@ staff.post(
     if (!mailer) {
       return res.status(503).json({ error: "Email-based two-step login is not configured." });
     }
-    await pool.query(
-      "UPDATE staff_mfa_challenges SET consumed_at=now() WHERE staff_user_id=$1 AND consumed_at IS NULL",
-      [u.id],
-    );
     const code = String(crypto.randomInt(100000, 1000000));
     const codeHash = await argon2.hash(code);
-    const challenge = await pool.query(
-      `INSERT INTO staff_mfa_challenges(staff_user_id,code_hash,expires_at)
-       VALUES ($1,$2,now()+interval '10 minutes') RETURNING id`,
-      [u.id, codeHash],
-    );
+    const client = await pool.connect();
+    let challenge;
+    try {
+      await client.query("BEGIN");
+      const currentUser = await client.query(
+        "SELECT active FROM staff_users WHERE id=$1 FOR UPDATE",
+        [u.id],
+      );
+      if (!currentUser.rows[0]?.active) {
+        await client.query("ROLLBACK");
+        return res.status(401).json({ error: "Invalid email or password" });
+      }
+      await client.query(
+        "UPDATE staff_mfa_challenges SET consumed_at=now() WHERE staff_user_id=$1 AND consumed_at IS NULL",
+        [u.id],
+      );
+      challenge = await client.query(
+        `INSERT INTO staff_mfa_challenges(staff_user_id,code_hash,expires_at)
+         VALUES ($1,$2,now()+interval '10 minutes') RETURNING id`,
+        [u.id, codeHash],
+      );
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
     await mail(u.email, "Your AlKabar staff sign-in code", `Your sign-in code is ${code}. It expires in 10 minutes.`);
     await recordLogin(req, "staff", u.id, b.email, "mfa_required");
     res.json({ mfa_required: true, challenge_id: challenge.rows[0].id, masked_email: u.email.replace(/^([^@]{2}).*(@.*)$/, "$1***$2") });
@@ -1250,25 +1269,40 @@ staff.post(
       challenge_id: z.string().uuid(),
       code: z.string().trim().regex(/^\d{6}$/),
     }).parse(req.body);
-    const challenge = (await pool.query(
-      `SELECT c.*,u.email,u.name,u.role,u.active,u.id AS user_id
-       FROM staff_mfa_challenges c JOIN staff_users u ON u.id=c.staff_user_id
-       WHERE c.id=$1 AND c.consumed_at IS NULL AND c.expires_at>now()`,
-      [b.challenge_id],
-    )).rows[0];
-    if (!challenge || !challenge.active) {
-      return res.status(401).json({ error: "The sign-in code is invalid or has expired." });
+    const client = await pool.connect();
+    let challenge;
+    try {
+      await client.query("BEGIN");
+      challenge = (await client.query(
+        `SELECT c.*,u.email,u.name,u.role,u.active,u.id AS user_id
+         FROM staff_mfa_challenges c JOIN staff_users u ON u.id=c.staff_user_id
+         WHERE c.id=$1 AND c.consumed_at IS NULL AND c.expires_at>now()
+         FOR UPDATE OF c`,
+        [b.challenge_id],
+      )).rows[0];
+      if (!challenge || !challenge.active) {
+        await client.query("ROLLBACK");
+        return res.status(401).json({ error: "The sign-in code is invalid or has expired." });
+      }
+      if (challenge.attempts >= 5) {
+        await client.query("UPDATE staff_mfa_challenges SET consumed_at=now() WHERE id=$1", [b.challenge_id]);
+        await client.query("COMMIT");
+        return res.status(429).json({ error: "Too many verification attempts." });
+      }
+      const ok = await argon2.verify(challenge.code_hash, b.code);
+      if (!ok) {
+        await client.query("UPDATE staff_mfa_challenges SET attempts=attempts+1 WHERE id=$1", [b.challenge_id]);
+        await client.query("COMMIT");
+        return res.status(401).json({ error: "The sign-in code is incorrect." });
+      }
+      await client.query("UPDATE staff_mfa_challenges SET consumed_at=now() WHERE id=$1", [b.challenge_id]);
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
     }
-    if (challenge.attempts >= 5) {
-      await pool.query("UPDATE staff_mfa_challenges SET consumed_at=now() WHERE id=$1", [b.challenge_id]);
-      return res.status(429).json({ error: "Too many verification attempts." });
-    }
-    const ok = await argon2.verify(challenge.code_hash, b.code);
-    if (!ok) {
-      await pool.query("UPDATE staff_mfa_challenges SET attempts=attempts+1 WHERE id=$1", [b.challenge_id]);
-      return res.status(401).json({ error: "The sign-in code is incorrect." });
-    }
-    await pool.query("UPDATE staff_mfa_challenges SET consumed_at=now() WHERE id=$1", [b.challenge_id]);
     await recordLogin(req, "staff", challenge.user_id, challenge.email, "success");
     const permissions = await staffPermissions(challenge.user_id);
     res.json({
@@ -1381,6 +1415,44 @@ const isSuperAdmin = async (staffUserId) => {
   return Boolean(result.rowCount);
 };
 staff.use(need());
+staff.get("/me", h(async (req, res) => {
+  const result = await pool.query(
+    "SELECT id,name,email,role FROM staff_users WHERE id=$1 AND active=true",
+    [req.staff.sub],
+  );
+  if (!result.rows[0]) return res.status(401).json({ error: "Not signed in" });
+  res.json({ ...result.rows[0], permissions: req.staff.permissions });
+}));
+staff.post("/change-password", h(async (req, res) => {
+  const body = z.object({
+    current_password: z.string().min(1).max(128),
+    new_password: z.string().min(12).max(128),
+  }).parse(req.body);
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const user = (await client.query(
+      "SELECT password_hash FROM staff_users WHERE id=$1 AND active=true FOR UPDATE",
+      [req.staff.sub],
+    )).rows[0];
+    if (!user || !(await argon2.verify(user.password_hash, body.current_password))) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "Current password is incorrect." });
+    }
+    const passwordHash = await argon2.hash(body.new_password);
+    await client.query(
+      "UPDATE staff_users SET password_hash=$2 WHERE id=$1",
+      [req.staff.sub, passwordHash],
+    );
+    await client.query("COMMIT");
+    res.json({ ok: true });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}));
 staff.get("/users", legacyAdminOnly, h(async (_req, res) => {
   res.json((await pool.query(
     `SELECT u.id,u.email,u.name,u.role,u.active,u.created_at,

@@ -58,6 +58,9 @@ FILE = {
 }
 
 verify_calls = []
+mfa_calls = []
+profile_calls = []
+password_change_calls = []
 resend_calls = []
 registration_calls = []
 site_saves = []
@@ -96,9 +99,20 @@ def api(route):
     if path == "/public/leads":
         return json_response({"ok": True}, 201)
     if path == "/staff/login":
+        return json_response({"mfa_required": True, "challenge_id": "22222222-2222-4222-8222-222222222222", "masked_email": "st***@example.com"})
+    if path == "/staff/verify-login":
+        mfa_calls.append(route.request.post_data_json)
         return json_response({"token": "staff-token", "name": "Edwin", "role": "admin"})
+    if path == "/staff/me":
+        profile_calls.append(route.request.method)
+        return json_response({"name": "Edwin", "email": "staff@example.com", "role": "admin", "permissions": ["staff.access"]})
+    if path == "/staff/change-password":
+        password_change_calls.append(route.request.post_data_json)
+        return json_response({"ok": True})
     if path == "/staff/dashboard":
         return json_response({"total_files": 2, "active_files": 2, "closed_files": 0, "opened_this_month": 1, "containers": 3, "trucks": 1, "pending_users": 1, "new_leads": 0, "unpaid": 10, "profitability": 0, "by_type": [], "recent": []})
+    if path == "/staff/dashboard/operations":
+        return json_response({"view": "consignments", "rows": [], "page": 1, "pages": 1, "total": 0})
     if path == "/staff/files":
         return json_response([{"id": FILE["id"], "ref": FILE["ref"], "customer": "Demo", "route": "R", "stage_name": "In transit", "eta": None}])
     if path.startswith("/staff/files/"):
@@ -124,7 +138,7 @@ errors = []
 with sync_playwright() as playwright:
     executable = os.environ.get("CHROMIUM_EXECUTABLE")
     browser = playwright.chromium.launch(executable_path=executable) if executable else playwright.chromium.launch()
-    for name, viewport in (("desktop", {"width": 1280, "height": 800}), ("mobile", {"width": 390, "height": 800})):
+    for name, viewport in (("desktop", {"width": 1600, "height": 900}), ("mobile", {"width": 390, "height": 800})):
         page = browser.new_page(viewport=viewport)
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.route("**/api/**", api)
@@ -137,33 +151,37 @@ with sync_playwright() as playwright:
         assert SETTINGS["hero_title"] in page.locator(".hero").inner_text(), "Homepage headline does not match the approved company introduction"
         assert "BUILDING TOMORROW." in page.locator(".hero").inner_text(), "Homepage tagline is missing"
         assert "At AlKabar Oasis Investment & Logistics Company, we are committed" in page.locator(".hero").inner_text(), "Homepage company introduction is missing"
-        assert page.locator("#ft .footer-menu a").count() == 7, "Footer navigation missing"
-        assert page.locator("#ft .footer-social-links a").count() == 3, "Footer social links missing"
+        assert page.locator("#ft nav[aria-label='Footer navigation'] a").count() == 6, "Footer navigation missing"
+        assert page.locator("#ft .footer-social a").count() == 3, "Footer social links missing"
         assert page.locator("#ft .footer-brand img").count() == 1, "Footer company logo missing"
         assert "Mombasa, Kenya" in page.locator("#ft").inner_text(), "Footer company contact missing"
         assert page.locator("#ft a[href='mailto:info@example.com']").count() == 1, "Footer email link missing"
         assert page.locator("#top-social a").count() == 3, "Configured social links are missing from the top bar"
-        assert page.locator("#th").evaluate("e => e.parentElement.tagName.toLowerCase()") == "header", "Theme button is not in the header"
-        assert page.locator("#th").is_visible(), "Theme button is not visible"
         if name == "mobile":
-            gap = page.evaluate("() => {const a=document.querySelector('#bg').getBoundingClientRect(),b=document.querySelector('#th').getBoundingClientRect();return b.left-a.right;}")
-            assert 0 <= gap <= 20, "Mobile theme button is not beside the menu button"
+            assert not page.locator("#th").is_visible(), "Desktop theme control should be replaced by the mobile menu control"
+            page.locator("#bg").click()
+            assert page.locator("#nav [data-theme-toggle]").is_visible(), "Mobile theme control is missing from the navigation drawer"
+            page.locator("#nav [data-theme-toggle]").click()
         else:
+            assert page.locator("#th").evaluate("e => e.parentElement.tagName.toLowerCase()") == "header", "Theme button is not in the header"
+            assert page.locator("#th").is_visible(), "Theme button is not visible"
             assert not page.locator("#bg").is_visible(), "Desktop should not show the hamburger button"
         theme_before = page.evaluate("document.documentElement.dataset.theme || ''")
-        page.locator("#th").click()
+        (page.locator("#nav [data-theme-toggle]") if name == "mobile" else page.locator("#th")).click()
         assert page.evaluate("document.documentElement.dataset.theme") != theme_before, "Theme button did not toggle the page theme"
         if name == "mobile":
-            page.locator("#bg").click()
             assert page.locator("body").evaluate("e => e.classList.contains('menu')"), "Hamburger menu did not open"
             assert page.get_by_role("button", name="Close menu").is_visible(), "Mobile menu close button is missing"
-            assert page.locator("#nav > a").count() >= 7, "Mobile navigation links are missing"
-            assert all(link.is_visible() for link in page.locator("#nav > a").all()), "Mobile navigation links are hidden"
-            assert page.locator("#nav .dd > a").is_visible(), "Mobile services menu link is hidden"
+            assert page.locator("#nav > .nav-group").count() >= 7, "Mobile navigation groups are missing"
+            assert all(link.is_visible() for link in page.locator("#nav .nav-heading > a").all()), "Mobile navigation links are hidden"
+            services_toggle = page.locator("#nav [data-nav-toggle]").nth(2)
+            services_toggle.click()
+            assert services_toggle.get_attribute("aria-expanded") == "true", "Mobile services submenu did not expand"
+            assert services_toggle.locator("xpath=../..").locator(".mega-menu").is_visible(), "Mobile services submenu is hidden"
             drawer = page.locator("#nav").bounding_box()
             assert drawer and drawer["x"] > 0 and drawer["y"] == 0 and drawer["height"] >= 790, "Mobile drawer is not anchored to the viewport"
             assert not page.locator("#bg").is_visible(), "Hamburger remains visible while the drawer is open"
-            assert page.locator(".footer-menu").evaluate("e => getComputedStyle(e).position") != "fixed", "Footer navigation is incorrectly fixed over the mobile drawer"
+            assert page.locator(".footer-menu").first.evaluate("e => getComputedStyle(e).position") != "fixed", "Footer navigation is incorrectly fixed over the mobile drawer"
             page.get_by_role("button", name="Close menu").click()
             assert not page.locator("body").evaluate("e => e.classList.contains('menu')"), "X button did not close the menu"
             page.set_viewport_size({"width": 360, "height": 780})
@@ -172,8 +190,9 @@ with sync_playwright() as playwright:
             page.get_by_role("button", name="Close menu").click()
         assert page.locator("#social-dock a").count() == 3, "Configured social/WhatsApp links missing"
         assert page.locator("#social-dock").evaluate("e => getComputedStyle(e).position") == "fixed"
-        page.locator(".service-card").click()
-        assert "Service detail text from the ERP" in page.inner_text("body"), "Service card did not open its details"
+        page.evaluate("location.hash = '#services'")
+        page.wait_for_timeout(100)
+        assert "Depot & Logistics Services" in page.inner_text("body"), "Public services route did not render"
         page.evaluate("location.hash = '#about'")
         page.wait_for_timeout(100)
         assert "Vision from the database" in page.inner_text("body"), "About copy did not use ERP settings"
@@ -192,8 +211,14 @@ with sync_playwright() as playwright:
         page.locator('input[name="name"]').fill("A Client")
         page.locator('input[name="company"]').fill("Example Ltd")
         page.locator('input[name="email"]').fill("client@example.com")
+        page.locator('input[name="phone"]').fill("+254700000000")
         page.locator('select[name="client_type"]').select_option(label="Importer")
-        page.locator('input[name="password"]').fill("long-password-123")
+        portal_password = page.locator('input[name="password"]')
+        portal_password.fill("long-password-123")
+        portal_password.locator("xpath=..").get_by_role("button", name="Show password").click()
+        assert portal_password.get_attribute("type") == "text", "Portal password reveal control did not work"
+        portal_password.locator("xpath=..").get_by_role("button", name="Hide password").click()
+        assert portal_password.get_attribute("type") == "password", "Portal password hide control did not work"
         page.locator('input[name="confirm"]').fill("long-password-123")
         page.locator('input[name="terms"]').check()
         page.get_by_role("button", name="Create account").click()
@@ -202,14 +227,87 @@ with sync_playwright() as playwright:
         resend_count = len(resend_calls)
         page.get_by_role("button", name="Resend confirmation email").click()
         assert len(resend_calls) == resend_count + 1 and resend_calls[-1]["email"] == "client@example.com"
+        page.get_by_role("link", name="Back to sign in").first.click()
+        page.wait_for_selector("#login")
+        page.locator('input[name="email"]').fill("client@example.com")
+        page.locator('input[name="password"]').fill("long-password-123")
+        progress = page.evaluate("""() => {
+          const form = document.querySelector("#login");
+          form.requestSubmit();
+          const button = form.querySelector("button.primary");
+          return { text: button.innerText, busy: button.getAttribute("aria-busy") };
+        }""")
+        assert "Signing in" in progress["text"] and progress["busy"] == "true", "Portal sign-in progress is not shown"
+        page.wait_for_function("location.hash === '#portal'")
 
         page.goto("http://t/erp")
         page.wait_for_timeout(100)
+        assert page.locator("#le").get_attribute("autocomplete") == "username", "Staff email should remain eligible for autofill"
+        assert page.locator("#lp").get_attribute("autocomplete") == "off", "Staff password autofill and suggestions should be disabled"
         page.fill("#le", "staff@example.com")
         page.fill("#lp", "long-password")
-        page.locator("#login button").click()
+        login_password = page.locator("#lp")
+        login_password.locator("xpath=..").get_by_role("button", name="Show password").click()
+        assert login_password.get_attribute("type") == "text", "ERP password reveal control did not work"
+        login_password.locator("xpath=..").get_by_role("button", name="Hide password").click()
+        assert login_password.get_attribute("type") == "password", "ERP password hide control did not work"
+        login_progress = page.evaluate("""() => {
+          A.login();
+          return {
+            text: document.querySelector("#lm").textContent,
+            busy: document.querySelector("#staff-login-button").getAttribute("aria-busy"),
+          };
+        }""")
+        assert "Signing in" in login_progress["text"] and login_progress["busy"] == "true", "ERP sign-in progress is not shown"
+        page.wait_for_selector("#mfa-box:not([hidden])")
+        page.fill("#mfa-code", "123456")
+        page.get_by_role("button", name="Verify and sign in").click()
         page.wait_for_timeout(500)
+        assert mfa_calls[-1] == {"challenge_id": "22222222-2222-4222-8222-222222222222", "code": "123456"}
         assert "OPERATIONS CONTROL TOWER" in page.inner_text("body"), f"ERP dashboard did not load: {page.inner_text('body')}"
+        for control in ("#help-button", "#fullscreen-button", "#notifications-button", "#apps-button", "#profile-button", "#logout-button"):
+            assert page.locator(control).is_visible(), f"ERP toolbar control {control} is not visible at {name} viewport"
+        logout_box = page.locator("#logout-button").bounding_box()
+        assert logout_box and logout_box["x"] >= 0 and logout_box["x"] + logout_box["width"] <= viewport["width"], f"ERP logout control overflows the {name} viewport"
+        page.set_viewport_size({"width": 1280, "height": 800})
+        assert page.locator("#logout-button").is_visible(), "ERP logout control is not visible on a smaller laptop viewport"
+        small_laptop_logout_box = page.locator("#logout-button").bounding_box()
+        assert small_laptop_logout_box and small_laptop_logout_box["x"] + small_laptop_logout_box["width"] <= 1280, "ERP logout control overflows a smaller laptop viewport"
+        page.set_viewport_size(viewport)
+        page.locator("#notifications-button").click()
+        assert page.locator("#notifications-menu").is_visible(), "Notifications menu did not open"
+        page.locator("#apps-button").click()
+        assert page.locator("#apps-menu").is_visible(), "Apps menu did not open"
+        page.locator("#profile-button").click()
+        assert page.locator("#profile-menu").is_visible(), "Profile menu did not open"
+        page.locator("#profile-menu").get_by_role("button", name="My Profile").click()
+        page.wait_for_function("document.querySelector('#header-dialog').innerText.includes('staff@example.com')")
+        assert profile_calls[-1] == "GET", "Profile menu did not load the authenticated account"
+        page.locator("#header-dialog").get_by_role("button", name="Close").click()
+        page.locator("#profile-button").click()
+        page.locator("#profile-menu").get_by_role("button", name="Change Password").click()
+        page.locator("#current-password").fill("old-password-value")
+        page.locator("#new-password").fill("new-password-value")
+        new_password_eye = page.locator("#new-password").locator("xpath=..").get_by_role("button", name="Show password")
+        new_password_eye.click()
+        assert page.locator("#new-password").get_attribute("type") == "text", "Profile password reveal control did not work"
+        page.locator("#confirm-password").fill("new-password-value")
+        page.locator("#change-password-submit").click()
+        page.wait_for_function("document.querySelector('#header-dialog').open === false")
+        assert password_change_calls[-1] == {"current_password": "old-password-value", "new_password": "new-password-value"}
+        page.locator("#help-button").click()
+        assert page.locator("#header-dialog").is_visible() and "Help & Support" in page.locator("#header-dialog").inner_text(), "Help control did not open support details"
+        page.locator("#header-dialog").get_by_role("button", name="Close").click()
+        if name == "mobile":
+            page.locator("#nav-toggle").click()
+            page.wait_for_timeout(300)
+            page.locator("#nav .dl").nth(2).click()
+            nested_group = page.locator(".nav-group-label:visible").first
+            assert nested_group.count() == 1, "Mobile ERP nested navigation groups are missing"
+            nested_group.click()
+            assert nested_group.get_attribute("aria-expanded") == "true", "Mobile ERP nested navigation did not expand"
+            assert nested_group.locator("xpath=..").locator(".nav-nested").is_visible(), "Mobile ERP nested links are hidden"
+            page.locator("#nav-toggle").click()
         page.evaluate("location.hash = '#site'")
         page.wait_for_timeout(200)
         assert page.locator("#s_social_facebook").count() == 1, "ERP social link settings missing"
@@ -226,4 +324,4 @@ with sync_playwright() as playwright:
     browser.close()
 
 assert not errors, errors
-print("Frontend smoke passed: public site, fixed social links, service details, portal email flow, and ERP settings.")
+print("Frontend smoke passed: public site, portal auth/password flows, ERP account menus, and responsive toolbars.")

@@ -776,10 +776,10 @@
         body.open .dd:hover>div { display:none; }
         body.open .dd.open>div,body.open .dd:focus-within>div { display:block; }
       }
-      :root { --ac:#1687c9!important; --navy:#062b57!important; --bg:#f4f6f9; --tx:#15243b; --mu:#69788c; --bd:#e2e8ef; --ok:#16834b; }
+      :root { --ac:#f36b21!important; --navy:#12102e!important; --bg:#f4f6f9; --tx:#15243b; --mu:#69788c; --bd:#e2e8ef; --ok:#16834b; }
       :root[data-theme="dark"] { --ac:#48a9e3!important; --navy:#151b27!important; --bg:#0d1119; --card:#171d28; --tx:#f3f5f8; --mu:#a7b0c0; --bd:#2c3544; }
-      body::before { background:#062b57; }
-      .top { min-height:58px; gap:8px; padding:0 clamp(10px,1.8vw,26px); background:#062b57!important; box-shadow:none; }
+      body::before { background:var(--navy); }
+      .top { min-height:58px; gap:8px; padding:0 clamp(10px,1.8vw,26px); background:var(--navy)!important; box-shadow:none; }
       .brand { gap:10px; font:700 20px/1.1 system-ui,-apple-system,Segoe UI,sans-serif; flex:none; }
       .brand img { height:48px; }
       #nav { flex:1; min-width:0; justify-content:center; gap:clamp(8px,.75vw,14px); margin:0 0 0 12px; }
@@ -788,12 +788,12 @@
       #nav>a { padding:14px clamp(7px,.6vw,10px); font-size:14px; }
       #nav>a.on,.dd:has(a.on)>.dl { box-shadow:inset 0 -3px #23a0e8; }
       .dl { padding:14px clamp(7px,.6vw,10px); font-size:14px; }
-      .dd>div { top:100%; min-width:220px; background:#062b57; border-color:#174c7c; border-radius:0 0 8px 8px; box-shadow:0 12px 28px #06192d44; }
+      .dd>div { top:100%; min-width:220px; background:var(--navy); border-color:#393550; border-radius:0 0 8px 8px; box-shadow:0 12px 28px #06192d44; }
       .dd>div a { padding:10px 16px; font-size:12px; }
       .nav-group { position:relative; }
       .nav-group-label { display:flex; justify-content:space-between; width:100%; padding:9px 16px; border:0; color:#dfe3ff; background:transparent; font:600 11px/1.4 system-ui,sans-serif; text-align:left; cursor:pointer; }
       .nav-group-label:hover,.nav-group:focus-within>.nav-group-label { color:#fff; background:#ffffff12; }
-      .nav-nested { display:none; position:absolute; top:-7px; left:100%; min-width:210px; padding:6px 0; background:#062b57; border:1px solid #174c7c; border-radius:8px; box-shadow:0 12px 28px #06192d44; }
+      .nav-nested { display:none; position:absolute; top:-7px; left:100%; min-width:210px; padding:6px 0; background:var(--navy); border:1px solid #393550; border-radius:8px; box-shadow:0 12px 28px #06192d44; }
       .nav-group:hover>.nav-nested,.nav-group:focus-within>.nav-nested { display:block; }
       @media(min-width:1041px) {
         .top { position:sticky; }
@@ -1013,20 +1013,20 @@
         .client-preview-actions { width:100%; justify-content:space-between; }
         .client-preview-search { align-items:stretch; flex-direction:column; }
       }
-      body { font-size:18px; line-height:1.55; }
-      h1 { font-size:clamp(30px,2.7vw,38px); }
-      h2 { font-size:22px; }
-      #nav>a,.dl,.dd>div a { font-size:16px!important; }
-      label { font-size:16px!important; }
-      th { font-size:14px!important; }
-      td { font-size:16px; }
-      .mu { font-size:16px!important; }
-      .p { font-size:14px!important; }
-      .bt a,.bt button { font-size:15px!important; }
-      .tower-hero h1 { font-size:26px!important; }
-      .tower-hero .tower-context { font-size:16px!important; }
-      .tower-date-label,.tower-role,.tower-clock-zone { font-size:14px!important; }
-      .tower-hero .b,.tower-shortcuts .b { font-size:15px!important; }
+      body { font-size:15px; line-height:1.5; }
+      h1 { font-size:clamp(24px,2.1vw,30px); }
+      h2 { font-size:18px; }
+      #nav>a,.dl,.dd>div a { font-size:14px!important; }
+      label { font-size:13px!important; }
+      th { font-size:11px!important; }
+      td { font-size:14px; }
+      .mu { font-size:14px!important; }
+      .p { font-size:12px!important; }
+      .bt a,.bt button { font-size:13px!important; }
+      .tower-hero h1 { font-size:22px!important; }
+      .tower-hero .tower-context { font-size:14px!important; }
+      .tower-date-label,.tower-role,.tower-clock-zone { font-size:12px!important; }
+      .tower-hero .b,.tower-shortcuts .b { font-size:13px!important; }
       .tower-summary-title,.tower-breakdown-card,.tower-breakdown-title,
       .tower-breakdown-detail,.tower-view-tabs button,.tower-operations-caption,
       .tower-operations .row h2,.tower-operations .tower-table td,
@@ -1035,22 +1035,77 @@
       .client-preview-brand,.client-preview-brand small,.client-preview-badge,
       .client-preview-tabs button,.client-preview-user button,.client-preview-banner,
       .client-preview-heading p,.client-preview-metric small,
-      .client-preview-content td,.client-preview-search label { font-size:14px!important; }
-      .tower-summary-caption,.tower-operations .tower-view-tabs button { font-size:14px!important; }
+      .client-preview-content td,.client-preview-search label { font-size:12px!important; }
+      .tower-summary-caption,.tower-operations .tower-view-tabs button { font-size:12px!important; }
       .tower-operations .tower-filter label,.tower-operations .tower-filter input,
       .tower-operations .tower-filter select,.tower-pagination,
       .tower-pagination .b,.report-sidebar a,.report-sidebar-group>b,
       .report-job-status-filters label,.report-status-table th,
       .nav-group-label,.portal-preview-readonly,.calendar-event,
       .staff-identity-name,.staff-identity-role,.staff-avatar,
-      .client-preview-mark,.tool-strip>.b,.global-search input { font-size:15px!important; }
-      .tower-kpi-value { font-size:25px!important; }
-      .tower-kpi-profit .tower-kpi-value { font-size:20px!important; }
-      .tower-breakdown-count { font-size:20px!important; }
-      .client-preview-heading h1 { font-size:26px!important; }
-      .client-preview-toolbar h2 { font-size:19px!important; }
-      .client-preview-metric b { font-size:23px!important; }
-      small { font-size:14px!important; }
+      .client-preview-mark,.tool-strip>.b,.global-search input { font-size:13px!important; }
+      .tower-kpi-value { font-size:22px!important; }
+      .tower-kpi-profit .tower-kpi-value { font-size:18px!important; }
+      .tower-breakdown-count { font-size:18px!important; }
+      .client-preview-heading h1 { font-size:22px!important; }
+      .client-preview-toolbar h2 { font-size:16px!important; }
+      .client-preview-metric b { font-size:19px!important; }
+      small { font-size:12px!important; }
+      .tool-actions { display:flex; align-items:center; gap:5px; flex:none; }
+      .tool-menu-host { position:relative; flex:none; }
+      .tool-actions .ic { display:grid; place-items:center; width:34px; height:34px; padding:0; border-radius:8px; }
+      .tool-actions .ic svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+      .tool-actions .profile-trigger { width:36px; border-radius:50%; border-color:var(--bd); background:var(--navy); color:#fff; font-size:12px; font-weight:800; }
+      .header-menu { position:absolute; top:calc(100% + 10px); right:0; z-index:90; width:min(340px,calc(100vw - 24px)); padding:12px; border:1px solid var(--bd); border-radius:12px; background:var(--card); color:var(--tx); box-shadow:0 18px 48px #08101f36; }
+      .header-menu h2 { margin:2px 6px 10px; font-size:14px; }
+      .header-menu-head { display:flex; align-items:center; gap:10px; padding:4px 6px 12px; border-bottom:1px solid var(--bd); margin-bottom:6px; }
+      .header-menu-head .profile-trigger { width:38px; height:38px; }
+      .header-menu-head strong,.header-menu-head small { display:block; }
+      .header-menu-head strong { font-size:13px; }
+      .header-menu-head small { color:var(--mu); font-size:11px; }
+      .header-menu-item { display:flex; align-items:center; gap:10px; width:100%; min-height:40px; padding:8px 10px; border:0; border-radius:7px; background:transparent; color:var(--tx); font:inherit; font-size:12px; text-align:left; text-decoration:none; cursor:pointer; }
+      .header-menu-item:hover,.header-menu-item:focus-visible { background:color-mix(in srgb,var(--ac) 12%,var(--card)); color:var(--tx); outline:none; }
+      .header-menu-item span { width:18px; color:var(--mu); text-align:center; }
+      .header-menu-empty { margin:4px 6px 6px; color:var(--mu); font-size:12px; }
+      .account-dialog { width:min(460px,calc(100vw - 28px)); max-height:calc(100dvh - 28px); padding:22px; border:1px solid var(--bd); border-radius:14px; background:var(--card); color:var(--tx); box-shadow:0 24px 80px #0005; }
+      .account-dialog::backdrop { background:#09101c88; backdrop-filter:blur(2px); }
+      .account-dialog h2 { margin:0 0 14px; }
+      .account-dialog .row { margin-top:12px; }
+      .account-dialog dl { display:grid; grid-template-columns:110px minmax(0,1fr); gap:8px 12px; margin:0; }
+      .account-dialog dt { color:var(--mu); font-size:12px; }
+      .account-dialog dd { min-width:0; margin:0; overflow-wrap:anywhere; font-size:13px; font-weight:600; }
+      .password-field { position:relative; display:block; width:100%; }
+      .password-field input { padding-right:48px; }
+      .password-toggle { position:absolute; top:50%; right:7px; display:grid; place-items:center; width:34px; height:34px; padding:0; border:0; border-radius:6px; background:transparent; color:var(--mu); transform:translateY(-50%); cursor:pointer; }
+      .password-toggle:hover,.password-toggle:focus-visible { background:var(--bg); color:var(--ac); outline:2px solid color-mix(in srgb,var(--ac) 50%,transparent); }
+      .password-toggle svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+      .button-spinner { display:inline-block; width:14px; height:14px; margin-right:8px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; vertical-align:-2px; animation:button-spin .7s linear infinite; }
+      .b:disabled { opacity:.72; cursor:wait; }
+      @keyframes button-spin { to { transform:rotate(360deg); } }
+      @media(max-width:600px) {
+        .tool-strip { display:flex; flex-wrap:wrap; gap:6px; }
+        .tool-strip>.sp,.tool-strip>#who { display:none!important; }
+        .tool-strip .global-search { order:0; flex:1 1 100%; min-width:0; }
+        #files-shortcut { order:1; }
+        .tool-actions { order:2; gap:3px; margin-left:auto; }
+        .tool-actions .ic { width:30px; height:30px; }
+        .tool-actions .profile-trigger { width:31px; }
+        .header-menu { top:calc(100% + 7px); }
+        .top { justify-content:space-between; gap:6px; }
+        .top .brand { position:static; left:auto; order:1; flex:1; max-width:110px; transform:none; font-size:13px; }
+        .top .brand img { height:32px; }
+        #nav-toggle { order:0; flex:0 0 32px; width:32px; height:32px; }
+        #quick-action { order:2; flex:0 0 32px; width:32px; height:32px; }
+        #nav { left:0; width:min(86vw,340px); padding:calc(70px + env(safe-area-inset-top,0px)) 14px calc(24px + env(safe-area-inset-bottom,0px)); }
+        .nav-group>.nav-nested { display:none; position:static; min-width:0; padding:0 0 4px 10px; border:0; border-radius:0; box-shadow:none; background:transparent; }
+        .nav-group.open>.nav-nested { display:block; }
+        .nav-group-label { min-height:40px; padding:9px 10px; border-radius:7px; color:#d5cfe2; font-size:11px; }
+        .nav-nested a { padding:10px!important; border-radius:7px; }
+      }
+      @media(max-width:860px) {
+        .nav-group>.nav-nested { display:none; position:static; min-width:0; padding:0 0 4px 10px; border:0; border-radius:0; box-shadow:none; background:transparent; }
+        .nav-group.open>.nav-nested { display:block; }
+      }
     </style>
   </head>
   <body>
@@ -1061,10 +1116,12 @@
         ><input
           id="lp"
           type="password"
-          autocomplete="current-password"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
           onkeydown="if (event.key === 'Enter') A.login();"
-        /><button class="b" onclick="A.login()">Sign in</button>
-        <p id="lm" class="neg"></p>
+        /><button class="b" id="staff-login-button" onclick="A.login()">Sign in</button>
+        <p id="lm" class="neg" aria-live="polite"></p>
         <button id="setup-admin-link" class="b l" style="width:100%;margin-top:10px" hidden onclick="A.openSetup()">Create account as Super Admin</button>
       </div>
       <div class="c" id="mfa-box" hidden>
@@ -1072,7 +1129,7 @@
         <p id="mfa-email" class="mu"></p>
         <label>6-digit sign-in code</label>
         <input id="mfa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" onkeydown="if(event.key==='Enter')A.verifyLogin();" />
-        <button class="b" onclick="A.verifyLogin()">Verify and sign in</button>
+        <button class="b" id="staff-mfa-button" onclick="A.verifyLogin()">Verify and sign in</button>
         <button class="b l" style="margin-left:6px" onclick="A.cancelMfa()">Back</button>
         <p id="mfa-message" class="neg"></p>
       </div>
@@ -1103,9 +1160,49 @@
           <input id="erp-global-search" type="search" placeholder="Search files, B/L, containers" aria-label="Search files, bills of lading, and containers" />
           <button type="submit" aria-label="Search">⌕</button>
         </form>
-        <a class="b" href="#files">Files</a>
-        <button class="ic" id="theme-toggle" onclick="A.theme()" aria-label="Toggle light and dark mode" title="Toggle light and dark mode">◐</button>
-        <button class="ic" id="logout-button" onclick="A.logout()" aria-label="Log out" title="Log out">⏻</button>
+        <a class="b" id="files-shortcut" href="#files">Files</a>
+        <div class="tool-actions" aria-label="ERP tools">
+          <button class="ic" id="help-button" onclick="A.openSupport()" aria-label="Help and support" title="Help and support">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.8 9a2.3 2.3 0 1 1 3.8 1.7c-.9.7-1.6 1-1.6 2.3"></path><path d="M12 16.5h.01"></path></svg>
+          </button>
+          <button class="ic" id="fullscreen-button" onclick="A.toggleFullscreen()" aria-label="Enter full screen" title="Enter full screen">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"></path></svg>
+          </button>
+          <div class="tool-menu-host">
+            <button class="ic" id="notifications-button" onclick="A.toggleHeaderMenu('notifications-menu')" aria-label="Notifications" title="Notifications" aria-expanded="false" aria-controls="notifications-menu">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"></path></svg>
+            </button>
+            <div class="header-menu" id="notifications-menu" hidden>
+              <h2>Notifications</h2>
+              <p class="header-menu-empty">You’re all caught up. New workspace notifications will appear here.</p>
+            </div>
+          </div>
+          <div class="tool-menu-host">
+            <button class="ic" id="apps-button" onclick="A.toggleHeaderMenu('apps-menu')" aria-label="Open apps" title="Open apps" aria-expanded="false" aria-controls="apps-menu">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>
+            </button>
+            <div class="header-menu" id="apps-menu" hidden>
+              <h2>Apps</h2>
+              <div id="apps-links"></div>
+            </div>
+          </div>
+          <div class="tool-menu-host">
+            <button class="ic profile-trigger" id="profile-button" onclick="A.toggleHeaderMenu('profile-menu')" aria-label="Open profile menu" title="Profile" aria-expanded="false" aria-controls="profile-menu"><span id="profile-initials">A</span></button>
+            <div class="header-menu" id="profile-menu" hidden>
+              <div class="header-menu-head"><span class="ic profile-trigger" aria-hidden="true"><span id="profile-menu-initials">A</span></span><div><strong id="profile-menu-name">Staff account</strong><small id="profile-menu-role">Staff</small></div></div>
+              <button class="header-menu-item" onclick="A.showProfile()"><span>♙</span>My Profile</button>
+              <button class="header-menu-item" onclick="A.showChangePassword()"><span>⚿</span>Change Password</button>
+              <button class="header-menu-item" onclick="A.toggleHeaderMenu('notifications-menu')"><span>♧</span>Notifications</button>
+              <button class="header-menu-item" onclick="A.openEmployeePortal()"><span>▣</span>Employee Portal</button>
+              <button class="header-menu-item" onclick="A.openSupport()"><span>?</span>Help &amp; Support</button>
+              <button class="header-menu-item" onclick="A.logout()"><span>↪</span>Logout</button>
+            </div>
+          </div>
+          <button class="ic" id="theme-toggle" onclick="A.theme()" aria-label="Toggle light and dark mode" title="Toggle light and dark mode">◐</button>
+          <button class="ic" id="logout-button" onclick="A.logout()" aria-label="Log out" title="Log out">
+            <svg viewBox="0 0 24 24" aria-hidden="true" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round"><path d="M12 3v9"></path><path d="M6.3 6.3a8 8 0 1 0 11.4 0"></path></svg>
+          </button>
+        </div>
       </div>
       <div id="portal-preview-banner" hidden style="position:sticky;top:106px;z-index:30;padding:9px 16px;background:#fff2b3;color:#4b3b00;text-align:center;font-weight:700;border-bottom:1px solid #e5c95d">
         READ-ONLY PORTAL PREVIEW · <span id="portal-preview-banner-name"></span>
@@ -1115,6 +1212,7 @@
       <main id="m"></main>
     </div>
     <nav class="bt" id="bt" hidden aria-label="ERP shortcuts"></nav>
+    <dialog class="account-dialog" id="header-dialog" aria-labelledby="header-dialog-title"></dialog>
     <script>
       // ERP state is held in this tab; the bearer token is cleared on logout
       // or when the API reports an expired staff session.
@@ -1290,6 +1388,66 @@
         document.body.appendChild(t);
         setTimeout(() => t.remove(), 2600);
       }
+      function setButtonLoading(button, loading, message = "Please wait…") {
+        if (!button) return;
+        if (loading) {
+          button.dataset.idleLabel = button.textContent;
+          button.disabled = true;
+          button.setAttribute("aria-busy", "true");
+          button.innerHTML = `<span class="button-spinner" aria-hidden="true"></span>${esc(message)}`;
+          return;
+        }
+        button.disabled = false;
+        button.removeAttribute("aria-busy");
+        button.textContent = button.dataset.idleLabel || button.textContent;
+        delete button.dataset.idleLabel;
+      }
+      function installPasswordVisibility() {
+        let nextPasswordId = 0;
+        const enhance = (root) => {
+          const inputs = root.matches?.('input[type="password"]')
+            ? [root]
+            : root.querySelectorAll?.('input[type="password"]') || [];
+          for (const input of inputs) {
+            if (input.dataset.passwordToggle) continue;
+            input.dataset.passwordToggle = "true";
+            if (!input.id) input.id = `password-input-${++nextPasswordId}`;
+            const wrapper = document.createElement("span");
+            wrapper.className = "password-field";
+            input.parentNode.insertBefore(wrapper, input);
+            wrapper.append(input);
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "password-toggle";
+            button.dataset.passwordToggleButton = "true";
+            button.setAttribute("aria-controls", input.id);
+            button.setAttribute("aria-label", "Show password");
+            button.title = "Show password";
+            button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"></path><circle cx="12" cy="12" r="2.5"></circle></svg>';
+            wrapper.append(button);
+          }
+        };
+        enhance(document.body);
+        new MutationObserver((changes) => {
+          for (const change of changes)
+            for (const node of change.addedNodes)
+              if (node.nodeType === Node.ELEMENT_NODE) enhance(node);
+        }).observe(document.body, { childList: true, subtree: true });
+        document.addEventListener("click", (event) => {
+          const button = event.target.closest("[data-password-toggle-button]");
+          if (!button) return;
+          const input = document.getElementById(button.getAttribute("aria-controls"));
+          if (!input) return;
+          const visible = input.type === "password";
+          input.type = visible ? "text" : "password";
+          button.setAttribute("aria-label", visible ? "Hide password" : "Show password");
+          button.title = visible ? "Hide password" : "Show password";
+          button.innerHTML = visible
+            ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"></path><circle cx="12" cy="12" r="2.5"></circle><path d="m4 4 16 16"></path></svg>'
+            : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"></path><circle cx="12" cy="12" r="2.5"></circle></svg>';
+        });
+      }
+      installPasswordVisibility();
       function setErpTheme(theme, persist = true) {
         const value = theme === "dark" ? "dark" : "light";
         document.documentElement.dataset.theme = value;
@@ -1396,7 +1554,7 @@
         );
         const itemMarkup = (items) => items.map(([label, target]) =>
           Array.isArray(target)
-            ? `<div class="nav-group"><button type="button" class="nav-group-label">${label}<span aria-hidden="true">›</span></button><div class="nav-nested">${itemMarkup(target)}</div></div>`
+            ? `<div class="nav-group"><button type="button" class="nav-group-label" aria-expanded="false">${label}<span aria-hidden="true">›</span></button><div class="nav-nested">${itemMarkup(target)}</div></div>`
             : `<a href="#${target}" class="${on(target) ? "on" : ""}">${ADMIN_NAV_ICONS[target] ? `<span class="nav-admin-icon" aria-hidden="true">${ADMIN_NAV_ICONS[target]}</span>` : ""}${label}</a>`,
         ).join("");
         $("#nav").innerHTML = menu.map(([t, x], i) => {
@@ -2108,7 +2266,7 @@ ${tbl(["Job File","Container / Unit","Milestone Event Affected","Exception Categ
             api("/files/options"),
           ]);
           const rows = data.rows.map((row) => `<tr>${data.columns.map((column) =>
-            td(column.label, esc(row[column.key] ?? "—"))).join("")}</tr>`);
+            td(column.label, esc(reportValue(row[column.key])))).join("")}</tr>`);
           return `${operationsWorkspaceNav("missing-documents")}<h1>Missing documents &amp; data follow-up</h1><p class="mu">Live follow-up list based on the ERP's existing data-quality report. It flags missing bill of lading, route, work orders, or tracking events; it does not determine document obligations or replace review of the document register.</p><div class="c"><h2>Filter follow-up list</h2><div class="g2" style="grid-template-columns:repeat(5,minmax(130px,1fr))"><div><label>Customer</label><select id="md-entity"><option value="">All customers</option>${opt(customers,"id","name",missingDocsFilter.entity_id)}</select></div><div><label>Workflow</label><select id="md-workflow"><option value="">All workflows</option>${options.workflows.map(workflow=>`<option value="${esc(workflow.value)}" ${missingDocsFilter.workflow===workflow.value?"selected":""}>${esc(workflow.value)}</option>`).join("")}</select></div><div><label>Status</label><select id="md-status"><option value="">All statuses</option>${["active","completed","closed"].map(status=>`<option value="${status}" ${missingDocsFilter.status===status?"selected":""}>${status}</option>`).join("")}</select></div><div><label>Opened from</label><input id="md-from" type="date" value="${esc(missingDocsFilter.from)}"></div><div><label>Opened to</label><input id="md-to" type="date" value="${esc(missingDocsFilter.to)}"></div></div><div class="row"><button class="b" onclick="A.filterMissingDocuments()">Apply filters</button><button class="b s l" onclick="A.resetMissingDocuments()">Reset</button></div></div><div class="c"><div class="row"><h2>Operational data issues</h2><span class="p">${data.count} issue(s)</span><a class="b s l" href="#operations-documents">Open document register</a></div></div>${tbl(data.columns.map(column => column.label), rows)}`;
         },
         async ["kra-calculator"]() {
@@ -3527,6 +3685,9 @@ ${values.map(rowXml).join("\n")}
             return;
           }
           $("#lm").textContent = "";
+          const button = $("#staff-login-button");
+          setButtonLoading(button, true, "Signing in…");
+          $("#lm").textContent = "Signing in…";
           try {
             const r = await fetch("/api/staff/login", {
                 method: "POST",
@@ -3550,6 +3711,8 @@ ${values.map(rowXml).join("\n")}
             start();
           } catch (e) {
             $("#lm").textContent = e.message;
+          } finally {
+            setButtonLoading(button, false);
           }
         },
         async verifyLogin() {
@@ -3559,6 +3722,9 @@ ${values.map(rowXml).join("\n")}
             return;
           }
           $("#mfa-message").textContent = "";
+          const button = $("#staff-mfa-button");
+          setButtonLoading(button, true, "Verifying…");
+          $("#mfa-message").textContent = "Verifying sign-in code…";
           try {
             const r = await fetch("/api/staff/verify-login", {
               method: "POST",
@@ -3575,6 +3741,8 @@ ${values.map(rowXml).join("\n")}
             start();
           } catch (e) {
             $("#mfa-message").textContent = e.message;
+          } finally {
+            setButtonLoading(button, false);
           }
         },
         cancelMfa() {
@@ -3731,6 +3899,8 @@ ${values.map(rowXml).join("\n")}
           } catch (e) { toast(e.message, 1); }
         },
         async logout() {
+          this.closeHeaderMenus();
+          if ($("#header-dialog").open) $("#header-dialog").close();
           if (portalPreviewId && T) {
             try {
               await api(`/portal-preview/${portalPreviewId}/stop`, { m: "POST", b: {} });
@@ -3744,8 +3914,114 @@ ${values.map(rowXml).join("\n")}
           $("#bt").hidden = true;
           $("#login").hidden = false;
         },
+        closeHeaderMenus() {
+          for (const id of ["notifications-menu", "apps-menu", "profile-menu"]) {
+            const panel = $("#" + id);
+            if (panel) panel.hidden = true;
+          }
+          for (const id of ["notifications-button", "apps-button", "profile-button"]) {
+            const button = $("#" + id);
+            if (button) button.setAttribute("aria-expanded", "false");
+          }
+        },
+        toggleHeaderMenu(id) {
+          const panel = $("#" + id);
+          if (!panel) return;
+          const wasClosed = panel.hidden;
+          this.closeHeaderMenus();
+          if (!wasClosed) return;
+          if (id === "apps-menu") {
+            const shortcuts = [
+              ["Dashboard", "dash"], ["Files", "files"], ["Leads", "leads"],
+              ["Estimates", "finance-estimates"], ["Job Status", "report-status"],
+              ["Employees", "hr-employees"],
+            ].filter(([, target]) => $(`#nav a[href="#${target}"]`));
+            $("#apps-links").innerHTML = shortcuts.length
+              ? shortcuts.map(([label, target]) => `<a class="header-menu-item" href="#${target}"><span>▦</span>${label}</a>`).join("")
+              : '<p class="header-menu-empty">No apps are assigned to your account.</p>';
+          }
+          panel.hidden = false;
+          const trigger = ({
+            "notifications-menu": "notifications-button",
+            "apps-menu": "apps-button",
+            "profile-menu": "profile-button",
+          })[id];
+          $("#" + trigger)?.setAttribute("aria-expanded", "true");
+        },
+        showHeaderDialog(content) {
+          this.closeHeaderMenus();
+          const dialog = $("#header-dialog");
+          dialog.innerHTML = content;
+          if (!dialog.open) dialog.showModal();
+        },
+        async showProfile() {
+          this.showHeaderDialog('<h2 id="header-dialog-title">My Profile</h2><p class="mu" aria-live="polite">Loading your profile…</p>');
+          const dialog = $("#header-dialog");
+          try {
+            const profile = await api("/me");
+            if (!dialog.open) return;
+            const permissionLabels = (profile.permissions || []).map(esc).join(", ");
+            dialog.innerHTML = `<div class="row"><h2 id="header-dialog-title">My Profile</h2><button class="b s l" type="button" onclick="A.closeHeaderDialog()">Close</button></div><dl><dt>Name</dt><dd>${esc(profile.name)}</dd><dt>Email</dt><dd>${esc(profile.email)}</dd><dt>Role</dt><dd>${esc(staffRoleLabel(profile.role))}</dd><dt>Permissions</dt><dd>${permissionLabels || "Standard role access"}</dd></dl>`;
+          } catch (error) {
+            if (dialog.open) dialog.innerHTML = `<h2 id="header-dialog-title">My Profile</h2><p class="neg">${esc(error.message)}</p><button class="b s l" type="button" onclick="A.closeHeaderDialog()">Close</button>`;
+          }
+        },
+        showChangePassword() {
+          this.showHeaderDialog(`<div class="row"><h2 id="header-dialog-title">Change Password</h2><button class="b s l" type="button" onclick="A.closeHeaderDialog()">Close</button></div><form id="change-password-form" onsubmit="A.changePassword(event)"><label for="current-password">Current password</label><input id="current-password" name="current_password" type="password" autocomplete="current-password" required><label for="new-password">New password</label><input id="new-password" name="new_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required><label for="confirm-password">Confirm new password</label><input id="confirm-password" name="confirm_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required><p id="change-password-message" class="neg" aria-live="polite"></p><button class="b" id="change-password-submit" type="submit">Update Password</button></form>`);
+        },
+        async changePassword(event) {
+          event.preventDefault();
+          const newPassword = v("new-password");
+          if (newPassword !== v("confirm-password")) {
+            $("#change-password-message").textContent = "The new passwords do not match.";
+            return;
+          }
+          const button = $("#change-password-submit");
+          setButtonLoading(button, true, "Updating password…");
+          $("#change-password-message").textContent = "";
+          try {
+            await api("/change-password", {
+              m: "POST",
+              b: { current_password: v("current-password"), new_password: newPassword },
+            });
+            this.closeHeaderDialog();
+            toast("Password updated successfully.");
+          } catch (error) {
+            $("#change-password-message").textContent = error.message;
+          } finally {
+            setButtonLoading(button, false);
+          }
+        },
+        closeHeaderDialog() {
+          const dialog = $("#header-dialog");
+          if (dialog.open) dialog.close();
+        },
+        openEmployeePortal() {
+          this.closeHeaderMenus();
+          if (!$(`#nav a[href="#hr-employees"]`)) {
+            toast("Your account does not have permission to access the Employee Portal.", 1);
+            return;
+          }
+          location.hash = "hr-employees";
+        },
+        openSupport() {
+          const email = String(SITE.settings?.contact_email || "");
+          const phone = String(SITE.settings?.contact_phone || "");
+          const telephoneLink = phone.replace(/[^\d+]/g, "");
+          this.showHeaderDialog(`<div class="row"><h2 id="header-dialog-title">Help &amp; Support</h2><button class="b s l" type="button" onclick="A.closeHeaderDialog()">Close</button></div><p class="mu">Contact the Alkabar team if you need help using the ERP.</p>${email ? `<p><b>Email:</b> <a href="mailto:${esc(email)}">${esc(email)}</a></p>` : ""}${phone ? `<p><b>Phone:</b> <a href="tel:${esc(telephoneLink)}">${esc(phone)}</a></p>` : ""}${!email && !phone ? '<p class="mu">Support contact details have not been configured yet.</p>' : ""}`);
+        },
+        async toggleFullscreen() {
+          try {
+            if (document.fullscreenElement) await document.exitFullscreen();
+            else if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+            else throw new Error("Full-screen mode is not supported.");
+          } catch (error) {
+            toast(error.message || "Full-screen mode is not available.", 1);
+          }
+        },
         toggleNav(force) {
           const open = typeof force === "boolean" ? force : !document.body.classList.contains("open");
+          this.closeHeaderMenus();
           document.body.classList.toggle("open", open);
           $("#nav-toggle").setAttribute("aria-expanded", String(open));
           $("#nav-toggle").setAttribute("aria-label", open ? "Close navigation menu" : "Open navigation menu");
@@ -3753,6 +4029,7 @@ ${values.map(rowXml).join("\n")}
         },
         closeNav() {
           document.body.classList.remove("open");
+          this.closeHeaderMenus();
           $("#nav-toggle").setAttribute("aria-expanded", "false");
           $("#nav-toggle").setAttribute("aria-label", "Open navigation menu");
         },
@@ -4114,6 +4391,10 @@ ${values.map(rowXml).join("\n")}
         if (U) {
           const initials = String(U.name || "Staff").trim().split(/\s+/).slice(0, 2)
             .map((part) => part[0] || "").join("").toUpperCase();
+          $("#profile-initials").textContent = initials || "S";
+          $("#profile-menu-initials").textContent = initials || "S";
+          $("#profile-menu-name").textContent = U.name || "Staff account";
+          $("#profile-menu-role").textContent = staffRoleLabel(U.role);
           const avatar = document.createElement("span");
           avatar.className = "staff-avatar";
           avatar.setAttribute("aria-hidden", "true");
@@ -4133,6 +4414,7 @@ ${values.map(rowXml).join("\n")}
         render();
       }
       document.addEventListener("click", (event) => {
+        if (!event.target.closest(".tool-menu-host")) A.closeHeaderMenus();
         const disclosure = event.target.closest(".dl");
         if (disclosure) {
           const group = disclosure.closest(".dd");
@@ -4141,13 +4423,38 @@ ${values.map(rowXml).join("\n")}
           if (!open) disclosure.blur();
           return;
         }
+        const nestedDisclosure = event.target.closest(".nav-group-label");
+        if (nestedDisclosure) {
+          const group = nestedDisclosure.closest(".nav-group");
+          const open = group.classList.toggle("open");
+          nestedDisclosure.setAttribute("aria-expanded", String(open));
+          return;
+        }
+        if (event.target.closest("#apps-links a")) A.closeHeaderMenus();
         if (event.target.closest("#nav a")) A.closeNav();
       });
       document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape" && document.body.classList.contains("open")) {
-          A.closeNav();
-          $("#nav-toggle").focus();
+        if (event.key === "Escape") {
+          const activeMenu = document.querySelector(".header-menu:not([hidden])");
+          if (activeMenu) {
+            const triggerId = ({
+              "notifications-menu": "notifications-button",
+              "apps-menu": "apps-button",
+              "profile-menu": "profile-button",
+            })[activeMenu.id];
+            A.closeHeaderMenus();
+            $("#" + triggerId)?.focus();
+          } else if (document.body.classList.contains("open")) {
+            A.closeNav();
+            $("#nav-toggle").focus();
+          }
         }
+      });
+      document.addEventListener("fullscreenchange", () => {
+        const button = $("#fullscreen-button");
+        const label = document.fullscreenElement ? "Exit full screen" : "Enter full screen";
+        button.setAttribute("aria-label", label);
+        button.title = label;
       });
       addEventListener("hashchange", () => T && render());
       (async () => {

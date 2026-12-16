@@ -18,6 +18,8 @@ export function permissionForStaffRoute(method, pathname) {
   if (pathname === "/audit-logs" || pathname === "/security-logins")
     return "staff.audit.read";
   if (pathname === "/system-status") return "staff.security.read";
+  if (pathname === "/me" || pathname === "/change-password")
+    return "staff.access";
   if (/^\/portal-(?:users|preview|agreements)(?:\/|$)/.test(pathname))
     return "staff.portal.manage";
   if (/^\/quotes\/[^/]+\/convert$/.test(pathname))

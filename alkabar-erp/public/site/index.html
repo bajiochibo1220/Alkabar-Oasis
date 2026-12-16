@@ -1159,6 +1159,14 @@
       :root[data-theme="light"] .back-top { background:#fff; color:#c44a0a; }
       @media(max-width:1420px) { .theme-toggle { width:auto; min-width:78px; padding:0 10px; border-radius:999px; } }
       @media(max-width:1050px) { html,body { min-height:100%; overflow-x:clip; } body { -webkit-overflow-scrolling:touch; } }
+      .password-field { position:relative; display:block; width:100%; }
+      .password-field input { padding-right:48px; }
+      .password-toggle { position:absolute; top:50%; right:7px; display:grid; place-items:center; width:34px; height:34px; padding:0; border:0; border-radius:6px; background:transparent; color:var(--mu); transform:translateY(-50%); cursor:pointer; }
+      .password-toggle:hover,.password-toggle:focus-visible { color:var(--ac); outline:2px solid color-mix(in srgb,var(--ac) 50%,transparent); }
+      .password-toggle svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+      .submit-spinner { display:inline-block; width:14px; height:14px; margin-right:8px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; vertical-align:-2px; animation:submit-spin .7s linear infinite; }
+      @keyframes submit-spin { to { transform:rotate(360deg); } }
+      button:disabled { opacity:.72; cursor:wait; }
     </style>
   </head>
   <body>
@@ -1258,6 +1266,51 @@
           tok = null;
         }
         return !!tok;
+      }
+      function installPasswordVisibility() {
+        let nextPasswordId = 0;
+        const enhance = (root) => {
+          const inputs = root.matches?.('input[type="password"]')
+            ? [root]
+            : root.querySelectorAll?.('input[type="password"]') || [];
+          for (const input of inputs) {
+            if (input.dataset.passwordToggle) continue;
+            input.dataset.passwordToggle = "true";
+            if (!input.id) input.id = `site-password-${++nextPasswordId}`;
+            const wrapper = document.createElement("span");
+            wrapper.className = "password-field";
+            input.parentNode.insertBefore(wrapper, input);
+            wrapper.append(input);
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "password-toggle";
+            button.dataset.passwordToggleButton = "true";
+            button.setAttribute("aria-controls", input.id);
+            button.setAttribute("aria-label", "Show password");
+            button.title = "Show password";
+            button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"></path><circle cx="12" cy="12" r="2.5"></circle></svg>';
+            wrapper.append(button);
+          }
+        };
+        enhance(document.body);
+        new MutationObserver((changes) => {
+          for (const change of changes)
+            for (const node of change.addedNodes)
+              if (node.nodeType === Node.ELEMENT_NODE) enhance(node);
+        }).observe(document.body, { childList: true, subtree: true });
+        document.addEventListener("click", (event) => {
+          const button = event.target.closest("[data-password-toggle-button]");
+          if (!button) return;
+          const input = document.getElementById(button.getAttribute("aria-controls"));
+          if (!input) return;
+          const visible = input.type === "password";
+          input.type = visible ? "text" : "password";
+          button.setAttribute("aria-label", visible ? "Hide password" : "Show password");
+          button.title = visible ? "Hide password" : "Show password";
+          button.innerHTML = visible
+            ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"></path><circle cx="12" cy="12" r="2.5"></circle><path d="m4 4 16 16"></path></svg>'
+            : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"></path><circle cx="12" cy="12" r="2.5"></circle></svg>';
+        });
       }
       const two = (l, h, p) =>
         `<div class="two"><div><div class="lab">${l}</div><h2>${esc(h)}</h2></div><p>${esc(p)}</p></div>`;
@@ -1719,6 +1772,13 @@
           render();
         },
         async login() {
+          const button = document.querySelector('[data-a="login"]');
+          const idleLabel = button?.textContent || "Log in";
+          if (button) {
+            button.disabled = true;
+            button.setAttribute("aria-busy", "true");
+            button.innerHTML = '<span class="submit-spinner" aria-hidden="true"></span>Signing in…';
+          }
           try {
             const d = await api("/portal/login", {
               m: "POST",
@@ -1729,6 +1789,12 @@
             location.hash = "portal";
           } catch (e) {
             show(e.message);
+          } finally {
+            if (button?.isConnected) {
+              button.disabled = false;
+              button.removeAttribute("aria-busy");
+              button.textContent = idleLabel;
+            }
           }
         },
         async reg() {
@@ -1806,6 +1872,7 @@
       document.addEventListener("change", (e) => { if(e.target.matches("[data-summary]")) updateBookingSummary(); });
       $("#bg").onclick = () => setMenuOpen(!B.contains("menu"));
       try { setTheme(localStorage.getItem("alkabar-theme") === "light" ? "light" : "dark", false); } catch { setTheme("dark", false); }
+      installPasswordVisibility();
       addEventListener("resize", () => { if (innerWidth > 1050 && B.contains("menu")) setMenuOpen(false); });
       addEventListener("hashchange", render);
       apply();
