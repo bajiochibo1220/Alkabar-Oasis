@@ -734,14 +734,11 @@
         .top { position:sticky; min-height:64px; padding:0 12px; gap:8px; }
         .tool-strip { top:calc(env(safe-area-inset-top,0px) + 64px); }
         .brand { order:1; font-size:16px; }
-        .global-search { order:2; flex:0 1 200px; margin-left:auto; }
-        #quick-action { order:3; }
-        .top>.sp { order:4; flex:1; }
+        #quick-action { order:2; }
+        .header-actions { order:3; margin-left:auto; }
+        #nav-toggle { order:4; margin-left:0; }
+        #nav { order:5; }
         #who { display:none; }
-        #theme-toggle { order:5; }
-        #logout-button { order:6; }
-        #nav-toggle { order:7; margin-left:0; }
-        #nav { order:8; }
         .mb { display:grid; place-items:center; }
         #nav { position:fixed; top:0; left:-12px; bottom:0; width:min(86vw,360px); padding:calc(76px + env(safe-area-inset-top,0px)) 16px calc(28px + env(safe-area-inset-bottom,0px)); border-right:1px solid var(--bd); box-shadow:16px 0 50px #0003; transform:translateX(-105%); transition:transform .25s ease; z-index:60; overflow-y:auto; }
         body.open #nav { transform:translateX(0); }
@@ -820,14 +817,15 @@
         #nav>a,.dl { padding-left:5px; padding-right:5px; font-size:12px!important; }
       }
       .tool-strip { position:sticky; top:calc(env(safe-area-inset-top,0px) + 58px); z-index:39; min-height:48px; display:flex; align-items:center; gap:12px; padding:5px clamp(14px,2.1vw,30px); background:var(--card); border-bottom:1px solid var(--bd); }
-      .tool-strip .global-search { flex:0 1 420px; min-width:180px; }
+      .tool-strip .global-search { flex:1 1 320px; min-width:180px; }
       .tool-strip .global-search input { height:34px; margin:0; border-color:var(--bd); background:var(--bg); color:var(--tx); }
       .tool-strip .global-search input::placeholder { color:var(--mu); }
       .tool-strip .global-search button { height:34px; border-color:var(--bd); color:var(--mu); }
-      .tool-strip .sp { flex:1; }
       .tool-strip .b { min-height:34px; padding:6px 14px; }
       .tool-strip .ic { width:34px; height:34px; border-color:var(--bd); color:var(--mu); }
       .tool-strip #who { color:var(--tx); opacity:1!important; }
+      .header-actions { display:flex; align-items:center; gap:5px; flex:none; }
+      .toolbar-actions { display:flex; align-items:center; gap:7px; flex:none; }
       main { width:100%; max-width:none; padding:16px clamp(14px,1.6vw,24px) 36px; }
       h1 { font:700 clamp(22px,1.9vw,28px)/1.2 system-ui,-apple-system,Segoe UI,sans-serif; margin-bottom:8px; }
       h2 { font-size:15px; }
@@ -1051,11 +1049,11 @@
       .client-preview-toolbar h2 { font-size:16px!important; }
       .client-preview-metric b { font-size:19px!important; }
       small { font-size:12px!important; }
-      .tool-actions { display:flex; align-items:center; gap:5px; flex:none; }
       .tool-menu-host { position:relative; flex:none; }
-      .tool-actions .ic { display:grid; place-items:center; width:34px; height:34px; padding:0; border-radius:8px; }
-      .tool-actions .ic svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
-      .tool-actions .profile-trigger { width:36px; border-radius:50%; border-color:var(--bd); background:var(--navy); color:#fff; font-size:12px; font-weight:800; }
+      .header-actions .ic { display:grid; place-items:center; width:34px; height:34px; padding:0; border-radius:8px; }
+      .header-actions .ic svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+      .header-actions .profile-trigger { width:36px; border-radius:50%; border-color:#ffffff55; background:#ffffff18; color:#fff; }
+      .profile-trigger svg { width:20px!important; height:20px!important; }
       .header-menu { position:absolute; top:calc(100% + 10px); right:0; z-index:90; width:min(340px,calc(100vw - 24px)); padding:12px; border:1px solid var(--bd); border-radius:12px; background:var(--card); color:var(--tx); box-shadow:0 18px 48px #08101f36; }
       .header-menu h2 { margin:2px 6px 10px; font-size:14px; }
       .header-menu-head { display:flex; align-items:center; gap:10px; padding:4px 6px 12px; border-bottom:1px solid var(--bd); margin-bottom:6px; }
@@ -1087,20 +1085,29 @@
         .tool-strip>.sp,.tool-strip>#who { display:none!important; }
         .tool-strip .global-search { order:0; flex:1 1 100%; min-width:0; }
         #files-shortcut { order:1; }
-        .tool-actions { order:2; gap:3px; margin-left:auto; }
-        .tool-actions .ic { width:30px; height:30px; }
-        .tool-actions .profile-trigger { width:31px; }
+        .toolbar-actions { order:2; gap:4px; margin-left:auto; }
+        .toolbar-actions .ic { width:30px; height:30px; }
+        .header-actions { gap:3px; }
+        .header-actions .ic { width:30px; height:30px; }
+        .header-actions .profile-trigger { width:31px; }
         .header-menu { top:calc(100% + 7px); }
         .top { justify-content:space-between; gap:6px; }
         .top .brand { position:static; left:auto; order:1; flex:1; max-width:110px; transform:none; font-size:13px; }
         .top .brand img { height:32px; }
         #nav-toggle { order:0; flex:0 0 32px; width:32px; height:32px; }
         #quick-action { order:2; flex:0 0 32px; width:32px; height:32px; }
+        .header-actions { order:3; margin-left:0; }
         #nav { left:0; width:min(86vw,340px); padding:calc(70px + env(safe-area-inset-top,0px)) 14px calc(24px + env(safe-area-inset-bottom,0px)); }
         .nav-group>.nav-nested { display:none; position:static; min-width:0; padding:0 0 4px 10px; border:0; border-radius:0; box-shadow:none; background:transparent; }
         .nav-group.open>.nav-nested { display:block; }
         .nav-group-label { min-height:40px; padding:9px 10px; border-radius:7px; color:#d5cfe2; font-size:11px; }
         .nav-nested a { padding:10px!important; border-radius:7px; }
+      }
+      @media(max-width:360px) {
+        .header-actions { gap:2px; }
+        .header-actions .ic,.header-actions .profile-trigger { width:28px; height:28px; }
+        .header-actions .ic svg { width:15px; height:15px; }
+        .top .brand { max-width:76px; }
       }
       @media(max-width:860px) {
         .nav-group>.nav-nested { display:none; position:static; min-width:0; padding:0 0 4px 10px; border:0; border-radius:0; box-shadow:none; background:transparent; }
@@ -1151,32 +1158,13 @@
         ></a>
         <nav id="nav"></nav>
         <button class="ic" id="quick-action" onclick="A.quickAction()" aria-label="Open a new job file" title="Open a new job file">＋</button>
-        <button class="ic mb" id="nav-toggle" onclick="A.toggleNav()" aria-label="Open navigation menu" aria-controls="nav" aria-expanded="false">☰</button>
-      </header>
-      <div class="tool-strip">
-        <span id="who"></span>
-        <span class="sp"></span>
-        <form class="global-search" role="search" aria-label="Global file search" onsubmit="A.globalSearch(event)">
-          <input id="erp-global-search" type="search" placeholder="Search files, B/L, containers" aria-label="Search files, bills of lading, and containers" />
-          <button type="submit" aria-label="Search">⌕</button>
-        </form>
-        <a class="b" id="files-shortcut" href="#files">Files</a>
-        <div class="tool-actions" aria-label="ERP tools">
+        <div class="header-actions" aria-label="Header tools">
           <button class="ic" id="help-button" onclick="A.openSupport()" aria-label="Help and support" title="Help and support">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.8 9a2.3 2.3 0 1 1 3.8 1.7c-.9.7-1.6 1-1.6 2.3"></path><path d="M12 16.5h.01"></path></svg>
           </button>
           <button class="ic" id="fullscreen-button" onclick="A.toggleFullscreen()" aria-label="Enter full screen" title="Enter full screen">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"></path></svg>
           </button>
-          <div class="tool-menu-host">
-            <button class="ic" id="notifications-button" onclick="A.toggleHeaderMenu('notifications-menu')" aria-label="Notifications" title="Notifications" aria-expanded="false" aria-controls="notifications-menu">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"></path></svg>
-            </button>
-            <div class="header-menu" id="notifications-menu" hidden>
-              <h2>Notifications</h2>
-              <p class="header-menu-empty">You’re all caught up. New workspace notifications will appear here.</p>
-            </div>
-          </div>
           <div class="tool-menu-host">
             <button class="ic" id="apps-button" onclick="A.toggleHeaderMenu('apps-menu')" aria-label="Open apps" title="Open apps" aria-expanded="false" aria-controls="apps-menu">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>
@@ -1187,15 +1175,37 @@
             </div>
           </div>
           <div class="tool-menu-host">
-            <button class="ic profile-trigger" id="profile-button" onclick="A.toggleHeaderMenu('profile-menu')" aria-label="Open profile menu" title="Profile" aria-expanded="false" aria-controls="profile-menu"><span id="profile-initials">A</span></button>
+            <button class="ic profile-trigger" id="profile-button" onclick="A.toggleHeaderMenu('profile-menu')" aria-label="Open profile menu" title="Profile" aria-expanded="false" aria-controls="profile-menu">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path></svg>
+            </button>
             <div class="header-menu" id="profile-menu" hidden>
-              <div class="header-menu-head"><span class="ic profile-trigger" aria-hidden="true"><span id="profile-menu-initials">A</span></span><div><strong id="profile-menu-name">Staff account</strong><small id="profile-menu-role">Staff</small></div></div>
+              <div class="header-menu-head"><span class="ic profile-trigger" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path></svg></span><div><strong id="profile-menu-name">Staff account</strong><small id="profile-menu-role">Staff</small></div></div>
               <button class="header-menu-item" onclick="A.showProfile()"><span>♙</span>My Profile</button>
               <button class="header-menu-item" onclick="A.showChangePassword()"><span>⚿</span>Change Password</button>
               <button class="header-menu-item" onclick="A.toggleHeaderMenu('notifications-menu')"><span>♧</span>Notifications</button>
               <button class="header-menu-item" onclick="A.openEmployeePortal()"><span>▣</span>Employee Portal</button>
               <button class="header-menu-item" onclick="A.openSupport()"><span>?</span>Help &amp; Support</button>
               <button class="header-menu-item" onclick="A.logout()"><span>↪</span>Logout</button>
+            </div>
+          </div>
+        </div>
+        <button class="ic mb" id="nav-toggle" onclick="A.toggleNav()" aria-label="Open navigation menu" aria-controls="nav" aria-expanded="false">☰</button>
+      </header>
+      <div class="tool-strip">
+        <span id="who"></span>
+        <form class="global-search" role="search" aria-label="Global file search" onsubmit="A.globalSearch(event)">
+          <input id="erp-global-search" type="search" placeholder="Search files, B/L, containers" aria-label="Search files, bills of lading, and containers" />
+          <button type="submit" aria-label="Search">⌕</button>
+        </form>
+        <a class="b" id="files-shortcut" href="#files">Files</a>
+        <div class="toolbar-actions" aria-label="Other toolbar actions">
+          <div class="tool-menu-host">
+            <button class="ic" id="notifications-button" onclick="A.toggleHeaderMenu('notifications-menu')" aria-label="Notifications" title="Notifications" aria-expanded="false" aria-controls="notifications-menu">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"></path></svg>
+            </button>
+            <div class="header-menu" id="notifications-menu" hidden>
+              <h2>Notifications</h2>
+              <p class="header-menu-empty">You’re all caught up. New workspace notifications will appear here.</p>
             </div>
           </div>
           <button class="ic" id="theme-toggle" onclick="A.theme()" aria-label="Toggle light and dark mode" title="Toggle light and dark mode">◐</button>
@@ -4391,8 +4401,6 @@ ${values.map(rowXml).join("\n")}
         if (U) {
           const initials = String(U.name || "Staff").trim().split(/\s+/).slice(0, 2)
             .map((part) => part[0] || "").join("").toUpperCase();
-          $("#profile-initials").textContent = initials || "S";
-          $("#profile-menu-initials").textContent = initials || "S";
           $("#profile-menu-name").textContent = U.name || "Staff account";
           $("#profile-menu-role").textContent = staffRoleLabel(U.role);
           const avatar = document.createElement("span");

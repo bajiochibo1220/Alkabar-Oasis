@@ -267,8 +267,17 @@ with sync_playwright() as playwright:
         assert "OPERATIONS CONTROL TOWER" in page.inner_text("body"), f"ERP dashboard did not load: {page.inner_text('body')}"
         for control in ("#help-button", "#fullscreen-button", "#notifications-button", "#apps-button", "#profile-button", "#logout-button"):
             assert page.locator(control).is_visible(), f"ERP toolbar control {control} is not visible at {name} viewport"
+        header_box = page.locator(".top").bounding_box()
+        for control in ("#help-button", "#fullscreen-button", "#apps-button", "#profile-button"):
+            control_box = page.locator(control).bounding_box()
+            assert page.locator(control).evaluate("e => e.closest('.top') !== null"), f"{control} is not aligned in the ERP header"
+            assert header_box and control_box and header_box["y"] <= control_box["y"] and control_box["y"] + control_box["height"] <= header_box["y"] + header_box["height"], f"{control} falls outside the ERP header card"
+        assert page.locator("#profile-button svg").count() == 1, "Profile control should use a generic user icon instead of initials"
+        assert page.locator("#profile-button").inner_text().strip() == "", "Profile control still displays a name abbreviation"
         logout_box = page.locator("#logout-button").bounding_box()
         assert logout_box and logout_box["x"] >= 0 and logout_box["x"] + logout_box["width"] <= viewport["width"], f"ERP logout control overflows the {name} viewport"
+        search_box = page.locator("#erp-global-search").bounding_box()
+        assert search_box and search_box["width"] >= 180, "Global search does not expand into the available toolbar space"
         page.set_viewport_size({"width": 1280, "height": 800})
         assert page.locator("#logout-button").is_visible(), "ERP logout control is not visible on a smaller laptop viewport"
         small_laptop_logout_box = page.locator("#logout-button").bounding_box()
@@ -299,6 +308,11 @@ with sync_playwright() as playwright:
         assert page.locator("#header-dialog").is_visible() and "Help & Support" in page.locator("#header-dialog").inner_text(), "Help control did not open support details"
         page.locator("#header-dialog").get_by_role("button", name="Close").click()
         if name == "mobile":
+            page.set_viewport_size({"width": 320, "height": 740})
+            for control in ("#help-button", "#fullscreen-button", "#apps-button", "#profile-button", "#nav-toggle"):
+                control_box = page.locator(control).bounding_box()
+                assert page.locator(control).is_visible() and control_box and control_box["x"] >= 0 and control_box["x"] + control_box["width"] <= 320, f"{control} is clipped at 320px"
+            page.set_viewport_size(viewport)
             page.locator("#nav-toggle").click()
             page.wait_for_timeout(300)
             page.locator("#nav .dl").nth(2).click()
