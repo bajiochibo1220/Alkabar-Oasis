@@ -1,4 +1,4 @@
-# Bilateral Semite ERP Implementation Plan
+# Alkabar Oasis ERP Implementation Plan
 
 **Project**: Alkabar ERP
 
@@ -12,13 +12,13 @@
 - **Database**: PostgreSQL with transaction-scoped portal roles and row-level security
 - **Key Dependencies**: pg, Zod, JWT, argon2, cookie-parser, Helmet
 - **Source input**: `.github/modernize/assessment/reports/report-20261212095011/report.json`
-- **Specification input**: `C:\Users\Khalyne\Downloads\Bilateral_Semite_ERP_Specification (1).pdf`
+- **Specification input**: approved eight-module ERP specification
 
 ---
 
 ## Overview
 
-Implement the eight-module Bilateral Semite ERP specification as additive capabilities in the existing Alkabar ERP, preserving current routes, data, website behavior, staff workflows, and portal behavior. The implementation adds:
+Implement the eight-module Alkabar Oasis ERP specification as additive capabilities in the existing application, preserving current routes, data, website behavior, staff workflows, and portal behavior. The implementation adds:
 
 - strict staff RBAC and immutable governance records
 - reusable entity/master-data roles

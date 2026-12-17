@@ -30,7 +30,7 @@ async function withServer(app, run) {
   }
 }
 
-describe("Bilateral Semite ERP post-migration integration contract", () => {
+describe("Alkabar Oasis ERP post-migration integration contract", () => {
   it("uses the frozen baseline and synthetic fixtures without changing them", async () => {
     const spec = await read(".github/modernize/bilateral-semite-erp/test-cases/test-cases.md");
     const fixtures = JSON.parse(await read(
@@ -62,6 +62,7 @@ describe("Bilateral Semite ERP post-migration integration contract", () => {
       "016_admin_security.sql", "017_system_master_data.sql",
       "018_operations_management.sql", "019_crm_portal_preview.sql",
       "020_finance_foundations.sql", "021_hr.sql",
+      "028_portal_preview_job_file_access.sql",
     ];
     for (const name of added) {
       const sql = await read(`db/migrations/${name}`);
@@ -81,6 +82,12 @@ describe("Bilateral Semite ERP post-migration integration contract", () => {
     expect(finance).toContain("INSERT INTO finance_receivables");
     expect(finance).toContain("ON CONFLICT (invoice_id) DO NOTHING");
     expect(finance).not.toMatch(/DROP\s+TABLE|TRUNCATE|DELETE\s+FROM/i);
+
+    const previewAccess = await read("db/migrations/028_portal_preview_job_file_access.sql");
+    expect(previewAccess).toContain("GRANT SELECT (");
+    expect(previewAccess).toContain("ALTER TABLE job_files ENABLE ROW LEVEL SECURITY");
+    expect(previewAccess).toContain("current_setting('app.customer_id', true)");
+    expect(previewAccess).not.toMatch(/GRANT\s+SELECT\s+ON\s+job_files/i);
   });
 
   it("preserves staff RBAC boundaries on API domains and report exports", async () => {

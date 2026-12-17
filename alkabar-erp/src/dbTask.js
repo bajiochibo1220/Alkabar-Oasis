@@ -40,6 +40,7 @@ const tasks = {
   "migrate:system-entity-role-details": "db/migrations/025_system_entity_role_details.sql",
   "migrate:staff-mfa-tracking": "db/migrations/026_staff_mfa_tracking_fields.sql",
   "migrate:portal-invitation-password-setup": "db/migrations/027_portal_invitation_password_setup.sql",
+  "migrate:portal-preview-job-file-access": "db/migrations/028_portal_preview_job_file_access.sql",
 };
 const task = process.argv[2];
 if (!tasks[task])
@@ -63,6 +64,7 @@ try {
     sql += `\n${await readFile(path.join(root, tasks["migrate:system-entity-role-details"]), "utf8")}`;
     sql += `\n${await readFile(path.join(root, tasks["migrate:staff-mfa-tracking"]), "utf8")}`;
     sql += `\n${await readFile(path.join(root, tasks["migrate:portal-invitation-password-setup"]), "utf8")}`;
+    sql += `\n${await readFile(path.join(root, tasks["migrate:portal-preview-job-file-access"]), "utf8")}`;
   }
   const quoteSeed =
     task === "seed"

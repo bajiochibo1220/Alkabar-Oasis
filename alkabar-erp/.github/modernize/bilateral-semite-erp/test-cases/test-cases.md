@@ -1,7 +1,7 @@
 # Alkabar ERP — Frozen Pre-Modernization Behavior Baseline
 
 **Freeze date:** 2026-12-12  
-**Scope:** Existing Alkabar ERP / public site / client portal before Bilateral Semite ERP modernization  
+**Scope:** Existing Alkabar ERP / public site / client portal before the Alkabar Oasis ERP modernization
 **Snapshot source:** Temporary project snapshot created before source review; baseline analysis and existing tests were run from that snapshot.  
 **Fixture policy:** All values in `testdata/` are synthetic. Do not use production credentials or connect to a live database for these cases.
 

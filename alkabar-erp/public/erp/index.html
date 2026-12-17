@@ -1136,6 +1136,8 @@
         <p id="mfa-email" class="mu"></p>
         <label>6-digit sign-in code</label>
         <input id="mfa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" onkeydown="if(event.key==='Enter')A.verifyLogin();" />
+        <p id="mfa-resend-countdown" class="mu" role="status" aria-live="polite"></p>
+        <button class="b l" id="staff-mfa-resend-button" type="button" disabled onclick="A.resendLoginCode()">Resend code</button>
         <button class="b" id="staff-mfa-button" onclick="A.verifyLogin()">Verify and sign in</button>
         <button class="b l" style="margin-left:6px" onclick="A.cancelMfa()">Back</button>
         <p id="mfa-message" class="neg"></p>
@@ -1272,7 +1274,9 @@
         delaySearch = "",
         delaySeverity = "",
         kraEstimate = null,
-        mfaChallengeId = "";
+        mfaChallengeId = "",
+        mfaResendAt = 0,
+        mfaCountdownTimer = null;
       const $ = (s) => document.querySelector(s),
         v = (id) => ($("#" + id) || {}).value || "",
         ck = (id) => !!($("#" + id) || {}).checked;
@@ -1411,6 +1415,32 @@
         button.removeAttribute("aria-busy");
         button.textContent = button.dataset.idleLabel || button.textContent;
         delete button.dataset.idleLabel;
+      }
+      function updateMfaCountdown() {
+        const button = $("#staff-mfa-resend-button");
+        const status = $("#mfa-resend-countdown");
+        if (!button || !status) return;
+        const remaining = Math.max(0, Math.ceil((mfaResendAt - Date.now()) / 1000));
+        button.disabled = remaining > 0;
+        status.textContent = remaining
+          ? `You can resend a code in ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}.`
+          : "You can request a new code now.";
+        if (!remaining && mfaCountdownTimer) {
+          clearInterval(mfaCountdownTimer);
+          mfaCountdownTimer = null;
+        }
+      }
+      function startMfaCountdown(resendAt) {
+        if (mfaCountdownTimer) clearInterval(mfaCountdownTimer);
+        const parsed = Date.parse(resendAt);
+        mfaResendAt = Number.isFinite(parsed) ? parsed : Date.now() + 120000;
+        updateMfaCountdown();
+        mfaCountdownTimer = setInterval(updateMfaCountdown, 250);
+      }
+      function clearMfaCountdown() {
+        if (mfaCountdownTimer) clearInterval(mfaCountdownTimer);
+        mfaCountdownTimer = null;
+        mfaResendAt = 0;
       }
       function installPasswordVisibility() {
         let nextPasswordId = 0;
@@ -2004,7 +2034,7 @@ ${tbl(["Customer","Agreement","Category","Currency","Effective dates","Status","
               activity: "Recent Operational Activity",
             })[ops.view];
           const operationTable = `<div class="sc"><table class="tower-table"><thead><tr>${headers[ops.view].map((label) => `<th>${esc(label)}</th>`).join("")}</tr></thead><tbody>${rows[ops.view].join("") || `<tr><td colspan="${headers[ops.view].length}" class="mu">Nothing here yet.</td></tr>`}</tbody></table></div>`;
-          return `<section class="c tower-hero"><div><div id="eat-date-label" class="mu tower-date-label">${esc(dateLabel)} · BILATERAL SEMITE OPERATIONS CONTROL TOWER</div><h1>${esc(greeting)}, ${esc(U?.name||"Team")}</h1><p class="mu tower-context"><span class="tower-role">${esc(staffRoleLabel(U?.role))}</span> · Multi-corridor transit · Mombasa → Malaba → Kampala + Port, CFS &amp; Shipping Line Clocks</p></div><div><div class="tower-clock" aria-live="polite"><span id="eat-clock">${esc(eatClockTime())}</span></div><span class="tower-clock-zone">EAT · UTC+3</span><p style="margin:7px 0 0"><a class="b" href="#files">Open New Job</a></p></div></section>
+          return `<section class="c tower-hero"><div><div id="eat-date-label" class="mu tower-date-label">${esc(dateLabel)} · ALKABAR OASIS OPERATIONS CONTROL TOWER</div><h1>${esc(greeting)}, ${esc(U?.name||"Team")}</h1><p class="mu tower-context"><span class="tower-role">${esc(staffRoleLabel(U?.role))}</span> · Multi-corridor transit · Mombasa → Malaba → Kampala + Port, CFS &amp; Shipping Line Clocks</p></div><div><div class="tower-clock" aria-live="polite"><span id="eat-clock">${esc(eatClockTime())}</span></div><span class="tower-clock-zone">EAT · UTC+3</span><p style="margin:7px 0 0"><a class="b" href="#files">Open New Job</a></p></div></section>
 <section class="c"><div class="row" style="flex-wrap:wrap"><b>Needs attention today</b><a class="b s d" href="#operations-delays">Delays &amp; holds</a><a class="b s d" href="#finance-receivables">Overdue / open invoices (${esc(d.unpaid || 0)})</a><a class="b s l" href="#missing-documents">Missing documents</a><a class="b s l" href="#portal-approvals">Pending portal approvals (${esc(d.pending_users || 0)})</a></div></section>
 <section class="c"><div class="tower-shortcuts"><span class="tower-summary-title">SHORTCUTS:</span><a class="b s l" href="#files">All Files (${d.total_files})</a><a class="b s l" href="#shipment-tracking">Port Board</a><a class="b s l" href="#shipment-tracking">CFS Yard Board</a><a class="b s l" href="#operations-delays">Delays &amp; Holds</a><a class="b s l" href="#finance-estimates">Pending Estimates</a><a class="b s l" href="#missing-documents">Missing Docs</a></div></section>
 <section class="c tower-summary"><div class="tower-summary-heading"><div><span class="tower-summary-title">▱ FILES STATISTICS</span><span class="tower-summary-caption">Consignment files overview &amp; breakdown by file type</span></div><a class="b s l" href="#files">View All Files →</a></div><div class="cards tower-kpis">
@@ -2752,7 +2782,7 @@ ${tbl(["Company","Contact","Source","Est. Value","Status","Assigned to","Actions
               const clock = $("#eat-clock");
               if (clock) clock.textContent = eatClockTime();
               const date = $("#eat-date-label");
-              if (date) date.textContent = `${eatDate(new Date(), { dateOnly: true }).toUpperCase()} · BILATERAL SEMITE OPERATIONS CONTROL TOWER`;
+              if (date) date.textContent = `${eatDate(new Date(), { dateOnly: true }).toUpperCase()} · ALKABAR OASIS OPERATIONS CONTROL TOWER`;
             }, 1000);
         } catch (e) {
           m.innerHTML = `<div class="c neg">${esc(e.message)}</div>`;
@@ -3712,6 +3742,7 @@ ${values.map(rowXml).join("\n")}
               $("#mfa-email").textContent = `Enter the code sent to ${d.masked_email || "your work email"}.`;
               $("#login > .c").hidden = true;
               $("#mfa-box").hidden = false;
+              startMfaCountdown(d.resend_at);
               $("#mfa-code").focus();
               return;
             }
@@ -3749,6 +3780,7 @@ ${values.map(rowXml).join("\n")}
             sessionStorage.setItem("st", T);
             sessionStorage.setItem("su", JSON.stringify(d));
             $("#mfa-box").hidden = true;
+            clearMfaCountdown();
             start();
           } catch (e) {
             $("#mfa-message").textContent = e.message;
@@ -3756,8 +3788,34 @@ ${values.map(rowXml).join("\n")}
             setButtonLoading(button, false);
           }
         },
+        async resendLoginCode() {
+          if (!mfaChallengeId || Date.now() < mfaResendAt) return;
+          const button = $("#staff-mfa-resend-button");
+          $("#mfa-message").textContent = "";
+          setButtonLoading(button, true, "Sending…");
+          try {
+            const r = await fetch("/api/staff/resend-login-code", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ challenge_id: mfaChallengeId }),
+            });
+            const d = await r.json();
+            if (!r.ok) throw new Error(d.error || "Could not resend the sign-in code");
+            mfaChallengeId = d.challenge_id;
+            $("#mfa-email").textContent = `A new code was sent to ${d.masked_email || "your work email"}.`;
+            $("#mfa-code").value = "";
+            $("#mfa-code").focus();
+            startMfaCountdown(d.resend_at);
+          } catch (e) {
+            $("#mfa-message").textContent = e.message;
+          } finally {
+            setButtonLoading(button, false);
+            updateMfaCountdown();
+          }
+        },
         cancelMfa() {
           mfaChallengeId = "";
+          clearMfaCountdown();
           $("#mfa-box").hidden = true;
           $("#login > .c").hidden = false;
           $("#mfa-code").value = "";

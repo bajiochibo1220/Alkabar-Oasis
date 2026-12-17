@@ -329,8 +329,8 @@ app.use(
         scriptSrcAttr: ["'unsafe-inline'"],
         styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
         fontSrc: ["https://fonts.gstatic.com"],
-        imgSrc: ["'self'", "data:", "https://images.unsplash.com", "https://bilateralcontainerdepot.com", "https://www.bilateralcontainerdepot.com", "https://res.cloudinary.com"],
-        mediaSrc: ["'self'", "https://bilateralcontainerdepot.com", "https://www.bilateralcontainerdepot.com", "https://res.cloudinary.com"],
+        imgSrc: ["'self'", "data:", "https://images.unsplash.com", "https://alkabaroasis.com", "https://www.alkabaroasis.com", "https://res.cloudinary.com"],
+        mediaSrc: ["'self'", "https://alkabaroasis.com", "https://www.alkabaroasis.com", "https://res.cloudinary.com"],
         frameSrc: ["'self'", "https://www.google.com", "https://maps.google.com"],
         connectSrc: ["'self'", "https://api.cloudinary.com", "https://verify.twilio.com"],
         upgradeInsecureRequests: null,
@@ -1315,10 +1315,17 @@ staff.post(
       );
       challenge = await client.query(
         `INSERT INTO staff_mfa_challenges(staff_user_id,code_hash,expires_at)
-         VALUES ($1,$2,now()+interval '10 minutes') RETURNING id`,
+         VALUES ($1,$2,now()+interval '2 minutes') RETURNING id`,
         [u.id, codeHash],
       );
-      await mail(u.email, "Your AlKabar staff sign-in code", `Your sign-in code is ${code}. It expires in 10 minutes.`);
+      await mail(u.email, "Your Alkabar Oasis staff sign-in code", `Your sign-in code is ${code}. It expires in 2 minutes.`);
+      challenge = await client.query(
+        `UPDATE staff_mfa_challenges
+         SET created_at=now(),expires_at=now()+interval '2 minutes'
+         WHERE id=$1
+         RETURNING id,created_at+interval '2 minutes' AS resend_at`,
+        [challenge.rows[0].id],
+      );
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK");
@@ -1330,7 +1337,103 @@ staff.post(
       client.release();
     }
     await recordLogin(req, "staff", u.id, b.email, "mfa_required");
-    res.json({ mfa_required: true, challenge_id: challenge.rows[0].id, masked_email: u.email.replace(/^([^@]{2}).*(@.*)$/, "$1***$2") });
+    res.json({ mfa_required: true, challenge_id: challenge.rows[0].id, masked_email: u.email.replace(/^([^@]{2}).*(@.*)$/, "$1***$2"), resend_at: challenge.rows[0].resend_at });
+  }),
+);
+staff.post(
+  "/resend-login-code",
+  limiter(5, 15),
+  h(async (req, res) => {
+    const { challenge_id } = z
+      .object({ challenge_id: z.string().uuid() })
+      .parse(req.body);
+    const client = await pool.connect();
+    let challenge;
+    let staffAccount;
+    try {
+      await client.query("BEGIN");
+      const previous = (
+        await client.query(
+          `SELECT id,staff_user_id,created_at+interval '2 minutes' AS resend_at
+           FROM staff_mfa_challenges
+           WHERE id=$1 AND consumed_at IS NULL
+           FOR UPDATE`,
+          [challenge_id],
+        )
+      ).rows[0];
+      if (!previous) {
+        await client.query("ROLLBACK");
+        return res.status(401).json({ error: "The sign-in challenge is invalid or has expired." });
+      }
+      if (previous.resend_at > new Date()) {
+        await client.query("ROLLBACK");
+        return res.status(429).json({
+          error: "Wait until the two-minute timer ends before requesting another code.",
+          resend_at: previous.resend_at,
+        });
+      }
+      staffAccount = (
+        await client.query(
+          "SELECT id,email,active FROM staff_users WHERE id=$1 FOR UPDATE",
+          [previous.staff_user_id],
+        )
+      ).rows[0];
+      if (!staffAccount?.active) {
+        await client.query("ROLLBACK");
+        return res.status(401).json({ error: "Invalid email or password" });
+      }
+      const recent = (
+        await client.query(
+          `SELECT count(*)::int AS count
+           FROM staff_mfa_challenges
+           WHERE staff_user_id=$1 AND created_at>now()-interval '15 minutes'`,
+          [staffAccount.id],
+        )
+      ).rows[0].count;
+      if (recent >= 5) {
+        await client.query("ROLLBACK");
+        return res.status(429).json({ error: "Too many sign-in codes requested. Try again later." });
+      }
+      await client.query(
+        "UPDATE staff_mfa_challenges SET consumed_at=now() WHERE staff_user_id=$1 AND consumed_at IS NULL",
+        [staffAccount.id],
+      );
+      const code = String(crypto.randomInt(100000, 1000000));
+      const codeHash = await argon2.hash(code);
+      challenge = await client.query(
+        `INSERT INTO staff_mfa_challenges(staff_user_id,code_hash,expires_at)
+         VALUES ($1,$2,now()+interval '2 minutes') RETURNING id`,
+        [staffAccount.id, codeHash],
+      );
+      await mail(
+        staffAccount.email,
+        "Your Alkabar Oasis staff sign-in code",
+        `Your new sign-in code is ${code}. It expires in 2 minutes.`,
+      );
+      challenge = await client.query(
+        `UPDATE staff_mfa_challenges
+         SET created_at=now(),expires_at=now()+interval '2 minutes'
+         WHERE id=$1
+         RETURNING id,created_at+interval '2 minutes' AS resend_at`,
+        [challenge.rows[0].id],
+      );
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      if (!mailer || /Email delivery|Email.*not configured/i.test(error.message || "")) {
+        return res.status(503).json({ error: "Email-based two-step login is unavailable. Configure SMTP_URL and try again." });
+      }
+      throw error;
+    } finally {
+      client.release();
+    }
+    await recordLogin(req, "staff", staffAccount.id, staffAccount.email, "mfa_code_resent");
+    res.json({
+      mfa_required: true,
+      challenge_id: challenge.rows[0].id,
+      masked_email: staffAccount.email.replace(/^([^@]{2}).*(@.*)$/, "$1***$2"),
+      resend_at: challenge.rows[0].resend_at,
+    });
   }),
 );
 staff.post(
@@ -2509,9 +2612,9 @@ staff.get("/entities/:id", need(), h(async (req, res) => {
        CASE WHEN $2::boolean THEN e.operating_bank_account ELSE NULL END AS operating_bank_account,
        e.finance_approval_status,e.finance_approved_by,e.finance_approved_at,e.active,
        EXISTS(SELECT 1 FROM portal_users u WHERE u.entity_id=e.id AND u.status='active') AS portal_access,
-       COALESCE((SELECT jsonb_agg(jsonb_build_object('role_key',er.role_key,'name',er.name,'built_in',er.built_in)
+       COALESCE((SELECT jsonb_agg(jsonb_build_object('role_key',er.role_key,'name',er.name,'built_in',er.built_in) ORDER BY er.name)
                   FROM entity_role_assignments era JOIN entity_roles er ON er.role_key=era.role_key
-                  WHERE era.entity_id=e.id ORDER BY er.name), '[]'::jsonb) AS roles
+                  WHERE era.entity_id=e.id), '[]'::jsonb) AS roles
      FROM entities e WHERE e.id=$1`, [uuid.parse(req.params.id), canViewEntityBankAccount(req)]);
   if (!r.rowCount) return res.status(404).json({ error: "Entity not found" });
   res.json(r.rows[0]);

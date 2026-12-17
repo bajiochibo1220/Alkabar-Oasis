@@ -249,7 +249,7 @@ GRANT USAGE ON SCHEMA public TO portal_ro;
 
 GRANT SELECT ON milestone_stages TO portal_ro;
 GRANT SELECT (id,title) ON services TO portal_ro;
-GRANT SELECT (id, ref, file_type, bl_no, customer_id, route, carrier, vessel, commodity, stage, status, eta, opened_at) ON job_files TO portal_ro;
+GRANT SELECT (id, ref, file_type, workflow, bl_no, customer_id, route, carrier, vessel, commodity, stage, status, eta, opened_at) ON job_files TO portal_ro;
 GRANT SELECT (id, file_id, container_no, size_type, stage) ON work_orders TO portal_ro;
 GRANT SELECT (id, file_id, stage, public_note, occurred_at, visible_to_client) ON tracking_events TO portal_ro;
 GRANT SELECT (id, file_id, truck_plate, driver_name, driver_phone, status, last_location_text, last_lat, last_lng, progress_pct, last_ping_at, eta) ON trips TO portal_ro;

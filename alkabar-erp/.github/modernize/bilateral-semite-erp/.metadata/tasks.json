@@ -1,6 +1,6 @@
 {
   "$schema": "../../create-modernization-plan/tasks-schema.json",
-  "description": "Actionable implementation tasks for the Bilateral Semite ERP modules in the existing Alkabar ERP.",
+  "description": "Actionable implementation tasks for the Alkabar Oasis ERP modules.",
   "tasks": [
     {
       "type": "setupBaseline",
@@ -188,7 +188,7 @@
     }
   ],
   "metadata": {
-    "planName": "bilateral-semite-erp",
+    "planName": "alkabar-oasis-erp",
     "projectName": "Alkabar ERP",
     "language": "javascript",
     "createdAt": "2026-12-12T12:56:10.541+03:00",

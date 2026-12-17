@@ -1,5 +1,6 @@
 import json
 import os
+from datetime import datetime, timedelta, timezone
 from playwright.sync_api import sync_playwright
 
 SITE = open("public/site/index.html", encoding="utf-8").read()
@@ -59,6 +60,7 @@ FILE = {
 
 verify_calls = []
 mfa_calls = []
+staff_mfa_resend_calls = []
 profile_calls = []
 password_change_calls = []
 resend_calls = []
@@ -99,7 +101,10 @@ def api(route):
     if path == "/public/leads":
         return json_response({"ok": True}, 201)
     if path == "/staff/login":
-        return json_response({"mfa_required": True, "challenge_id": "22222222-2222-4222-8222-222222222222", "masked_email": "st***@example.com"})
+        return json_response({"mfa_required": True, "challenge_id": "22222222-2222-4222-8222-222222222222", "masked_email": "st***@example.com", "resend_at": (datetime.now(timezone.utc) + timedelta(minutes=2)).isoformat()})
+    if path == "/staff/resend-login-code":
+        staff_mfa_resend_calls.append(route.request.post_data_json)
+        return json_response({"mfa_required": True, "challenge_id": "33333333-3333-4333-8333-333333333333", "masked_email": "st***@example.com", "resend_at": (datetime.now(timezone.utc) + timedelta(minutes=2)).isoformat()})
     if path == "/staff/verify-login":
         mfa_calls.append(route.request.post_data_json)
         return json_response({"token": "staff-token", "name": "Edwin", "role": "admin"})
@@ -263,10 +268,21 @@ with sync_playwright() as playwright:
         }""")
         assert "Signing in" in login_progress["text"] and login_progress["busy"] == "true" and not login_progress["message"], "ERP sign-in progress is not shown on the button"
         page.wait_for_selector("#mfa-box:not([hidden])")
+        assert page.locator("#staff-mfa-resend-button").is_disabled(), "Staff can resend a sign-in code before the two-minute cooldown"
+        assert "You can resend a code in" in page.locator("#mfa-resend-countdown").inner_text(), "MFA resend countdown is not visible"
+        page.evaluate("""() => {
+          window.__originalDateNow = Date.now;
+          Date.now = () => window.__originalDateNow() + 121000;
+        }""")
+        page.wait_for_function("() => !document.querySelector('#staff-mfa-resend-button').disabled")
+        page.get_by_role("button", name="Resend code").click()
+        page.wait_for_function("() => document.querySelector('#mfa-email').textContent.includes('A new code was sent')")
+        assert staff_mfa_resend_calls[-1] == {"challenge_id": "22222222-2222-4222-8222-222222222222"}, "Resend did not use the active MFA challenge"
+        page.evaluate("() => { Date.now = window.__originalDateNow; }")
         page.fill("#mfa-code", "123456")
         page.get_by_role("button", name="Verify and sign in").click()
         page.wait_for_timeout(500)
-        assert mfa_calls[-1] == {"challenge_id": "22222222-2222-4222-8222-222222222222", "code": "123456"}
+        assert mfa_calls[-1] == {"challenge_id": "33333333-3333-4333-8333-333333333333", "code": "123456"}
         assert "OPERATIONS CONTROL TOWER" in page.inner_text("body"), f"ERP dashboard did not load: {page.inner_text('body')}"
         for control in ("#help-button", "#fullscreen-button", "#notifications-button", "#apps-button", "#profile-button", "#logout-button"):
             assert page.locator(control).is_visible(), f"ERP toolbar control {control} is not visible at {name} viewport"
