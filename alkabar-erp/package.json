@@ -39,7 +39,8 @@
     "db:migrate:event-recording-time": "node src/dbTask.js migrate:event-recording-time",
     "db:migrate:operations-delay-severity": "node src/dbTask.js migrate:operations-delay-severity",
     "db:migrate:system-entity-role-details": "node src/dbTask.js migrate:system-entity-role-details",
-    "db:migrate:staff-mfa-tracking": "node src/dbTask.js migrate:staff-mfa-tracking"
+    "db:migrate:staff-mfa-tracking": "node src/dbTask.js migrate:staff-mfa-tracking",
+    "db:migrate:portal-invitation-password-setup": "node src/dbTask.js migrate:portal-invitation-password-setup"
   },
   "dependencies": {
     "argon2": "^0.41.1",

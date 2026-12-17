@@ -121,6 +121,8 @@ def api(route):
         return json_response([{"id": "e1", "code": "CUS-1", "name": "Demo", "country": "KE"}])
     if path == "/staff/portal-users":
         return json_response([{"id": "u1", "name": "N", "email": "n@x.com", "phone": "1", "company_requested": "C", "email_verified_at": "2026-12-01"}])
+    if path == "/staff/system-status":
+        return json_response({"emailVerification": True, "smsVerification": True, "secureSiteUrl": True})
     if path == "/staff/leads":
         return json_response([])
     if path == "/staff/site" and route.request.method == "GET":
@@ -254,11 +256,12 @@ with sync_playwright() as playwright:
         login_progress = page.evaluate("""() => {
           A.login();
           return {
-            text: document.querySelector("#lm").textContent,
+            text: document.querySelector("#staff-login-button").innerText,
+            message: document.querySelector("#lm").textContent,
             busy: document.querySelector("#staff-login-button").getAttribute("aria-busy"),
           };
         }""")
-        assert "Signing in" in login_progress["text"] and login_progress["busy"] == "true", "ERP sign-in progress is not shown"
+        assert "Signing in" in login_progress["text"] and login_progress["busy"] == "true" and not login_progress["message"], "ERP sign-in progress is not shown on the button"
         page.wait_for_selector("#mfa-box:not([hidden])")
         page.fill("#mfa-code", "123456")
         page.get_by_role("button", name="Verify and sign in").click()

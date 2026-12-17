@@ -50,6 +50,7 @@ CREATE TABLE portal_users (           -- website clients; entity_id is set only 
   client_type_requested text,
   terms_accepted_at timestamptz,
   password_hash text NOT NULL,
+  password_setup_pending boolean NOT NULL DEFAULT false,
   entity_id uuid REFERENCES entities(id),
   status portal_status NOT NULL DEFAULT 'pending',
   email_verified_at timestamptz,

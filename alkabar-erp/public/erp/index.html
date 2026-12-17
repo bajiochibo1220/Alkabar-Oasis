@@ -2634,7 +2634,9 @@ ${entityView==="list"?tbl(["Name","Type","Contact","Portal Access","Status","Act
             api("/system-status"),
           ]);
           const check = (ok, label) => `<span class="p ${ok ? "g" : "o"}">${ok ? "✓" : "!"} ${label}: ${ok ? "ready" : "not configured"}</span>`;
-          return `${crmWorkspaceNav("approvals")}<h1>Portal approvals</h1><p class="mu">Review both verification checks, then link the account to a customer. Verification codes and tokens are never shown in ERP.</p><div class="c"><b>Delivery and security readiness</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${check(delivery.emailVerification,"Email verification (SMTP)")}${check(delivery.smsVerification,"SMS verification (Twilio)")}${check(delivery.secureSiteUrl,"HTTPS website URL")}</div></div><div class="tabs">${["pending", "active", "suspended"].map((s) => `<button class="${pu === s ? "on" : ""}" onclick="pu='${s}';render()">${s}</button>`).join("")}</div>${l.map((u) => { const verified=Boolean(u.email_verified_at&&u.phone_verified_at); return `<div class="c"><div class="row"><div><b>${esc(u.name)}</b> <span class="p ${u.email_verified_at ? "g" : "o"}">${u.email_verified_at ? "email verified" : "email pending"}</span> <span class="p ${u.phone_verified_at ? "g" : "o"}">${u.phone_verified_at ? "phone verified" : "SMS pending"}</span><div class="mu">${esc(u.email)} · ${esc(u.phone || "")} · ${esc(u.client_type_requested || "Client")} · asked for: ${esc(u.company_requested || "")}</div><div class="mu">Applied ${new Date(u.created_at).toLocaleString()}</div></div><div style="min-width:240px">${pu === "active" ? `<button class="b s d" onclick="A.run('/portal-users/${u.id}/suspend','Suspended')">Suspend</button>` : `${!verified ? `<button class="b s" onclick="A.run('/portal-users/${u.id}/resend-verification','Verification resent')">Resend missing checks</button>` : ""}<select id="u_${u.id}">${opt(cs, "id", "name")}</select><button class="b s" ${verified?"":"disabled title=\"Both email and phone must be verified first\""} onclick="A.approve('${u.id}')">Approve and link</button>`}</div></div></div>`; }).join("") || '<div class="c mu">None.</div>'}`;
+          return `${crmWorkspaceNav("approvals")}<h1>Portal approvals</h1><p class="mu">Review both verification checks, then link the account to a customer. Verification codes and tokens are never shown in ERP.</p>
+<div class="c"><h2>Register a client</h2><p class="mu">The client receives an email invitation to verify their email and set a password, plus an SMS phone-verification code. They must complete both checks before approval.</p><form id="portal-user-invite"><div class="g2"><div><label for="pu_name">Full name</label><input id="pu_name" minlength="2" maxlength="120" required></div><div><label for="pu_email">Business email</label><input id="pu_email" type="email" maxlength="200" required></div><div><label for="pu_phone">Phone number</label><input id="pu_phone" type="tel" placeholder="+2547XXXXXXXX" pattern="\\+[1-9][0-9]{7,14}" required><small class="mu">Use international format, including country code.</small></div><div><label for="pu_company">Company name</label><input id="pu_company" minlength="2" maxlength="160" required></div><div><label for="pu_client_type">Client type</label><select id="pu_client_type" required><option value="">Choose one</option>${["Importer","Exporter","Freight forwarder","Transporter","Clearing agent","Other"].map((type) => `<option>${type}</option>`).join("")}</select></div></div><button class="b" type="button" onclick="A.createPortalUser()">Send client invitation</button></form></div>
+<div class="c"><b>Delivery and security readiness</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${check(delivery.emailVerification,"Email verification (SMTP)")}${check(delivery.smsVerification,"SMS verification (Twilio)")}${check(delivery.secureSiteUrl,"HTTPS website URL")}</div></div><div class="tabs">${["pending", "active", "suspended"].map((s) => `<button class="${s === pu ? "on" : ""}" onclick="pu='${s}';render()">${s}</button>`).join("")}</div>${l.map((u) => { const verified=Boolean(u.email_verified_at&&u.phone_verified_at); return `<div class="c"><div class="row"><div><b>${esc(u.name)}</b> <span class="p ${u.email_verified_at ? "g" : "o"}">${u.email_verified_at ? "email verified" : u.password_setup_pending ? "invitation pending" : "email pending"}</span> <span class="p ${u.phone_verified_at ? "g" : "o"}">${u.phone_verified_at ? "phone verified" : "SMS pending"}</span><div class="mu">${esc(u.email)} · ${esc(u.phone || "")} · ${esc(u.client_type_requested || "Client")} · asked for: ${esc(u.company_requested || "")}</div><div class="mu">Applied ${new Date(u.created_at).toLocaleString()}</div></div><div style="min-width:240px">${pu === "active" ? `<button class="b s d" onclick="A.run('/portal-users/${u.id}/suspend','Suspended')">Suspend</button>` : `${!verified ? `<button class="b s" onclick="A.run('/portal-users/${u.id}/resend-verification','Verification resent')">Resend missing checks</button>` : ""}<select id="u_${u.id}">${opt(cs, "id", "name")}</select><button class="b s" ${verified?"":"disabled title=\"Both email and phone must be verified first\""} onclick="A.approve('${u.id}')">Approve and link</button>`}</div></div></div>`; }).join("") || '<div class="c mu">None.</div>'}`;
         },
         async leads() {
           const params = new URLSearchParams(Object.fromEntries(Object.entries(leadFilter).filter(([,x])=>x)));
@@ -3697,7 +3699,6 @@ ${values.map(rowXml).join("\n")}
           $("#lm").textContent = "";
           const button = $("#staff-login-button");
           setButtonLoading(button, true, "Signing in…");
-          $("#lm").textContent = "Signing in…";
           try {
             const r = await fetch("/api/staff/login", {
                 method: "POST",
@@ -4345,6 +4346,26 @@ ${values.map(rowXml).join("\n")}
           };
           if (canManageEntityBankAccount()) body.operating_bank_account = v("en_bank_account") || undefined;
           A.run("/entities", "Entity added", body);
+        },
+        async createPortalUser() {
+          const form = $("#portal-user-invite");
+          if (!form.reportValidity()) return;
+          try {
+            const result = await api("/portal-users", {
+              m: "POST",
+              b: {
+                name: v("pu_name"),
+                email: v("pu_email"),
+                phone: v("pu_phone"),
+                company: v("pu_company"),
+                client_type: v("pu_client_type"),
+              },
+            });
+            toast(result.message);
+            await render();
+          } catch (error) {
+            toast(error.message, 1);
+          }
         },
         approve(id) {
           A.run(

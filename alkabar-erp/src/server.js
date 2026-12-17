@@ -171,7 +171,7 @@ async function twilioVerify(resource, values) {
 const sendSmsCode = (phone) => twilioVerify("Verifications", { To: phone, Channel: "sms" });
 const sha = (s) => crypto.createHash("sha256").update(s).digest("hex");
 const rand = () => crypto.randomBytes(32).toString("base64url");
-async function sendVerificationEmail(userId, email) {
+async function sendVerificationEmail(userId, email, { invitation = false } = {}) {
   if (!mailer) throw new Error("Email delivery is not configured");
   const token = rand();
   const client = await pool.connect();
@@ -197,8 +197,12 @@ async function sendVerificationEmail(userId, email) {
   try {
     await mail(
       email,
-      "Verify your Alkabar Container Depot account",
-      `Open this link, then click Confirm email to verify your address: ${base}/portal/#verify=${token}\n\nOur team will then review your account. This link expires in 24 hours.`,
+      invitation
+        ? "Set up your Alkabar Oasis client account"
+        : "Verify your Alkabar Container Depot account",
+      invitation
+        ? `Set your password and verify your email address: ${base}/portal/#invite=${token}\n\nYou will also need to verify your phone number. Our team will review your account before enabling sign-in. This link expires in 24 hours.`
+        : `Open this link, then click Confirm email to verify your address: ${base}/portal/#verify=${token}\n\nOur team will then review your account. This link expires in 24 hours.`,
     );
   } catch (error) {
     await pool.query("UPDATE email_tokens SET used_at=now() WHERE token_hash=$1 AND used_at IS NULL", [sha(token)]).catch((cleanupError) =>
@@ -531,19 +535,19 @@ portal.post(
     const r = await pool.query(
       `INSERT INTO portal_users(email,name,phone,company_requested,client_type_requested,terms_accepted_at,password_hash)
      VALUES ($1,$2,$3,$4,$5,now(),$6) ON CONFLICT (email) DO NOTHING
-     RETURNING id,phone,email_verified_at,phone_verified_at,status`,
+     RETURNING id,phone,email_verified_at,phone_verified_at,status,password_setup_pending`,
       [b.email, b.name, b.phone, b.company, b.client_type, hash],
     );
     const user = r.rows[0] || (
       await pool.query(
-        "SELECT id,phone,email_verified_at,phone_verified_at,status FROM portal_users WHERE email=$1",
+        "SELECT id,phone,email_verified_at,phone_verified_at,status,password_setup_pending FROM portal_users WHERE email=$1",
         [b.email],
       )
     ).rows[0];
     if (user?.status === "pending") {
       const deliveries = [];
       if (!user.email_verified_at)
-        deliveries.push(["email", () => sendVerificationEmail(user.id, b.email)]);
+        deliveries.push(["email", () => sendVerificationEmail(user.id, b.email, { invitation: user.password_setup_pending })]);
       if (!user.phone_verified_at)
         deliveries.push(["SMS", () => sendSmsCode(user.phone)]);
       const results = await Promise.allSettled(deliveries.map(([, send]) => send()));
@@ -589,11 +593,11 @@ portal.post(
       .parse(req.body);
     const user = (
       await pool.query(
-        "SELECT id FROM portal_users WHERE email=$1 AND email_verified_at IS NULL",
+        "SELECT id,password_setup_pending FROM portal_users WHERE email=$1 AND email_verified_at IS NULL",
         [email],
       )
     ).rows[0];
-    if (user) await sendVerificationEmail(user.id, email);
+    if (user) await sendVerificationEmail(user.id, email, { invitation: user.password_setup_pending });
     res.status(202).json({
       ok: true,
       message: "If that account needs verification, a confirmation email will be sent.",
@@ -653,6 +657,62 @@ portal.post("/verify-phone", limiter(10, 15), h(async (req, res) => {
 }));
 
 portal.post(
+  "/complete-invitation",
+  limiter(10, 60),
+  h(async (req, res) => {
+    const b = z
+      .object({
+        token: z.string().min(20).max(100),
+        password: z.string().min(10).max(128),
+        terms_accepted: z.literal(true),
+      })
+      .parse(req.body);
+    const passwordHash = await argon2.hash(b.password);
+    const client = await pool.connect();
+    let invitation;
+    try {
+      await client.query("BEGIN");
+      invitation = (
+        await client.query(
+          `SELECT t.id,t.portal_user_id,u.email
+           FROM email_tokens t
+           JOIN portal_users u ON u.id=t.portal_user_id
+           WHERE t.token_hash=$1 AND t.purpose='verify' AND t.used_at IS NULL
+             AND t.expires_at>now() AND u.password_setup_pending=true
+           FOR UPDATE OF t,u`,
+          [sha(b.token)],
+        )
+      ).rows[0];
+      if (!invitation) {
+        await client.query("ROLLBACK");
+        return res.status(400).json({ error: "Invitation link invalid or expired" });
+      }
+      await client.query("UPDATE email_tokens SET used_at=now() WHERE id=$1", [invitation.id]);
+      await client.query(
+        `UPDATE portal_users
+         SET password_hash=$2,password_setup_pending=false,
+             email_verified_at=coalesce(email_verified_at,now()),
+             terms_accepted_at=coalesce(terms_accepted_at,now()),
+             failed_logins=0,locked_until=NULL
+         WHERE id=$1`,
+        [invitation.portal_user_id, passwordHash],
+      );
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+    await audit("portal", invitation.portal_user_id, "auth.invitation_completed", invitation.email, {
+      ...requestSecurityContext(req),
+      outcome: "success",
+    });
+    res.json({ ok: true });
+  }),
+);
+
+portal.post(
   "/verify",
   limiter(20, 60),
   h(async (req, res) => {
@@ -661,8 +721,12 @@ portal.post(
       .parse(req.body);
     const r = await pool.query(
       `WITH consumed AS (
-         UPDATE email_tokens SET used_at=now()
-         WHERE token_hash=$1 AND purpose='verify' AND used_at IS NULL AND expires_at>now()
+         UPDATE email_tokens AS t SET used_at=now()
+         WHERE t.token_hash=$1 AND t.purpose='verify' AND t.used_at IS NULL AND t.expires_at>now()
+           AND EXISTS (
+             SELECT 1 FROM portal_users u
+             WHERE u.id=t.portal_user_id AND u.password_setup_pending=false
+           )
          RETURNING portal_user_id
        )
        UPDATE portal_users AS u SET email_verified_at=coalesce(u.email_verified_at,now())
@@ -809,6 +873,10 @@ portal.post(
         );
       await recordLogin(req, "portal", u?.id || null, b.email, "invalid_credentials");
       return res.status(401).json({ error: "Invalid email or password" });
+    }
+    if (u.password_setup_pending) {
+      await recordLogin(req, "portal", u.id, b.email, "password_setup_pending");
+      return res.status(403).json({ error: "Open the account setup link sent to your email and choose a password first." });
     }
     if (!u.email_verified_at) {
       await recordLogin(req, "portal", u.id, b.email, "email_unverified");
@@ -1907,6 +1975,63 @@ staff.post("/portal-preview/:id/stop", need("admin", "ops_manager"), h(async (re
   await previewAudit(id, req.staff.sub, result.rows[0].entity_id, "stop");
   res.json({ ok: true, ended_at: result.rows[0].ended_at });
 }));
+staff.post(
+  "/portal-users",
+  limiter(10, 60),
+  need("admin", "ops_manager"),
+  h(async (req, res) => {
+    const b = z
+      .object({
+        name: z.string().trim().min(2).max(120),
+        email: z.string().trim().email().max(200).transform((value) => value.toLowerCase()),
+        phone: z.string().trim().regex(/^\+[1-9]\d{7,14}$/),
+        company: z.string().trim().min(2).max(160),
+        client_type: z.string().trim().min(2).max(80),
+      })
+      .parse(req.body);
+    if (!mailer || !smsReady())
+      return res.status(503).json({ error: "Client invitation requires working email (SMTP) and SMS (Twilio) delivery." });
+    const passwordHash = await argon2.hash(rand());
+    const created = await pool.query(
+      `INSERT INTO portal_users(email,name,phone,company_requested,client_type_requested,password_hash,password_setup_pending)
+       VALUES ($1,$2,$3,$4,$5,$6,true)
+       ON CONFLICT (email) DO NOTHING
+       RETURNING id`,
+      [b.email, b.name, b.phone, b.company, b.client_type, passwordHash],
+    );
+    if (!created.rows[0])
+      return res.status(409).json({ error: "A client account already exists for that email address." });
+    const userId = created.rows[0].id;
+    const deliveries = await Promise.allSettled([
+      sendVerificationEmail(userId, b.email, { invitation: true }),
+      sendSmsCode(b.phone),
+    ]);
+    const failed = deliveries
+      .map((result, index) => ({ result, channel: index === 0 ? "email" : "SMS" }))
+      .filter(({ result }) => result.status === "rejected");
+    if (failed.length) {
+      console.error(
+        "Client invitation delivery failed:",
+        failed.map(({ channel, result }) => `${channel}: ${result.reason.message}`).join("; "),
+      );
+      await audit("staff", req.staff.sub, "portal_user.invitation_delivery_failed", userId, {
+        outcome: "delivery_failed",
+        channels: failed.map(({ channel }) => channel),
+      });
+      return res.status(503).json({
+        error: "The client account was created, but one or more invitation messages could not be sent. Use Resend missing checks in Portal approvals.",
+      });
+    }
+    await audit("staff", req.staff.sub, "portal_user.invited", userId, {
+      email: b.email,
+      outcome: "success",
+    });
+    res.status(201).json({
+      ok: true,
+      message: "Client invitation sent by email and SMS. The client must set a password, verify their phone, and wait for approval.",
+    });
+  }),
+);
 staff.get(
   "/portal-users",
   need("admin", "ops_manager"),
@@ -1918,7 +2043,7 @@ staff.get(
     res.json(
       (
         await pool.query(
-          "SELECT id,name,email,phone,company_requested,client_type_requested,terms_accepted_at,status,email_verified_at,phone_verified_at,created_at FROM portal_users WHERE status=$1 ORDER BY created_at",
+          "SELECT id,name,email,phone,company_requested,client_type_requested,terms_accepted_at,status,email_verified_at,phone_verified_at,password_setup_pending,created_at FROM portal_users WHERE status=$1 ORDER BY created_at",
           [s],
         )
       ).rows,
@@ -1927,10 +2052,10 @@ staff.get(
 );
 staff.post("/portal-users/:id/resend-verification", need("admin", "ops_manager"), h(async (req, res) => {
   const id = uuid.parse(req.params.id);
-  const user = (await pool.query("SELECT id,email,phone,email_verified_at,phone_verified_at FROM portal_users WHERE id=$1", [id])).rows[0];
+  const user = (await pool.query("SELECT id,email,phone,email_verified_at,phone_verified_at,password_setup_pending FROM portal_users WHERE id=$1", [id])).rows[0];
   if (!user) return res.status(404).json({ error: "Portal account not found" });
   const sent = [];
-  if (!user.email_verified_at) { await sendVerificationEmail(user.id, user.email); sent.push("email"); }
+  if (!user.email_verified_at) { await sendVerificationEmail(user.id, user.email, { invitation: user.password_setup_pending }); sent.push("email"); }
   if (!user.phone_verified_at) { await sendSmsCode(user.phone); sent.push("SMS"); }
   await audit("staff", req.staff.sub, "portal_user.verification_resend", id, { sent });
   res.json({ ok: true, message: sent.length ? `Verification resent by ${sent.join(" and ")}.` : "Both verification checks are complete." });

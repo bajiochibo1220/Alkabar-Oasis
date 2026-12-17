@@ -489,6 +489,7 @@
         section = "dashboard",
         current = null,
         resetToken = "",
+        inviteToken = "",
         verifyToken = "",
         verificationEmail = "";
       const req = async (p, o = {}) => {
@@ -562,10 +563,13 @@
       function resetForm() {
         return `<form id="reset"><div class="field"><label>New password</label><input name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required></div><button class="primary">Save new password</button></form>`;
       }
+      function invitationForm() {
+        return `<form id="invite"><div class="field"><label>New password</label><input name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required><p class="help">At least 10 characters</p></div><div class="field"><label>Confirm password</label><input name="confirm" type="password" autocomplete="new-password" minlength="10" maxlength="128" required></div><label class="check"><input name="terms" type="checkbox" required><span>${esc(cfg("portal_terms_text", "I accept the Terms and Privacy Policy."))}</span></label><button class="primary">Set password and verify email</button></form>`;
+      }
       function shell() {
-        const title = mode === "register" ? cfg("portal_register_title", "Create your account") : mode === "login" ? cfg("portal_login_title", "Welcome back") : mode === "verify" ? "Confirm your email" : mode === "phone" ? "Verify your phone" : "Reset your password";
-        const subtitle = mode === "register" ? cfg("portal_register_subtitle", "Set up your secure client workspace.") : mode === "login" ? cfg("portal_login_subtitle", "Sign in to your client workspace.") : mode === "verify" ? "Confirm the email address you used to register. This step helps protect your account." : mode === "phone" ? "Enter the SMS code sent to your registered phone." : "Enter your email to receive a secure reset link.";
-        const content = message?.inbox ? `<div class="notice ${message.error ? "error" : ""}">${esc(message.text)}</div>${phoneVerification()}<button class="secondary" type="button" data-action="resend-verification">Resend confirmation email</button><p class="below">Confirm both your email and phone. Your account can then be approved by our team.</p><p class="below"><a href="#login" data-mode="login">Back to sign in</a></p><a class="back" href="/">← Back to Main Website</a>` : mode === "register" ? register() : mode === "forgot" ? recovery() : mode === "reset" ? resetForm() : mode === "verify" ? `<button class="primary" type="button" data-action="confirm-email">Confirm email</button><p class="below">If this link has expired, request a new one:</p><form id="resend"><div class="field"><label>Business email</label><input name="email" type="email" autocomplete="email" required value="${esc(verificationEmail)}"></div><button class="primary">Resend confirmation email</button></form>` : mode === "phone" ? phoneVerification() : login();
+        const title = mode === "register" ? cfg("portal_register_title", "Create your account") : mode === "login" ? cfg("portal_login_title", "Welcome back") : mode === "invite" ? "Set up your client account" : mode === "verify" ? "Confirm your email" : mode === "phone" ? "Verify your phone" : "Reset your password";
+        const subtitle = mode === "register" ? cfg("portal_register_subtitle", "Set up your secure client workspace.") : mode === "login" ? cfg("portal_login_subtitle", "Sign in to your client workspace.") : mode === "invite" ? "Choose a password to finish setting up your account." : mode === "verify" ? "Confirm the email address you used to register. This step helps protect your account." : mode === "phone" ? "Enter the SMS code sent to your registered phone." : "Enter your email to receive a secure reset link.";
+        const content = message?.inbox ? `<div class="notice ${message.error ? "error" : ""}">${esc(message.text)}</div>${phoneVerification()}<button class="secondary" type="button" data-action="resend-verification">Resend confirmation email</button><p class="below">Confirm both your email and phone. Your account can then be approved by our team.</p><p class="below"><a href="#login" data-mode="login">Back to sign in</a></p><a class="back" href="/">← Back to Main Website</a>` : mode === "register" ? register() : mode === "forgot" ? recovery() : mode === "reset" ? resetForm() : mode === "invite" ? invitationForm() : mode === "verify" ? `<button class="primary" type="button" data-action="confirm-email">Confirm email</button><p class="below">If this link has expired, request a new one:</p><form id="resend"><div class="field"><label>Business email</label><input name="email" type="email" autocomplete="email" required value="${esc(verificationEmail)}"></div><button class="primary">Resend confirmation email</button></form>` : mode === "phone" ? phoneVerification() : login();
         return `<div class="layout"><section class="visual">${brand()}<div class="pitch"><div class="eyebrow">${esc(cfg("portal_eyebrow", "Alkabar Oasis client portal"))}</div><h1>${esc(cfg("portal_headline", "Your cargo. In clear view."))}</h1><p>${esc(cfg("portal_intro", "Keep shipments, paperwork and updates connected in one secure workspace."))}</p><span class="badge">${esc(cfg("portal_badge", "Connecting markets. Creating opportunities."))}</span></div></section><section class="formside"><div class="form">${!message?.inbox ? `<div class="formhead"><h2>${esc(title)}</h2><p>${esc(subtitle)}</p></div>` : ""}${message && !message.inbox ? `<div class="notice ${message.error ? "error" : ""}">${esc(message.text)}</div>` : ""}${content}</div></section></div>`;
       }
       async function submit(e) {
@@ -606,6 +610,21 @@
             message = { text: "Phone number verified. Confirm your email; admin approval is required before sign-in." , inbox: true };
             verificationEmail = b.email;
             render();
+            return;
+          } else if (e.target.id === "invite") {
+            if (b.password !== b.confirm) throw Error("Passwords do not match");
+            await req("/portal/complete-invitation", {
+              method: "POST",
+              body: {
+                token: inviteToken,
+                password: b.password,
+                terms_accepted: f.has("terms"),
+              },
+            });
+            mode = "login";
+            message = { text: "Email verified and password set. Verify your phone and wait for team approval before signing in." };
+            history.replaceState(null, "", location.pathname + "#login");
+            await render();
             return;
           } else if (e.target.id === "reset") {
             await req("/portal/reset-password", {
@@ -743,7 +762,11 @@
       async function render() {
         try {
           const p = location.hash.slice(1);
-          if (p.startsWith("verify=")) {
+          if (p.startsWith("invite=")) {
+            inviteToken = p.slice(7);
+            mode = "invite";
+            message = "";
+          } else if (p.startsWith("verify=")) {
             verifyToken = p.slice(7);
             mode = "verify";
             message = "";
@@ -751,7 +774,8 @@
           if (p.startsWith("reset=")) {
             mode = "reset";
             resetToken = p.slice(6);
-          } else if (p === "forgot") mode = "forgot";
+          } else if (p.startsWith("invite=")) mode = "invite";
+          else if (p === "forgot") mode = "forgot";
           else if (p === "phone") mode = "phone";
           else if (p === "login") mode = "login";
           else if (p === "register" || !p) mode = "register";
