@@ -868,6 +868,16 @@
       .report-workflow-group>.row { border-left:3px solid var(--ac); padding-left:10px; }
       .report-status-table th { font-size:10px; text-transform:uppercase; white-space:nowrap; }
       .report-status-next-action { display:inline-block; padding:3px 8px; border:1px solid var(--bd); border-radius:14px; background:var(--bg); }
+      body { font-size:13px; }
+      main h1 { font-size:clamp(22px,2vw,28px); }
+      main h2 { font-size:15px; }
+      main label { font-size:11px; }
+      main input,main select,main button,.dl { font-size:12px; }
+      main table th { font-size:10px; }
+      main table td { font-size:12px; }
+      .report-layout { grid-template-columns:200px minmax(0,1fr); }
+      .report-content>.row { align-items:flex-start; }
+      .report-job-status-toolbar .b { min-height:34px; padding:7px 10px; }
       .portal-preview-shell { display:grid; grid-template-columns:220px minmax(0,1fr); min-height:calc(100vh - 180px); overflow:hidden; background:#f7f9fc; border:1px solid var(--bd); border-radius:9px; }
       .portal-preview-nav { display:flex; flex-direction:column; gap:4px; padding:16px 10px; background:#10395f; color:#fff; }
       .portal-preview-brand { display:flex; align-items:center; gap:10px; margin:0 6px 20px; padding:6px; overflow:hidden; }
@@ -1980,7 +1990,7 @@ ${d.rows.length?'':'<div class="c mu">No cost lines have been recorded under ${e
             };
             const roleLabel = String(preview.entity.role||"Client").replaceAll("_"," ").replace(/\b\w/g,(letter)=>letter.toUpperCase());
             const clientName = preview.entity.name;
-            return `<div class="portal-preview-shell"><header class="client-preview-top"><div class="client-preview-brand"><span class="client-preview-mark">BSSL</span><span class="client-preview-brand-name">${esc(clientName)}</span><span class="client-preview-badge">CLIENT PORTAL</span></div><nav class="client-preview-tabs" aria-label="Client portal">${sections.map(([key,label])=>`<button class="${selectedSection===key?"on":""}" aria-current="${selectedSection===key?"page":"false"}" onclick="A.portalPreviewTab('${key}')">${label}</button>`).join("")}</nav><div class="client-preview-user"><span class="staff-label">${esc(U?.name||"Staff")}</span><button onclick="A.stopPortalPreview()">↶ Return to Admin</button></div></header><div class="client-preview-banner"><span>◉ &nbsp; You are currently previewing this portal as <b>${esc(clientName)}</b>. All displayed tracking, verified documents, and invoices reflect this account's scope.</span><button class="b s" onclick="A.stopPortalPreview()">↶ Return to Admin</button></div><div class="client-preview-body"><div class="row" style="margin-bottom:8px"><div><h1 style="display:inline;font-size:16px;margin:0">${esc(clientName)}</h1> <span class="p">${esc(roleLabel)}</span><div class="mu">Real-time consignment tracking, corridor milestones, documents, and billing.</div></div>${selectedSection==="dashboard"?`<div class="client-preview-actions"><button class="b s l" onclick="A.exportPortalPreview()">Export CSV</button><span class="mu">Preview:</span><span class="p">${esc(clientName)}⌄</span></div>`:""}</div><section class="client-preview-content">${sectionContent[selectedSection]}</section></div></div>`;
+            return `<div class="portal-preview-shell"><header class="client-preview-top"><div class="client-preview-brand"><span class="client-preview-mark">AO</span><span class="client-preview-brand-name">ALKABAR OASIS INVESTMENT LTD</span><span class="client-preview-badge">CLIENT PORTAL</span></div><nav class="client-preview-tabs" aria-label="Client portal">${sections.map(([key,label])=>`<button class="${selectedSection===key?"on":""}" aria-current="${selectedSection===key?"page":"false"}" onclick="A.portalPreviewTab('${key}')">${label}</button>`).join("")}</nav><div class="client-preview-user"><span class="staff-label">${esc(U?.name||"Staff")}</span><button onclick="A.stopPortalPreview()">↶ Return to Admin</button></div></header><div class="client-preview-banner"><span>◉ &nbsp; You are currently previewing this portal as <b>${esc(clientName)}</b>. All displayed tracking, verified documents, and invoices reflect this account's scope.</span><button class="b s" onclick="A.stopPortalPreview()">↶ Return to Admin</button></div><div class="client-preview-body"><div class="row" style="margin-bottom:8px"><div><h1 style="display:inline;font-size:16px;margin:0">${esc(clientName)}</h1> <span class="p">${esc(roleLabel)}</span><div class="mu">Real-time consignment tracking, corridor milestones, documents, and billing.</div></div>${selectedSection==="dashboard"?`<div class="client-preview-actions"><button class="b s l" onclick="A.exportPortalPreview()">Export CSV</button><span class="mu">Preview:</span><span class="p">${esc(clientName)}⌄</span></div>`:""}</div><section class="client-preview-content">${sectionContent[selectedSection]}</section></div></div>`;
           }
           const customers = await api("/entities?role=customer&active=true");
           return `${crmWorkspaceNav("portal-preview")}<div class="row"><div><h1>Client Portal Preview</h1><p class="mu">Open a read-only view of the selected customer's portal. Preview data is restricted to that customer's client-visible files, documents, milestones, invoices and agreements.</p></div></div><div class="c portal-preview-start"><h2>Preview a customer account</h2><label for="preview_entity">Customer</label><select id="preview_entity"><option value="">Select a customer</option>${opt(customers,"id","name",portalPreviewEntitySelection)}</select><button class="b" onclick="A.startPortalPreview()">Start read-only preview</button></div>`;
@@ -2157,11 +2167,11 @@ ${tbl(["Job / File","Customer","Legacy estimate income","Legacy estimate expense
             api("/files?" + params.toString()), api("/entities?role=customer&active=true"),
             api("/files/options"), api("/dashboard"),
           ]);
-          return `${operationsWorkspaceNav(transportMode?"transport":"files")}<div class="row"><div><h1>${transportMode?"Transport Brokerage":"Operations: Files & Transport Documents"}</h1><p class="mu">${transportMode?"Manage transport brokerage jobs, transporter assignments, vehicles and supporting documents.":"Search and monitor operational files, documents and consignments."}</p></div><div><button class="b l" onclick="A.exportOperationsFiles()">Export</button> <button class="b" onclick="document.getElementById('newfile').scrollIntoView({behavior:'smooth'})">Open New ${transportMode?"Transport Job":"File"}</button></div></div>
+          return `${operationsWorkspaceNav(transportMode?"transport":"files")}<div class="row"><div><h1>${transportMode?"Transport Brokerage":"Operations: Files & Transport Documents"}</h1><p class="mu">${transportMode?"Manage transport brokerage jobs, transporter assignments, vehicles and supporting documents.":"Search and monitor operational files, documents and consignments."}</p></div><div class="report-job-status-toolbar"><button class="b" onclick="A.exportOperationsFiles('excel')">Export Excel</button><button class="b l" onclick="A.exportOperationsFiles('csv')">Export CSV</button><button class="b l" onclick="A.exportOperationsFiles('pdf')">Export PDF</button><button class="b" onclick="document.getElementById('newfile').scrollIntoView({behavior:'smooth'})">Open New ${transportMode?"Transport Job":"File"}</button></div></div>
 <div class="cards">${[[summary.active_files,"Active consignments"],[summary.containers,"Active containers / units"],[summary.trucks,"Transit convoys on route"],["—","Average port dwell"]].map(([n,t])=>`<div class="c st"><b>${n}</b><span class="mu">${t}</span></div>`).join("")}</div>
 <div class="c"><div class="g2" style="grid-template-columns:2fr repeat(4,minmax(130px,1fr))"><div><label>Search file / BL no / container / customer</label><input id="ff_s" placeholder="e.g. DJA1511928, FRACHT…" value="${esc(fileFilter.search)}" onkeydown="if(event.key==='Enter')A.filterFiles()"></div><div><label>Workflow</label><select id="ff_w"><option value="">All workflows</option>${options.workflows.map(x=>`<option value="${esc(x.value)}" ${fileFilter.workflow===x.value?'selected':''}>${esc(x.value)}</option>`).join("")}</select></div><div><label>File type</label><select id="ff_t" ${transportMode?"disabled":""}><option value="">All file types</option>${[["IM","Import (IM)"],["EX","Export (Exp)"],["TRANS","Transshipment"],["TRANSIT","Transit"],["TRANSPORT","Transport"]].map(([v,n])=>`<option value="${v}" ${fileFilter.file_type===v?'selected':''}>${n}</option>`).join("")}</select></div><div><label>Status</label><select id="ff_st"><option value="">All statuses</option>${[["active","Active"],["completed","Completed"],["closed","Closed"]].map(([v,n])=>`<option value="${v}" ${fileFilter.status===v?'selected':''}>${n}</option>`).join("")}</select></div><div><label>Assigned clerk</label><select id="ff_c"><option value="">All clerks</option><option value="unassigned" ${fileFilter.clerk==='unassigned'?'selected':''}>Unassigned</option><option value="me" ${fileFilter.clerk==='me'?'selected':''}>Assigned to me</option>${options.clerks.map(x=>`<option value="${x.id}" ${fileFilter.clerk===x.id?'selected':''}>${esc(x.name)}</option>`).join("")}</select></div></div><div class="row" style="justify-content:flex-end"><button class="b" onclick="A.filterFiles()">Filter</button><button class="b s l" onclick="A.resetFiles()">Reset</button></div></div>
 ${tbl(["File ref / BL no","Customer / shipper","Clerk","Workflow","Carrier & vessel","WOs","Current stage","Status","Actions"],l.map(f=>`<tr>${td("File ref / BL no",`<b>${esc(f.ref)}</b><div class="mu">BL ${esc(f.bl_no||"—")}</div>`)}${td("Customer / shipper",`<b>${esc(f.customer)}</b><div class="mu">${esc(f.route)}</div>`)}${td("Clerk",esc(f.clerk||"Unassigned"))}${td("Workflow",esc(f.workflow))}${td("Carrier & vessel",`${esc(f.carrier||"—")}<div class="mu">${esc(f.vessel||"")}</div>`)}${td("WOs",f.work_orders)}${td("Current stage",`<span class="p o">${esc(f.stage_name)}</span>`)}${td("Status",`<span class="p ${f.status==='active'?'g':'o'}">${esc(f.status)}</span>`)}${td("Actions",`<a class="b s l" href="#file-${f.id}" onclick="tab='edit'">Edit File</a> <a class="b s l" href="#file-${f.id}" onclick="tab='ms'">View</a> <a class="b s" href="#file-${f.id}" onclick="tab='co'">Finance</a>`)}</tr>`))}
-<div class="c" id="newfile"><h2>${transportMode?"Open new transport brokerage job":"Open new file"}</h2><div class="g2"><div><label>Customer</label><select id="n_c">${opt(cs,"id","name")}</select><label>Type</label><select id="n_t"><option value="IM" ${!transportMode?"selected":""}>Import</option><option value="EX">Export</option><option value="TRANSIT">Transit</option><option value="TRANS">Transshipment</option><option value="TRANSPORT" ${transportMode?"selected":""}>Transport</option></select><label>Workflow</label><select id="n_w">${options.workflows.map(x=>`<option value="${esc(x.value)}" ${x.value==='MBA-Uganda'?'selected':''}>${esc(x.value)}</option>`).join("")}</select><label>Route</label><input id="n_r" placeholder="Mombasa → Kampala"></div><div><label>BL / transport reference</label><input id="n_b"><label>Cargo / commodity</label><input id="n_m"><label>Carrier</label><input id="n_carrier"><label>Vessel</label><input id="n_vessel"><label>ETA</label><input id="n_e" type="date"></div></div><button class="b" onclick="A.newFile()">Open file</button></div>`;
+<div class="c" id="newfile"><h2>${transportMode?"Open New Transport Brokerage File":"Open New Consignment File"}</h2><p class="mu">Complete the customer, transport and cargo details. Container or unit work orders will be generated automatically.</p><div class="g2"><div><label>Customer / Contracting client *</label><select id="n_c"><option value="">Select customer entity</option>${opt(cs,"id","name")}</select><label>Shipper / Origin consignor</label><select id="n_shipper"><option value="">Select shipper / supplier</option>${opt(cs,"id","name")}</select><label>Consignee / Destination receiver *</label><select id="n_receiver"><option value="">Select consignee entity</option>${opt(cs,"id","name")}</select></div><div><label>Transport document / B/L no. *</label><input id="n_b" placeholder="e.g. MEDU1234567, DJA1511928"><label>File type *</label><select id="n_t"><option value="IM" ${!transportMode?"selected":""}>Import (IM)</option><option value="EX">Export</option><option value="TRANSIT">Transit</option><option value="TRANS">Transshipment</option><option value="TRANSPORT" ${transportMode?"selected":""}>Transport</option></select><label>Shipment type *</label><select id="n_shipment_type"><option>Transit</option><option>Import</option><option>Export</option><option>Cross-border</option></select></div></div><div class="g2"><div><label>Workflow template *</label><select id="n_w">${options.workflows.map(x=>`<option value="${esc(x.value)}" ${x.value==='MBA-Uganda'?'selected':''}>${esc(x.value)}</option>`).join("")}</select><label>Carrier / Shipping line *</label><input id="n_carrier" placeholder="Select or enter carrier"><label>Port of origin</label><input id="n_origin" placeholder="e.g. Shanghai, Ningbo, Jebel Ali"></div><div><label>Port of discharge / Destination</label><input id="n_r" placeholder="Mombasa Port (Kilimindi)" value=""><label>Vessel name</label><input id="n_vessel" placeholder="e.g. MSC LAUREN"><label>ETA</label><input id="n_e" type="date"></div></div><div class="g2"><div><label>Cargo status *</label><select id="n_cargo_status"><option>Dry (General Cargo)</option><option>Refrigerated</option><option>Hazardous</option><option>Out of Gauge</option></select><label>Cargo description *</label><input id="n_m" placeholder="General cargo / machinery and equipment"></div><div><label>Total gross weight (kg)</label><input id="n_weight" type="number" min="0" step="0.01"><label>Total volume (CBM / m³)</label><input id="n_volume" type="number" min="0" step="0.01"></div></div><h3>B/L Breakdown &amp; Work Orders</h3><div class="sc"><table id="new-work-orders"><thead><tr><th>#</th><th>Container / unit no. *</th><th>Size</th><th>Type / category</th><th>Seal no.</th><th>Weight (kg)</th><th>Delete</th></tr></thead><tbody><tr class="new-work-order-row"><td>1</td><td><input class="n_container" placeholder="e.g. TCLU3698803"></td><td><select class="n_size"><option>40 HC</option><option>20 FT</option><option>40 FT</option><option>RoRo</option><option>Breakbulk</option></select></td><td><select class="n_category"><option>Dry Standard</option><option>Reefer</option><option>Flat Rack</option><option>Open Top</option></select></td><td><input class="n_seal" placeholder="Seal no."></td><td><input class="n_unit_weight" type="number" min="0" step="0.01"></td><td><button type="button" class="b s d" onclick="A.removeNewWorkOrder(this)">×</button></td></tr></tbody></table></div><div class="row"><button type="button" class="b s l" onclick="A.addNewWorkOrder()">Add Container / Unit</button><button type="button" class="b" onclick="A.newFile()">Open file</button></div></div>`;
         },
         async transport() {
           fileFilter.file_type = "TRANSPORT";
@@ -2647,7 +2657,7 @@ ${entityView==="list"?tbl(["Name","Type","Contact","Portal Access","Status","Act
           const average = metric && data.rows.length
             ? data.rows.reduce((sum, row) => sum + Number(row[metric] || 0), 0) / data.rows.length
             : null;
-          return `<div class="report-layout">${reportSidebarMarkup(catalog,selected.id)}<div class="report-content"><div class="row"><div><h1>Operations &amp; finance reports</h1><p class="mu">Role-protected, read-only analytics. Entity, date, status and workflow filters are applied consistently to the view and exports.</p></div>
+          return `<div class="report-layout">${reportSidebarMarkup(catalog,selected.id)}<div class="report-content"><div class="row"><div><h1>${esc(selected.title)}</h1><p class="mu">Role-protected, read-only analytics. Entity, date, status and workflow filters are applied consistently to the view and exports.</p></div><div class="report-job-status-toolbar"><button class="b" onclick="A.exportSuiteReport('excel')">Export Excel</button><button class="b l" onclick="A.exportSuiteReport('csv')">Export CSV</button><button class="b l" onclick="A.exportSuiteReport('pdf')">Export PDF</button><button class="b l" onclick="A.exportSuiteReport('print')">Print</button></div>
             <div class="g2" style="min-width:260px"><div><label for="suite-report">Report</label><select id="suite-report" onchange="A.selectSuiteReport(this.value)">${catalog.map((report) => `<option value="${esc(report.id)}" ${report.id === selected.id ? "selected" : ""}>${esc(report.category)} · ${esc(report.title)}</option>`).join("")}</select></div></div></div>
             <div class="c"><h2>${esc(selected.title)}</h2><p class="mu">${esc(selected.description)}</p>
             <div class="g2" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:12px 0">
@@ -2841,7 +2851,7 @@ ${tbl(["Company","Contact","Source","Est. Value","Status","Assigned to","Actions
           await render();
           $("#newfile")?.scrollIntoView({ behavior: "smooth" });
         },
-        async exportOperationsFiles() {
+        async exportOperationsFiles(format = "csv") {
           try {
             const params = new URLSearchParams(
               Object.fromEntries(Object.entries(fileFilter).filter(([, value]) => value)),
@@ -2853,15 +2863,36 @@ ${tbl(["Company","Contact","Source","Est. Value","Status","Assigned to","Actions
               ["Carrier", "carrier"], ["Vessel", "vessel"], ["Work Orders", "work_orders"],
               ["Current Stage", "stage_name"], ["Status", "status"], ["Assigned Clerk", "clerk"],
             ];
+            if (format === "pdf" || format === "print") {
+              const printWindow = window.open("about:blank", "_blank");
+              if (!printWindow) throw new Error("Allow pop-ups to open the PDF/print view.");
+              const bodyRows = rows.map((row) => `<tr>${columns.map(([, key]) =>
+                `<td>${esc(row[key] ?? "")}</td>`).join("")}</tr>`).join("");
+              printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Operations Files</title><style>@page{margin:12mm}body{font:11px Arial,sans-serif}table{border-collapse:collapse;width:100%}th,td{border:1px solid #777;padding:5px;text-align:left}th{background:#e8eef5}.toolbar{margin-bottom:12px}@media print{.toolbar{display:none}}</style></head><body><div class="toolbar"><button onclick="window.print()">Save as PDF / Print</button></div><h1>Operations Files</h1><p>${rows.length} file(s)</p><table><thead><tr>${columns.map(([label]) => `<th>${esc(label)}</th>`).join("")}</tr></thead><tbody>${bodyRows}</tbody></table></body></html>`);
+              printWindow.document.close();
+              return;
+            }
             const quote = value => `"${String(value ?? "").replaceAll('"', '""')}"`;
-            const csv = [
-              columns.map(([label]) => quote(label)).join(","),
-              ...rows.map(row => columns.map(([, key]) => quote(row[key])).join(",")),
-            ].join("\r\n");
-            const url = URL.createObjectURL(new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" }));
+            let content;
+            let mimeType;
+            let filename;
+            if (format === "excel") {
+              const escapeXml = value => esc(String(value ?? ""));
+              content = `<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet" xmlns:x="urn:schemas-microsoft-com:office:excel"><Styles><Style ss:ID="Header"><Font ss:Bold="1"/><Interior ss:Color="#DCE6F1" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/></Borders></Style><Style ss:ID="Grid"><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/></Borders></Style></Styles><Worksheet ss:Name="Operations Files"><Table><Row>${columns.map(([label]) => `<Cell ss:StyleID="Header"><Data ss:Type="String">${escapeXml(label)}</Data></Cell>`).join("")}</Row>${rows.map(row => `<Row>${columns.map(([, key]) => `<Cell ss:StyleID="Grid"><Data ss:Type="String">${escapeXml(row[key])}</Data></Cell>`).join("")}</Row>`).join("")}</Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><FreezePanes/><FrozenNoSplit/><SplitHorizontal>1</SplitHorizontal><TopRowBottomPane>1</TopRowBottomPane><ActivePane>2</ActivePane></WorksheetOptions></Worksheet></Workbook>`;
+              mimeType = "application/vnd.ms-excel;charset=utf-8";
+              filename = "operations-files.xls";
+            } else {
+              content = [
+                columns.map(([label]) => quote(label)).join(","),
+                ...rows.map(row => columns.map(([, key]) => quote(row[key])).join(",")),
+              ].join("\r\n");
+              mimeType = "text/csv;charset=utf-8";
+              filename = "operations-files.csv";
+            }
+            const url = URL.createObjectURL(new Blob(["\ufeff", content], { type: mimeType }));
             const link = document.createElement("a");
             link.href = url;
-            link.download = "operations-files.csv";
+            link.download = filename;
             link.click();
             URL.revokeObjectURL(url);
           } catch (error) {
@@ -3696,15 +3727,20 @@ ${tbl(["Company","Contact","Source","Est. Value","Status","Assigned to","Actions
               .replaceAll("&", "&amp;")
               .replaceAll("<", "&lt;")
               .replaceAll(">", "&gt;");
-            const rowXml = (items) =>
-              `<Row>${items.map((value) => `<Cell><Data ss:Type="String">${xmlEscape(value)}</Data></Cell>`).join("")}</Row>`;
+            const rowXml = (items, header = false) =>
+              `<Row>${items.map((value) => `<Cell ss:StyleID="${header ? "Header" : "Grid"}"><Data ss:Type="String">${xmlEscape(value)}</Data></Cell>`).join("")}</Row>`;
             const excelDocument = `<?xml version="1.0" encoding="UTF-8"?>
 <?mso-application progid="Excel.Sheet"?>
-<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet" xmlns:x="urn:schemas-microsoft-com:office:excel">
+<Styles>
+<Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Bottom"/></Style>
+<Style ss:ID="Header"><Font ss:Bold="1"/><Interior ss:Color="#DCE6F1" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/></Borders></Style>
+<Style ss:ID="Grid"><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/></Borders></Style>
+</Styles>
 <Worksheet ss:Name="Sheet1"><Table>
-${rowXml(headers)}
-${values.map(rowXml).join("\n")}
-</Table></Worksheet></Workbook>`;
+${rowXml(headers, true)}
+${values.map((row) => rowXml(row)).join("\n")}
+</Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><FreezePanes/><FrozenNoSplit/><SplitHorizontal>1</SplitHorizontal><TopRowBottomPane>1</TopRowBottomPane><ActivePane>2</ActivePane></WorksheetOptions></Worksheet></Workbook>`;
             const url = URL.createObjectURL(new Blob([excelDocument], { type: "application/vnd.ms-excel;charset=utf-8" }));
             const link = document.createElement("a");
             link.href = url;
@@ -4349,18 +4385,51 @@ ${values.map(rowXml).join("\n")}
         },
         async newFile() {
           try {
+            const customerId = v("n_c");
+            const blNo = v("n_b").trim();
+            const routeDestination = v("n_r").trim();
+            const commodity = v("n_m").trim();
+            const origin = v("n_origin").trim();
+            if (!customerId) {
+              toast("Select the customer / contracting client", 1);
+              $("#n_c")?.focus();
+              return;
+            }
+            if (!blNo) {
+              toast("Enter the transport document or B/L number", 1);
+              $("#n_b")?.focus();
+              return;
+            }
+            if (!routeDestination) {
+              toast("Enter the destination or port of discharge", 1);
+              $("#n_r")?.focus();
+              return;
+            }
+            if (!commodity) {
+              toast("Enter the cargo description", 1);
+              $("#n_m")?.focus();
+              return;
+            }
+            const route = origin ? `${origin} → ${routeDestination}` : routeDestination;
+            const workOrders = [...document.querySelectorAll(".new-work-order-row")].map((row) => ({
+              container_no: row.querySelector(".n_container")?.value.trim() || "",
+              size_type: row.querySelector(".n_size")?.value || "",
+            })).filter((row) => row.container_no);
             const r = await api("/files", {
               m: "POST",
               b: {
                 file_type: v("n_t"),
-                customer_id: v("n_c"),
-                route: v("n_r"),
+                customer_id: customerId,
+                shipper_id: v("n_shipper") || undefined,
+                receiver_id: v("n_receiver") || undefined,
+                route,
                 workflow: v("n_w") || "MBA-Uganda",
-                bl_no: v("n_b") || undefined,
-                commodity: v("n_m") || undefined,
+                bl_no: blNo,
+                commodity,
                 eta: v("n_e") || undefined,
                 carrier: v("n_carrier") || undefined,
                 vessel: v("n_vessel") || undefined,
+                work_orders: workOrders,
               },
             });
             toast("File " + r.ref + " opened");
@@ -4369,6 +4438,24 @@ ${values.map(rowXml).join("\n")}
           } catch (e) {
             toast(e.message, 1);
           }
+        },
+        addNewWorkOrder() {
+          const table = $("#new-work-orders tbody");
+          if (!table) return;
+          const number = table.querySelectorAll("tr").length + 1;
+          table.insertAdjacentHTML("beforeend", `<tr class="new-work-order-row"><td>${number}</td><td><input class="n_container" placeholder="e.g. TCLU3698803"></td><td><select class="n_size"><option>40 HC</option><option>20 FT</option><option>40 FT</option><option>RoRo</option><option>Breakbulk</option></select></td><td><select class="n_category"><option>Dry Standard</option><option>Reefer</option><option>Flat Rack</option><option>Open Top</option></select></td><td><input class="n_seal" placeholder="Seal no."></td><td><input class="n_unit_weight" type="number" min="0" step="0.01"></td><td><button type="button" class="b s d" onclick="A.removeNewWorkOrder(this)">×</button></td></tr>`);
+        },
+        removeNewWorkOrder(button) {
+          const table = $("#new-work-orders tbody");
+          if (!table) return;
+          if (table.querySelectorAll("tr").length === 1) {
+            table.querySelector(".n_container").value = "";
+            table.querySelector(".n_seal").value = "";
+            table.querySelector(".n_unit_weight").value = "";
+            return;
+          }
+          button.closest("tr").remove();
+          [...table.querySelectorAll("tr")].forEach((row, index) => row.firstElementChild.textContent = String(index + 1));
         },
         event(id) {
           A.run(`/files/${id}/events`, "Milestone saved", {
@@ -4615,9 +4702,9 @@ ${values.map(rowXml).join("\n")}
         try {
           SITE = await fetch("/api/public/site").then((r) => r.json());
           const s = SITE.settings;
-          $("#bn").textContent = "ALKABAR";
-          $("#lt").textContent = "ALKABAR staff sign in";
-          document.title = "ALKABAR ERP";
+          $("#bn").textContent = "ALKABAR OASIS INVESTMENT LTD";
+          $("#lt").textContent = "ALKABAR OASIS INVESTMENT LTD staff sign in";
+          document.title = "ALKABAR OASIS INVESTMENT LTD ERP";
           if (s.logo) {
             $("#lg").src = s.logo;
             $("#lg").hidden = false;

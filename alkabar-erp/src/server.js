@@ -2669,6 +2669,8 @@ staff.post(
       .object({
         file_type: z.enum(["IM", "EX", "TRANSIT", "TRANS", "TRANSPORT"]),
         customer_id: z.string().uuid(),
+        shipper_id: z.string().uuid().nullable().optional(),
+        receiver_id: z.string().uuid().nullable().optional(),
         route: z.string().min(3).max(120),
         bl_no: z.string().max(40).optional(),
         commodity: z.string().max(120).optional(),
@@ -2676,29 +2678,57 @@ staff.post(
         workflow: z.string().trim().min(2).max(80).default("MBA-Uganda"),
         carrier: z.string().trim().max(160).optional(),
         vessel: z.string().trim().max(120).optional(),
+        work_orders: z.array(z.object({
+          container_no: z.string().trim().max(20).optional().or(z.literal("")),
+          size_type: z.string().trim().max(20).optional().or(z.literal("")),
+        })).max(500).optional().default([]),
       })
       .parse(req.body);
-    const r = await pool.query(
-      `INSERT INTO job_files(ref,file_type,bl_no,customer_id,route,commodity,eta,clerk_id,workflow,carrier,vessel) VALUES (next_file_ref($1::file_type),$1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id, ref`,
-      [
-        b.file_type,
-        b.bl_no,
-        b.customer_id,
-        b.route,
-        b.commodity,
-        b.eta,
-        req.staff.sub,
-        b.workflow,
-        b.carrier || null,
-        b.vessel || null,
-      ],
-    );
-    await pool.query(
-      `INSERT INTO tracking_events(file_id,stage,public_note,created_by) VALUES ($1,0,'File opened',$2)`,
-      [r.rows[0].id, req.staff.sub],
-    );
-    await audit("staff", req.staff.sub, "file.create", r.rows[0].ref);
-    res.status(201).json(r.rows[0]);
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const r = await client.query(
+        `INSERT INTO job_files(ref,file_type,bl_no,customer_id,shipper_id,receiver_id,route,commodity,eta,clerk_id,workflow,carrier,vessel)
+         VALUES (next_file_ref($1::file_type),$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+         RETURNING id, ref`,
+        [
+          b.file_type,
+          b.bl_no || null,
+          b.customer_id,
+          b.shipper_id || null,
+          b.receiver_id || null,
+          b.route,
+          b.commodity || null,
+          b.eta || null,
+          req.staff.sub,
+          b.workflow,
+          b.carrier || null,
+          b.vessel || null,
+        ],
+      );
+      const fileId = r.rows[0].id;
+      for (const [index, workOrder] of b.work_orders.entries()) {
+        const containerNo = workOrder.container_no?.trim();
+        if (!containerNo) continue;
+        await client.query(
+          `INSERT INTO work_orders(file_id,wo_no,container_no,size_type)
+           VALUES ($1,$2,$3,$4)`,
+          [fileId, `WO-${index + 1}`, containerNo.toUpperCase(), workOrder.size_type || null],
+        );
+      }
+      await client.query(
+        `INSERT INTO tracking_events(file_id,stage,public_note,created_by) VALUES ($1,0,'File opened',$2)`,
+        [fileId, req.staff.sub],
+      );
+      await client.query("COMMIT");
+      await audit("staff", req.staff.sub, "file.create", r.rows[0].ref);
+      res.status(201).json(r.rows[0]);
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
   }),
 );
 

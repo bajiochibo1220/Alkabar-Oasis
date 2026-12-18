@@ -143,6 +143,25 @@ describe("Alkabar Oasis ERP post-migration integration contract", () => {
     });
   });
 
+  it("supports the expanded consignment form, branded header, and grid exports", async () => {
+    const server = await read("src/server.js");
+    const erp = await read("public/erp/index.html");
+    expect(server).toContain("shipper_id: z.string().uuid().nullable().optional()");
+    expect(server).toContain("receiver_id: z.string().uuid().nullable().optional()");
+    expect(server).toContain("work_orders: z.array");
+    expect(server).toContain("INSERT INTO work_orders(file_id,wo_no,container_no,size_type)");
+    expect(server).toContain("await client.query(\"BEGIN\")");
+    expect(server).toContain("await client.query(\"COMMIT\")");
+    expect(erp).toContain("ALKABAR OASIS INVESTMENT LTD");
+    expect(erp).toContain("Open New Consignment File");
+    expect(erp).toContain("B/L Breakdown &amp; Work Orders");
+    expect(erp).toContain("A.exportOperationsFiles('excel')");
+    expect(erp).toContain("A.exportOperationsFiles('csv')");
+    expect(erp).toContain("A.exportOperationsFiles('pdf')");
+    expect(erp).toContain("FreezePanes");
+    expect(erp).toContain("ss:StyleID=");
+  });
+
   it("keeps portal reads entity-scoped and staff impersonation read-only and audited", async () => {
     const server = await read("src/server.js");
     const schema = await read("db/schema.sql");

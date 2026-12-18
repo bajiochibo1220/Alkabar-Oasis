@@ -64,6 +64,7 @@ mfa_calls = []
 staff_mfa_resend_calls = []
 profile_calls = []
 password_change_calls = []
+new_file_calls = []
 resend_calls = []
 registration_calls = []
 site_saves = []
@@ -145,6 +146,9 @@ def api(route):
         uploaded_documents.append(route.request.post_data_json)
         return json_response({"id": "document-1"}, 201)
     if path == "/staff/files":
+        if route.request.method == "POST":
+            new_file_calls.append(route.request.post_data_json)
+            return json_response({"id": FILE["id"], "ref": FILE["ref"]}, 201)
         return json_response([{"id": FILE["id"], "ref": FILE["ref"], "customer": "Demo", "route": "R", "stage_name": "In transit", "eta": None}])
     if path == "/staff/files/options":
         return json_response({"workflows": [{"value": "MBA-Uganda"}], "clerks": []})
@@ -344,6 +348,19 @@ with sync_playwright() as playwright:
         small_laptop_logout_box = page.locator("#logout-button").bounding_box()
         assert small_laptop_logout_box and small_laptop_logout_box["x"] + small_laptop_logout_box["width"] <= 1280, "ERP logout control overflows a smaller laptop viewport"
         page.set_viewport_size(viewport)
+        page.evaluate("location.hash = '#files'")
+        page.wait_for_selector("#newfile")
+        page.locator("#n_c").select_option("e1")
+        page.locator("#n_b").fill("MEDU1234567")
+        page.locator("#n_r").fill("Mombasa")
+        page.locator("#n_m").fill("General cargo")
+        page.locator("#n_carrier").fill("MSC")
+        page.locator(".n_container").fill("TCLU3698803")
+        page.locator("#newfile").get_by_role("button", name="Open file").click()
+        page.wait_for_function("document.querySelector('#m h1')?.innerText.includes('AO-IM/2026/0001')")
+        assert new_file_calls[-1]["customer_id"] == "e1"
+        assert new_file_calls[-1]["bl_no"] == "MEDU1234567"
+        assert new_file_calls[-1]["work_orders"][0]["container_no"] == "TCLU3698803"
         page.locator("#notifications-button").click()
         assert page.locator("#notifications-menu").is_visible(), "Notifications menu did not open"
         page.locator("#apps-button").click()
