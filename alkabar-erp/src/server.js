@@ -2718,16 +2718,20 @@ staff.get(
     const q = (t) =>
       pool.query(`SELECT * FROM ${t} WHERE file_id=$1 ORDER BY 1`, [id]);
     const [containers, events, trips, documents, costs, invoices] =
-      await Promise.all(
-        [
-          "work_orders",
-          "tracking_events",
-          "trips",
-          "documents",
-          "cost_lines",
-          "invoices",
-        ].map(q),
-      );
+      await Promise.all([
+        q("work_orders"),
+        q("tracking_events"),
+        pool.query(
+          `SELECT t.*,e.name AS transporter_name,e.contact_name AS transporter_contact_name,
+                  e.email AS transporter_email,e.phone AS transporter_phone
+             FROM trips t LEFT JOIN entities e ON e.id=t.transporter_id
+            WHERE t.file_id=$1 ORDER BY t.id`,
+          [id],
+        ),
+        q("documents"),
+        q("cost_lines"),
+        q("invoices"),
+      ]);
     res.json({
       ...f,
       containers: containers.rows,
@@ -4207,15 +4211,33 @@ staff.post(
     const b = z
       .object({
         truck_plate: z.string().min(3).max(20),
+        trailer_plate: z.string().trim().max(20).nullable().optional(),
+        transporter_id: z.string().uuid().nullable().optional(),
         driver_name: z.string().max(80).optional(),
         driver_phone: z.string().max(30).optional(),
       })
       .parse(req.body);
+    if (b.transporter_id) {
+      const transporter = await pool.query(
+        `SELECT 1 FROM entities e
+         WHERE e.id=$1 AND e.active
+           AND (e.role::text='transporter' OR EXISTS (
+             SELECT 1 FROM entity_role_assignments era
+             WHERE era.entity_id=e.id AND era.role_key='transporter'
+           ))`,
+        [b.transporter_id],
+      );
+      if (!transporter.rowCount)
+        return res.status(400).json({ error: "Select an active transporter entity." });
+    }
     await pool.query(
-      "INSERT INTO trips(file_id,truck_plate,driver_name,driver_phone) VALUES ($1,$2,$3,$4)",
+      `INSERT INTO trips(file_id,transporter_id,truck_plate,trailer_plate,driver_name,driver_phone)
+       VALUES ($1,$2,$3,$4,$5,$6)`,
       [
         uuid.parse(req.params.id),
+        b.transporter_id || null,
         b.truck_plate.toUpperCase(),
+        b.trailer_plate?.toUpperCase() || null,
         b.driver_name,
         b.driver_phone,
       ],

@@ -63,6 +63,7 @@ describe("Alkabar Oasis ERP post-migration integration contract", () => {
       "018_operations_management.sql", "019_crm_portal_preview.sql",
       "020_finance_foundations.sql", "021_hr.sql",
       "028_portal_preview_job_file_access.sql",
+      "029_trip_transporter.sql", "030_alkabar_website_branding.sql",
     ];
     for (const name of added) {
       const sql = await read(`db/migrations/${name}`);
@@ -88,6 +89,21 @@ describe("Alkabar Oasis ERP post-migration integration contract", () => {
     expect(previewAccess).toContain("ALTER TABLE job_files ENABLE ROW LEVEL SECURITY");
     expect(previewAccess).toContain("current_setting('app.customer_id', true)");
     expect(previewAccess).not.toMatch(/GRANT\s+SELECT\s+ON\s+job_files/i);
+
+    const transporter = await read("db/migrations/029_trip_transporter.sql");
+    const branding = await read("db/migrations/030_alkabar_website_branding.sql");
+    const schema = await read("db/schema.sql");
+    const dbTask = await read("src/dbTask.js");
+    const packageJson = JSON.parse(await read("package.json"));
+    expect(transporter).toMatch(/ADD COLUMN IF NOT EXISTS transporter_id uuid REFERENCES entities\(id\)/i);
+    expect(transporter).not.toMatch(/GRANT\s+(?:SELECT|INSERT|UPDATE|DELETE)/i);
+    expect(schema).toContain("transporter_id uuid REFERENCES entities(id)");
+    expect(branding).toContain("Investment & Logistics");
+    expect(branding).toContain("regexp_replace");
+    expect(dbTask).toContain("migrate:trip-transporter");
+    expect(dbTask).toContain("migrate:alkabar-website-branding");
+    expect(packageJson.scripts["db:migrate:trip-transporter"]).toBeDefined();
+    expect(packageJson.scripts["db:migrate:alkabar-website-branding"]).toBeDefined();
   });
 
   it("preserves staff RBAC boundaries on API domains and report exports", async () => {

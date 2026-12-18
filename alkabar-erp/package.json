@@ -41,7 +41,9 @@
     "db:migrate:system-entity-role-details": "node src/dbTask.js migrate:system-entity-role-details",
     "db:migrate:staff-mfa-tracking": "node src/dbTask.js migrate:staff-mfa-tracking",
     "db:migrate:portal-invitation-password-setup": "node src/dbTask.js migrate:portal-invitation-password-setup",
-    "db:migrate:portal-preview-job-file-access": "node src/dbTask.js migrate:portal-preview-job-file-access"
+    "db:migrate:portal-preview-job-file-access": "node src/dbTask.js migrate:portal-preview-job-file-access",
+    "db:migrate:trip-transporter": "node src/dbTask.js migrate:trip-transporter",
+    "db:migrate:alkabar-website-branding": "node src/dbTask.js migrate:alkabar-website-branding"
   },
   "dependencies": {
     "argon2": "^0.41.1",

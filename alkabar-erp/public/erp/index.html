@@ -1376,6 +1376,26 @@
         "KRA f147",
         "Transport charger-Road/Railway/Air",
       ];
+      const OPERATIONAL_DOCUMENT_TYPES = [
+        "Bill of lading",
+        "Transport contract — Alkabar",
+        "Transport contract — Transporter",
+        "Customs entry",
+        "Delivery Order — Alkabar",
+        "Delivery Order — Transporter",
+        "Commercial invoice",
+        "Packing list",
+        "Truck insurance certificate",
+        "Trailer insurance certificate",
+        "Truck logbook",
+        "Trailer logbook",
+        "Driver ID",
+        "Driver driving licence",
+        "Transporter contact details",
+        "Driver contact details",
+        "Proof of delivery",
+        "Other",
+      ];
       const sn = (c) => (SITE.stages.find((s) => s.code === c) || {}).name || c;
       async function api(p, o = {}) {
         const r = await fetch("/api/staff" + p, {
@@ -1516,6 +1536,7 @@
         ]],
         ["Operations", [
           ["Files", "files"],
+          ["Transport", "transport"],
           ["Milestones & Activity Log", "operations-activity"],
           ["Delay Tracking", "operations-delays"],
           ["Event Calendar", "operations-calendar"],
@@ -2128,17 +2149,23 @@ ${tbl(["Job / File","Customer","Legacy estimate income","Legacy estimate expense
           return `<h1>Finance Configuration</h1><p class="mu">Configure the financial reference data and controls used by estimates, postings, reconciliation, and period close.</p><div class="cards">${[["Chart of accounts","finance-accounts","Manage account codes and hierarchy"],["Tax configuration","finance-tax","Maintain effective-dated tax versions"],["Period close","finance-periods","Create and close posting periods"],["Bank reconciliation","finance-reconciliation","Manage statement lines and matches"]].map(([title,href,description])=>`<a class="c l" href="#${href}"><h2>${title}</h2><p class="mu">${description}</p><span class="b s">Open</span></a>`).join("")}</div>`;
         },
         async files() {
+          const transportMode = location.hash === "#transport";
+          if (transportMode) fileFilter.file_type = "TRANSPORT";
           const params = new URLSearchParams(Object.fromEntries(Object.entries(fileFilter).filter(([,x])=>x)));
           if (fileFilter.file_type) { params.delete("file_type"); params.set("file_type",fileFilter.file_type); }
           const [l, cs, options, summary] = await Promise.all([
             api("/files?" + params.toString()), api("/entities?role=customer&active=true"),
             api("/files/options"), api("/dashboard"),
           ]);
-          return `${operationsWorkspaceNav("files")}<div class="row"><div><h1>Operations: Files & Transport Documents</h1><p class="mu">Search and monitor operational files, documents and consignments.</p></div><div><button class="b l" onclick="A.exportOperationsFiles()">Export</button> <button class="b" onclick="document.getElementById('newfile').scrollIntoView({behavior:'smooth'})">Open New File</button></div></div>
+          return `${operationsWorkspaceNav(transportMode?"transport":"files")}<div class="row"><div><h1>${transportMode?"Transport Brokerage":"Operations: Files & Transport Documents"}</h1><p class="mu">${transportMode?"Manage transport brokerage jobs, transporter assignments, vehicles and supporting documents.":"Search and monitor operational files, documents and consignments."}</p></div><div><button class="b l" onclick="A.exportOperationsFiles()">Export</button> <button class="b" onclick="document.getElementById('newfile').scrollIntoView({behavior:'smooth'})">Open New ${transportMode?"Transport Job":"File"}</button></div></div>
 <div class="cards">${[[summary.active_files,"Active consignments"],[summary.containers,"Active containers / units"],[summary.trucks,"Transit convoys on route"],["—","Average port dwell"]].map(([n,t])=>`<div class="c st"><b>${n}</b><span class="mu">${t}</span></div>`).join("")}</div>
-<div class="c"><div class="g2" style="grid-template-columns:2fr repeat(4,minmax(130px,1fr))"><div><label>Search file / BL no / container / customer</label><input id="ff_s" placeholder="e.g. DJA1511928, FRACHT…" value="${esc(fileFilter.search)}" onkeydown="if(event.key==='Enter')A.filterFiles()"></div><div><label>Workflow</label><select id="ff_w"><option value="">All workflows</option>${options.workflows.map(x=>`<option value="${esc(x.value)}" ${fileFilter.workflow===x.value?'selected':''}>${esc(x.value)}</option>`).join("")}</select></div><div><label>File type</label><select id="ff_t"><option value="">All file types</option>${[["IM","Import (IM)"],["EX","Export (Exp)"],["TRANS","Transshipment"],["TRANSIT","Transit"],["TRANSPORT","Transport"]].map(([v,n])=>`<option value="${v}" ${fileFilter.file_type===v?'selected':''}>${n}</option>`).join("")}</select></div><div><label>Status</label><select id="ff_st"><option value="">All statuses</option>${[["active","Active"],["completed","Completed"],["closed","Closed"]].map(([v,n])=>`<option value="${v}" ${fileFilter.status===v?'selected':''}>${n}</option>`).join("")}</select></div><div><label>Assigned clerk</label><select id="ff_c"><option value="">All clerks</option><option value="unassigned" ${fileFilter.clerk==='unassigned'?'selected':''}>Unassigned</option><option value="me" ${fileFilter.clerk==='me'?'selected':''}>Assigned to me</option>${options.clerks.map(x=>`<option value="${x.id}" ${fileFilter.clerk===x.id?'selected':''}>${esc(x.name)}</option>`).join("")}</select></div></div><div class="row" style="justify-content:flex-end"><button class="b" onclick="A.filterFiles()">Filter</button><button class="b s l" onclick="A.resetFiles()">Reset</button></div></div>
+<div class="c"><div class="g2" style="grid-template-columns:2fr repeat(4,minmax(130px,1fr))"><div><label>Search file / BL no / container / customer</label><input id="ff_s" placeholder="e.g. DJA1511928, FRACHT…" value="${esc(fileFilter.search)}" onkeydown="if(event.key==='Enter')A.filterFiles()"></div><div><label>Workflow</label><select id="ff_w"><option value="">All workflows</option>${options.workflows.map(x=>`<option value="${esc(x.value)}" ${fileFilter.workflow===x.value?'selected':''}>${esc(x.value)}</option>`).join("")}</select></div><div><label>File type</label><select id="ff_t" ${transportMode?"disabled":""}><option value="">All file types</option>${[["IM","Import (IM)"],["EX","Export (Exp)"],["TRANS","Transshipment"],["TRANSIT","Transit"],["TRANSPORT","Transport"]].map(([v,n])=>`<option value="${v}" ${fileFilter.file_type===v?'selected':''}>${n}</option>`).join("")}</select></div><div><label>Status</label><select id="ff_st"><option value="">All statuses</option>${[["active","Active"],["completed","Completed"],["closed","Closed"]].map(([v,n])=>`<option value="${v}" ${fileFilter.status===v?'selected':''}>${n}</option>`).join("")}</select></div><div><label>Assigned clerk</label><select id="ff_c"><option value="">All clerks</option><option value="unassigned" ${fileFilter.clerk==='unassigned'?'selected':''}>Unassigned</option><option value="me" ${fileFilter.clerk==='me'?'selected':''}>Assigned to me</option>${options.clerks.map(x=>`<option value="${x.id}" ${fileFilter.clerk===x.id?'selected':''}>${esc(x.name)}</option>`).join("")}</select></div></div><div class="row" style="justify-content:flex-end"><button class="b" onclick="A.filterFiles()">Filter</button><button class="b s l" onclick="A.resetFiles()">Reset</button></div></div>
 ${tbl(["File ref / BL no","Customer / shipper","Clerk","Workflow","Carrier & vessel","WOs","Current stage","Status","Actions"],l.map(f=>`<tr>${td("File ref / BL no",`<b>${esc(f.ref)}</b><div class="mu">BL ${esc(f.bl_no||"—")}</div>`)}${td("Customer / shipper",`<b>${esc(f.customer)}</b><div class="mu">${esc(f.route)}</div>`)}${td("Clerk",esc(f.clerk||"Unassigned"))}${td("Workflow",esc(f.workflow))}${td("Carrier & vessel",`${esc(f.carrier||"—")}<div class="mu">${esc(f.vessel||"")}</div>`)}${td("WOs",f.work_orders)}${td("Current stage",`<span class="p o">${esc(f.stage_name)}</span>`)}${td("Status",`<span class="p ${f.status==='active'?'g':'o'}">${esc(f.status)}</span>`)}${td("Actions",`<a class="b s l" href="#file-${f.id}" onclick="tab='edit'">Edit File</a> <a class="b s l" href="#file-${f.id}" onclick="tab='ms'">View</a> <a class="b s" href="#file-${f.id}" onclick="tab='co'">Finance</a>`)}</tr>`))}
-<div class="c" id="newfile"><h2>Open new file</h2><div class="g2"><div><label>Customer</label><select id="n_c">${opt(cs,"id","name")}</select><label>Type</label><select id="n_t"><option value="IM">Import</option><option value="EX">Export</option><option value="TRANSIT">Transit</option><option value="TRANS">Transshipment</option><option value="TRANSPORT">Transport</option></select><label>Workflow</label><select id="n_w">${options.workflows.map(x=>`<option value="${esc(x.value)}" ${x.value==='MBA-Uganda'?'selected':''}>${esc(x.value)}</option>`).join("")}</select><label>Route</label><input id="n_r" placeholder="Mombasa → Kampala"></div><div><label>BL number</label><input id="n_b"><label>Commodity</label><input id="n_m"><label>Carrier</label><input id="n_carrier"><label>Vessel</label><input id="n_vessel"><label>ETA</label><input id="n_e" type="date"></div></div><button class="b" onclick="A.newFile()">Open file</button></div>`;
+<div class="c" id="newfile"><h2>${transportMode?"Open new transport brokerage job":"Open new file"}</h2><div class="g2"><div><label>Customer</label><select id="n_c">${opt(cs,"id","name")}</select><label>Type</label><select id="n_t"><option value="IM" ${!transportMode?"selected":""}>Import</option><option value="EX">Export</option><option value="TRANSIT">Transit</option><option value="TRANS">Transshipment</option><option value="TRANSPORT" ${transportMode?"selected":""}>Transport</option></select><label>Workflow</label><select id="n_w">${options.workflows.map(x=>`<option value="${esc(x.value)}" ${x.value==='MBA-Uganda'?'selected':''}>${esc(x.value)}</option>`).join("")}</select><label>Route</label><input id="n_r" placeholder="Mombasa → Kampala"></div><div><label>BL / transport reference</label><input id="n_b"><label>Cargo / commodity</label><input id="n_m"><label>Carrier</label><input id="n_carrier"><label>Vessel</label><input id="n_vessel"><label>ETA</label><input id="n_e" type="date"></div></div><button class="b" onclick="A.newFile()">Open file</button></div>`;
+        },
+        async transport() {
+          fileFilter.file_type = "TRANSPORT";
+          return this.files();
         },
         async ["shipment-tracking"]() {
           const query = new URLSearchParams(Object.fromEntries(
@@ -2294,7 +2321,9 @@ ${tbl(["Job File","Container / Unit","Milestone Event Affected","Exception Categ
             api("/operations/documents"),
             api("/excel/job-files"),
           ]);
-          return `<div class="row"><div><h1>Operations: Documents</h1><p class="mu">Register document metadata and status. Client-portal downloads require an approved register entry explicitly shared with the customer.</p></div><a class="b s l" href="#missing-documents">Missing Documents &amp; Data Follow-up</a></div><div class="c"><h2>Register document</h2><div class="g2"><div><label>Job file (optional)</label><select id="or-file"><option value="">No linked file</option>${opt(files,"id","ref")}</select><label>Document type</label><input id="or-type" maxlength="80" placeholder="Bill of lading, customs entry…"><label>Title</label><input id="or-title" maxlength="200"></div><div><label>Register number</label><input id="or-no" maxlength="80"><label>Reference number</label><input id="or-ref" maxlength="100"><label>Status</label><select id="or-status">${["planned","received","submitted","approved","rejected","expired","archived"].map(status=>`<option>${status}</option>`).join("")}</select><button class="b" onclick="A.createOperationsDocument()">Add to register</button></div></div></div>${tbl(["Register","Job","Document","Reference","Status","Issue date","Expiry date","Received"],documents.map(document=>`<tr>${td("Register",esc(document.register_no||"—"))}${td("Job",document.file_ref?`<a href="#file-${document.file_id}">${esc(document.file_ref)}</a>`:"—")}${td("Document",`${esc(document.title)}<div class="mu">${esc(document.document_type)}</div>`)}${td("Reference",esc(document.reference_no||"—"))}${td("Status",`<select id="or-status-${document.id}">${["planned","received","submitted","approved","rejected","expired","archived"].map(status=>`<option ${status===document.status?"selected":""}>${status}</option>`).join("")}</select><button class="b s" onclick="A.updateOperationsDocumentStatus('${document.id}')">Update</button>`)}${td("Issue date",dt(document.issue_date)||"—")}${td("Expiry date",dt(document.expiry_date)||"—")}${td("Received",eatDate(document.received_at)||"—")}</tr>`))}`;
+          return `<div class="row"><div><h1>Operations: Documents</h1><p class="mu">Upload and register shipment documents. Files remain private unless a staff member explicitly shares them with the client.</p></div><a class="b s l" href="#missing-documents">Missing Documents &amp; Data Follow-up</a></div>
+<div class="c"><h2>Upload and register a document</h2><div class="g2"><div><label>Job file</label><select id="or-upload-file" required><option value="">Select a job file</option>${opt(files,"id","ref")}</select><label>Document type</label><input id="or-upload-kind" list="operations-document-types" maxlength="80" placeholder="Choose or enter a document type" required><datalist id="operations-document-types">${OPERATIONAL_DOCUMENT_TYPES.map(type=>`<option value="${esc(type)}">`).join("")}</datalist><label>Document title (optional)</label><input id="or-upload-title" maxlength="200"><label>Select file</label><input id="or-upload-file-input" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx"></div><div><label>Reference number (optional)</label><input id="or-upload-reference" maxlength="100"><label>Expiry date (optional)</label><input id="or-upload-expiry" type="date"><p class="mu">Accepted: PDF, PNG, JPG, WebP, DOC, DOCX, XLS and XLSX, up to 25 MB. This includes transport agreements, customs entries, delivery orders for Alkabar and transporters, cargo invoices and packing lists, truck/trailer insurance and logbooks, and driver ID, licence and contact records.</p><button class="b" onclick="A.uploadRegisteredDocument()">Upload and add to register</button></div></div></div>
+<div class="c"><h2>Register document metadata</h2><div class="g2"><div><label>Job file (optional)</label><select id="or-file"><option value="">No linked file</option>${opt(files,"id","ref")}</select><label>Document type</label><input id="or-type" list="operations-document-types" maxlength="80" placeholder="Bill of lading, customs entry…"><label>Title</label><input id="or-title" maxlength="200"></div><div><label>Register number</label><input id="or-no" maxlength="80"><label>Reference number</label><input id="or-ref" maxlength="100"><label>Status</label><select id="or-status">${["planned","received","submitted","approved","rejected","expired","archived"].map(status=>`<option>${status}</option>`).join("")}</select><button class="b" onclick="A.createOperationsDocument()">Add metadata only</button></div></div></div>${tbl(["Register","Job","Document","Reference","Status","Issue date","Expiry date","Received"],documents.map(document=>`<tr>${td("Register",esc(document.register_no||"—"))}${td("Job",document.file_ref?`<a href="#file-${document.file_id}">${esc(document.file_ref)}</a>`:"—")}${td("Document",`${esc(document.title)}<div class="mu">${esc(document.document_type)}</div>`)}${td("Reference",esc(document.reference_no||"—"))}${td("Status",`<select id="or-status-${document.id}">${["planned","received","submitted","approved","rejected","expired","archived"].map(status=>`<option ${status===document.status?"selected":""}>${status}</option>`).join("")}</select><button class="b s" onclick="A.updateOperationsDocumentStatus('${document.id}')">Update</button>`)}${td("Issue date",dt(document.issue_date)||"—")}${td("Expiry date",dt(document.expiry_date)||"—")}${td("Received",eatDate(document.received_at)||"—")}</tr>`))}`;
         },
         async ["missing-documents"]() {
           const params = new URLSearchParams(Object.fromEntries(
@@ -2325,10 +2354,11 @@ ${tbl(["Job File","Container / Unit","Milestone Event Affected","Exception Categ
 <div class="c"><h2>3. Estimate Worksheet &amp; Statutory Rule Results</h2>${tbl(["Declaration","Job","Customs value","Currency","Status","Effective date","Estimate"],declarations.map(declaration=>`<tr>${td("Declaration",esc(declaration.declaration_no||"Draft"))}${td("Job",esc(declaration.file_ref))}${td("Customs value",Number(declaration.customs_value||0).toLocaleString())}${td("Currency",esc(declaration.currency))}${td("Status",esc(declaration.status))}${td("Effective date",`<input id="kd-effective-${declaration.id}" type="date">`)}${td("Estimate",`<button class="b s" onclick="A.calculateKraEstimate('${declaration.id}')">Calculate estimate only</button>`)}</tr>`))}</div>${estimate}`;
         },
         async file(id) {
-          const [f, fileOptions, documentRegisters] = await Promise.all([
+          const [f, fileOptions, documentRegisters, transporterResponse] = await Promise.all([
             api("/files/" + id),
             api("/files/options"),
             api(`/operations/documents?file_id=${id}`),
+            api("/entities?role=transporter&active=true"),
           ]),
             ev = [...f.events].reverse(),
             cl = (k) => f.cost_lines.filter((x) => x.kind === k),
@@ -2349,6 +2379,9 @@ ${tbl(["Job File","Container / Unit","Milestone Event Affected","Exception Categ
                     `<tr>${td("Type", x.account_type)}${td("Account", esc(x.account_name))}${td("Amount", money(x.rate * x.qty))}</tr>`,
                 ),
               ) + `<p><b>Margin:</b> ${mg(l)}</p>`;
+          const transporters = Array.isArray(transporterResponse.rows)
+            ? transporterResponse.rows
+            : transporterResponse;
           const documentRegisterById = new Map(documentRegisters
             .filter((entry) => entry.document_id)
             .map((entry) => [entry.document_id, entry]));
@@ -2364,8 +2397,8 @@ ${tbl(["Job File","Container / Unit","Milestone Event Affected","Exception Categ
             )}</div><div class="c"><h2>Add container</h2><label>Container no.</label><input id="w_c"><label>Size / type</label><input id="w_s" placeholder="40HC"><button class="b" onclick="A.wo('${id}')">Add</button></div></div>`,
             co: `<div class="g2"><div class="c"><h2>Estimate</h2>${lt(cl("estimate"))}${cl("actual").length ? "" : `<button class="b" onclick="A.run('/files/${id}/approve-estimate','Estimate approved, actuals created')">Approve and copy to actuals</button>`}</div><div class="c"><h2>Actuals</h2>${cl("actual").length ? lt(cl("actual")) : '<p class="mu">Approve the estimate first.</p>'}${f.invoices.map((i) => `<span class="p g">${esc(i.number)} · ${money(i.amount, i.currency)}</span> `).join("")}${cl("actual").length && !f.invoices.length ? `<br><button class="b" onclick="A.run('/files/${id}/invoice','Invoice issued')">Create invoice</button>` : ""}</div></div>
  <div class="c"><h2>Add cost line</h2><div class="g2"><div><label>List</label><select id="c_k"><option value="estimate">Estimate</option><option value="actual">Actual</option></select><label>Type</label><select id="c_t"><option value="income">Income</option><option value="expense">Expense</option><option value="disbursement">Disbursement</option></select></div><div><label>Account name</label><select id="c_n"><option>KPA port charges</option><option>Clearing agent</option><option>KPA storage</option><option>Shipping Line demurrage rent</option><option>KRA f147</option><option>Transport charger-Road/Railway/Air</option></select><label>Rate</label><input id="c_r" type="number" step="0.01"></div></div><button class="b" onclick="A.cost('${id}')">Add line</button></div><p class="mu">Costs and margins are staff-only. The portal can never read them.</p>`,
-            dc: `<div class="c"><h2>Upload document</h2><div class="g2"><div><label>Document type</label><input id="doc_kind" placeholder="Bill of lading, customs entry…" required><label>Select file (PDF, images or Office documents)</label><input id="doc_file" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx"></div><div><p class="mu">Files are stored as private, authenticated Cloudinary assets. Sharing controls visibility in shipment details.</p><button class="b" onclick="A.uploadDocument('${id}')">Upload document</button></div></div></div><div class="c"><h2>Documents</h2><p class="mu">For the portal Documents list, mark an upload as shared and add it to the register with approved status. Shared uploads remain available in shipment details as before.</p>${f.documents.map((d) => { const registered = documentRegisterById.get(d.id); return `<div class="row" style="padding:6px 0"><span>${esc(d.kind)} · ${esc(d.filename)}</span><button class="b s ${d.visible_to_client ? "" : "l"}" onclick="A.run('/documents/${d.id}',null,{visible_to_client:${!d.visible_to_client}},'PATCH')">${d.visible_to_client ? "Shared with client" : "Internal only"}</button><select id="doc-register-status-${d.id}"><option value="received" ${registered?.status==="received"?"selected":""}>Received</option><option value="approved" ${registered?.status==="approved"?"selected":""}>Approved</option><option value="submitted" ${registered?.status==="submitted"?"selected":""}>Submitted</option></select><button class="b s" onclick="${registered?`A.updateOperationsDocumentStatus('${registered.id}')`:`A.registerClientDocument('${id}','${d.id}')`}">${registered?"Update register":"Register"}</button></div>`; }).join("") || '<p class="mu">No documents yet.</p>'}</div>`,
-            tr: `${f.trips.map((t) => `<div class="c"><h2>Truck ${esc(t.truck_plate)} · ${esc(t.driver_name || "")}</h2><div class="g2"><div><label>Last location</label><input id="t_l${t.id}" value="${esc(t.last_location_text || "")}"><label>Progress %</label><input id="t_p${t.id}" type="number" min="0" max="100" value="${t.progress_pct}"></div><div><label>Status</label><select id="t_s${t.id}">${["assigned", "loaded", "on_road", "at_border", "delivered"].map((s) => `<option ${s === t.status ? "selected" : ""}>${s}</option>`).join("")}</select><br><button class="b" onclick="A.trip('${t.id}')">Update position</button></div></div></div>`).join("")}<div class="c"><h2>Assign truck</h2><div class="g2"><div><label>Plate</label><input id="a_p"><label>Driver</label><input id="a_d"></div><div><label>Driver phone</label><input id="a_h"><br><button class="b" onclick="A.addTrip('${id}')">Assign</button></div></div></div>`,
+            dc: `<div class="c"><h2>Upload document</h2><div class="g2"><div><label>Document type</label><input id="doc_kind" list="operations-document-types" placeholder="Choose or enter a document type" required><datalist id="operations-document-types">${OPERATIONAL_DOCUMENT_TYPES.map(type=>`<option value="${esc(type)}">`).join("")}</datalist><label>Select file (PDF, images or Office documents)</label><input id="doc_file" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx"></div><div><p class="mu">Files are stored privately. Transport contracts, customs entries, delivery orders, invoices, packing lists, vehicle records, and driver documents can be kept here. Sharing controls client visibility.</p><button class="b" onclick="A.uploadDocument('${id}')">Upload document</button></div></div></div><div class="c"><h2>Documents</h2><p class="mu">For the portal Documents list, mark an upload as shared and add it to the register with approved status. Shared uploads remain available in shipment details as before.</p>${f.documents.map((d) => { const registered = documentRegisterById.get(d.id); return `<div class="row" style="padding:6px 0"><span>${esc(d.kind)} · ${esc(d.filename)}</span><button class="b s ${d.visible_to_client ? "" : "l"}" onclick="A.run('/documents/${d.id}',null,{visible_to_client:${!d.visible_to_client}},'PATCH')">${d.visible_to_client ? "Shared with client" : "Internal only"}</button><select id="doc-register-status-${d.id}"><option value="received" ${registered?.status==="received"?"selected":""}>Received</option><option value="approved" ${registered?.status==="approved"?"selected":""}>Approved</option><option value="submitted" ${registered?.status==="submitted"?"selected":""}>Submitted</option></select><button class="b s" onclick="${registered?`A.updateOperationsDocumentStatus('${registered.id}')`:`A.registerClientDocument('${id}','${d.id}')`}">${registered?"Update register":"Register"}</button></div>`; }).join("") || '<p class="mu">No documents yet.</p>'}</div>`,
+            tr: `${f.trips.map((t) => `<div class="c"><h2>${esc(t.transporter_name||"Transport assignment")} · ${esc(t.truck_plate)}${t.trailer_plate?` / ${esc(t.trailer_plate)}`:""}</h2><p class="mu">${esc(t.transporter_contact_name||"")}${t.transporter_phone?` · ${esc(t.transporter_phone)}`:""}${t.transporter_email?` · ${esc(t.transporter_email)}`:""}<br>Driver: ${esc(t.driver_name||"Not assigned")}${t.driver_phone?` · ${esc(t.driver_phone)}`:""}</p><div class="g2"><div><label>Last location</label><input id="t_l${t.id}" value="${esc(t.last_location_text || "")}"><label>Progress %</label><input id="t_p${t.id}" type="number" min="0" max="100" value="${t.progress_pct}"></div><div><label>Status</label><select id="t_s${t.id}">${["assigned", "loaded", "on_road", "at_border", "delivered"].map((s) => `<option ${s === t.status ? "selected" : ""}>${s}</option>`).join("")}</select><br><button class="b" onclick="A.trip('${t.id}')">Update position</button></div></div></div>`).join("")}<div class="c"><h2>Assign transporter and vehicle</h2><p class="mu">Select a registered transporter, then add truck, trailer and driver details. Upload contracts, insurance, logbooks and driver records under the Documents tab.</p><div class="g2"><div><label>Transporter</label><select id="a_transporter"><option value="">Select transporter (optional)</option>${opt(transporters,"id","name")}</select><label>Truck registration</label><input id="a_p" maxlength="20"></div><div><label>Trailer registration</label><input id="a_trailer" maxlength="20"><label>Driver name</label><input id="a_d" maxlength="80"><label>Driver phone</label><input id="a_h" maxlength="30"><button class="b" onclick="A.addTrip('${id}')">Save transport assignment</button></div></div></div>`,
             edit: `<div class="c"><h2>Job information</h2><div class="g2"><div><label>Workflow</label><select id="fe_workflow">${fileOptions.workflows.map(x=>`<option value="${esc(x.value)}" ${f.workflow===x.value?'selected':''}>${esc(x.value)}</option>`).join("")}${fileOptions.workflows.some(x=>x.value===f.workflow)?"":`<option value="${esc(f.workflow)}" selected>${esc(f.workflow)}</option>`}</select><label>Route</label><input id="fe_route" value="${esc(f.route)}"><label>Bill of lading</label><input id="fe_bl" value="${esc(f.bl_no||"")}"><label>Commodity</label><input id="fe_commodity" value="${esc(f.commodity||"")}"></div><div><label>Carrier</label><input id="fe_carrier" value="${esc(f.carrier||"")}"><label>Vessel</label><input id="fe_vessel" value="${esc(f.vessel||"")}"><label>ETA</label><input id="fe_eta" type="date" value="${dt(f.eta)}"><label>Assigned clerk</label><select id="fe_clerk"><option value="">Unassigned</option>${fileOptions.clerks.map(x=>`<option value="${x.id}" ${f.clerk_id===x.id?'selected':''}>${esc(x.name)}</option>`).join("")}</select><label>Status</label><select id="fe_status">${["active","completed","closed"].map(s=>`<option ${f.status===s?'selected':''}>${s}</option>`).join("")}</select></div></div><button class="b" onclick="A.saveFile('${id}')">Save file</button></div>`,
           }[tab];
           return `<a href="#files" class="mu">← All files</a><div class="row"><div><h1>${esc(f.ref)}</h1><span class="mu">${esc(f.customer)} · ${esc(f.route)} · BL ${esc(f.bl_no || "-")} · ETA ${dt(f.eta) || "TBC"}</span></div><span class="p o">${esc(sn(f.stage))}</span></div>
@@ -2375,7 +2408,7 @@ ${tbl(["Job File","Container / Unit","Milestone Event Affected","Exception Categ
    ["ct", "Containers"],
    ["co", "Costing"],
    ["dc", "Documents"],
-   ["tr", "Trucks"],
+   ["tr", "Transport"],
  ]
    .map(
      ([k, t]) =>
@@ -3186,10 +3219,10 @@ ${tbl(["Company","Contact","Source","Est. Value","Status","Assigned to","Actions
           render();
         },
         filterFiles() {
-          fileFilter = { search: v("ff_s").trim(), workflow: v("ff_w"), file_type: v("ff_t"), status: v("ff_st"), clerk: v("ff_c") };
+          fileFilter = { search: v("ff_s").trim(), workflow: v("ff_w"), file_type: location.hash === "#transport" ? "TRANSPORT" : v("ff_t"), status: v("ff_st"), clerk: v("ff_c") };
           render();
         },
-        resetFiles() { fileFilter={search:"",workflow:"",file_type:"",status:"",clerk:""}; render(); },
+        resetFiles() { fileFilter={search:"",workflow:"",file_type:location.hash === "#transport" ? "TRANSPORT" : "",status:"",clerk:""}; render(); },
         filterEntities() {
           entityFilter={
             search:v("ef_s").trim(),
@@ -4218,9 +4251,9 @@ ${values.map(rowXml).join("\n")}
           if (!period_end) return toast("Select the depreciation period end", 1);
           return this.financeAction(`/finance/fixed-assets/${id}/depreciation`, { period_end }, "POST", "Depreciation posted");
         },
-        async uploadDocument(id) {
-          const file = $("#doc_file")?.files?.[0],
-            kind = v("doc_kind");
+        async uploadDocument(id, options = {}) {
+          const file = $(`#${options.fileInputId || "doc_file"}`)?.files?.[0],
+            kind = options.kind || v(options.kindInputId || "doc_kind").trim();
           if (!file || !kind)
             return toast("Select a file and enter its document type", 1);
           if (file.size > 25 * 1024 * 1024)
@@ -4245,7 +4278,7 @@ ${values.map(rowXml).join("\n")}
               throw new Error(
                 asset.error?.message || "Cloudinary upload failed",
               );
-            await api(`/files/${id}/documents`, {
+            const savedDocument = await api(`/files/${id}/documents`, {
               m: "POST",
               b: {
                 filename: sign.filename,
@@ -4256,11 +4289,43 @@ ${values.map(rowXml).join("\n")}
                 signature: asset.signature,
               },
             });
-            toast("Document uploaded and kept private");
+            if (options.register) {
+              try {
+                await api("/operations/documents", {
+                  m: "POST",
+                  b: {
+                    ...options.register,
+                    file_id: id,
+                    document_id: savedDocument.id,
+                    document_type: kind,
+                    title: options.register.title || file.name,
+                    status: "received",
+                  },
+                });
+              } catch (error) {
+                throw new Error(`The document uploaded, but its register entry could not be saved: ${error.message}`);
+              }
+            }
+            toast(options.register ? "Document uploaded and added to the register" : "Document uploaded and kept private");
             render();
           } catch (e) {
             toast(e.message, 1);
           }
+        },
+        uploadRegisteredDocument() {
+          const fileId = v("or-upload-file"),
+            kind = v("or-upload-kind").trim();
+          if (!fileId || !kind || !$("#or-upload-file-input")?.files?.[0])
+            return toast("Select a job file, document type, and file to upload", 1);
+          return this.uploadDocument(fileId, {
+            fileInputId: "or-upload-file-input",
+            kind,
+            register: {
+              title: v("or-upload-title").trim() || undefined,
+              reference_no: v("or-upload-reference").trim() || undefined,
+              expiry_date: v("or-upload-expiry") || undefined,
+            },
+          });
         },
         async uploadSiteMedia() {
           const file=$("#sm_file")?.files?.[0],title=v("sm_title").trim();
@@ -4330,6 +4395,8 @@ ${values.map(rowXml).join("\n")}
         addTrip(id) {
           A.run(`/files/${id}/trips`, "Truck assigned", {
             truck_plate: v("a_p"),
+            trailer_plate: v("a_trailer") || null,
+            transporter_id: v("a_transporter") || null,
             driver_name: v("a_d") || undefined,
             driver_phone: v("a_h") || undefined,
           });

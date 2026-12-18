@@ -135,6 +135,7 @@ CREATE INDEX ON tracking_events (file_id, occurred_at);
 CREATE TABLE trips (                  -- trucking
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   file_id uuid NOT NULL REFERENCES job_files(id) ON DELETE CASCADE,
+  transporter_id uuid REFERENCES entities(id),
   truck_plate text NOT NULL, trailer_plate text,
   driver_name text, driver_phone text,
   status text NOT NULL DEFAULT 'assigned' CHECK (status IN ('assigned','loaded','on_road','at_border','delivered')),

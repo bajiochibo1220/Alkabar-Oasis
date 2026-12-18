@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <title>Alkabar Container Depot</title>
+    <title>Alkabar Oasis | Investment &amp; Logistics</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -291,13 +291,13 @@
       }
       .hero-slide {
         background-position: center;
-        background-size: contain;
+        background-size: cover;
         background-repeat: no-repeat;
         background-color: #12102e;
         isolation: isolate;
         opacity: 0;
-        transform: none;
-        transition: opacity 2.4s ease-in-out;
+        transform: scale(1.045);
+        transition: opacity 1.6s ease-in-out, transform 7s ease-out;
       }
       .hero-slide::before {
         content: "";
@@ -313,7 +313,7 @@
       }
       .hero-slide.active {
         opacity: 1;
-        transform: none;
+        transform: scale(1);
       }
       .hero-layout {
         display: grid;
@@ -755,6 +755,10 @@
         .social-dock a { width: 36px; height: 36px; font-size: 12px; }
         .social-dock a[data-social="whatsapp"] { width: 48px; height: 48px; }
       }
+      @media (prefers-reduced-motion: reduce) {
+        .hero-slide { transition: opacity 0.01ms linear; transform: none; }
+        .hero-slide.active { transform: none; }
+      }
       @media (max-width: 900px) {
         .burger {
           display: block;
@@ -1192,7 +1196,7 @@
     <script>
       // Public copy and service cards are loaded from the database so staff
       // edits in the ERP appear on the website without a code deployment.
-      let S = { brand_name: "Alkabar", brand_tagline: "Container Depot" },
+      let S = { brand_name: "Alkabar Oasis", brand_tagline: "Investment & Logistics" },
         SV = [],
         M = [],
         tok = null,
@@ -1401,10 +1405,10 @@
         const r = document.documentElement.style;
         if (S.color_navy) r.setProperty("--navy", S.color_navy);
         if (S.color_orange) r.setProperty("--ac", S.color_orange);
-        document.title = S.brand_name || "Alkabar";
+        document.title = `${S.brand_name || "Alkabar Oasis"} | ${S.brand_tagline || "Investment & Logistics"}`;
         $("#brand").innerHTML =
           (S.logo ? `<img src="${esc(S.logo)}" alt="" onerror="this.hidden=true;this.nextElementSibling.style.display='block'">` : "") +
-          `<span>${esc(S.brand_name || "Alkabar")}<small>${esc(S.brand_tagline || "Container Depot")}</small></span>`;
+          `<span>${esc(S.brand_name || "Alkabar Oasis")}<small>${esc(S.brand_tagline || "Investment & Logistics")}</small></span>`;
         const phone = S.contact_phone || "";
         const email = S.contact_email || "";
         $("#top-phone").hidden = !phone;
@@ -1657,7 +1661,7 @@
             if (index) index.textContent = String(active + 1).padStart(2,"0");
             void preloadHeroBackground(slides[(active + 1) % slides.length]);
             changing = false;
-          }, 4000);
+          }, 6500);
         }
         if (journeyTimer) clearInterval(journeyTimer);
         journeyTimer = null;

@@ -9,7 +9,7 @@ ERP = open("public/erp/index.html", encoding="utf-8").read()
 SERVICE_ID = "11111111-1111-1111-1111-111111111111"
 SETTINGS = {
     "brand_name": "Alkabar Oasis",
-    "brand_tagline": "Investment Ltd",
+    "brand_tagline": "Investment & Logistics",
     "logo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+nmHUAAAAASUVORK5CYII=",
     "color_navy": "#0a1048",
     "color_orange": "#f26a1b",
@@ -45,6 +45,7 @@ FILE = {
     "customer": "Demo",
     "route": "Mombasa to Kampala",
     "bl_no": "B1",
+    "file_type": "TRANSPORT",
     "stage": 4,
     "eta": "2026-12-09",
     "status": "active",
@@ -52,7 +53,7 @@ FILE = {
     "commodity": "Machinery",
     "containers": [{"wo_no": "WO-1", "container_no": "DEMO1", "size_type": "40HC"}],
     "events": [{"stage": "In transit", "public_note": "Departed", "occurred_at": "2026-12-04T06:00:00Z", "visible_to_client": True, "stage_n": 4}],
-    "trips": [{"id": "t1", "truck_plate": "KXX 1", "driver_name": "D", "driver_phone": "1", "status": "on_road", "last_location_text": "Nakuru", "progress_pct": 42}],
+    "trips": [{"id": "t1", "truck_plate": "KXX 1", "trailer_plate": "TR 1", "transporter_id": "e2", "transporter_name": "Demo Transporter", "transporter_contact_name": "Sam", "transporter_phone": "+254700000000", "transporter_email": "transport@example.com", "driver_name": "D", "driver_phone": "1", "status": "on_road", "last_location_text": "Nakuru", "progress_pct": 42}],
     "documents": [],
     "cost_lines": [],
     "invoices": [],
@@ -67,6 +68,9 @@ resend_calls = []
 registration_calls = []
 site_saves = []
 service_saves = []
+document_upload_signatures = []
+uploaded_documents = []
+operations_document_registrations = []
 
 
 def api(route):
@@ -118,11 +122,37 @@ def api(route):
         return json_response({"total_files": 2, "active_files": 2, "closed_files": 0, "opened_this_month": 1, "containers": 3, "trucks": 1, "pending_users": 1, "new_leads": 0, "unpaid": 10, "profitability": 0, "by_type": [], "recent": []})
     if path == "/staff/dashboard/operations":
         return json_response({"view": "consignments", "rows": [], "page": 1, "pages": 1, "total": 0})
+    if path == "/staff/excel/job-files":
+        return json_response([{"id": FILE["id"], "ref": FILE["ref"]}])
+    if path == "/staff/operations/documents":
+        if route.request.method == "POST":
+            operations_document_registrations.append(route.request.post_data_json)
+            return json_response({"id": "register-1"}, 201)
+        return json_response([])
+    if path.endswith("/documents/upload-signature"):
+        payload = route.request.post_data_json
+        document_upload_signatures.append(payload)
+        public_id = f"alkabar-oasis/documents/{FILE['id']}/test-document.pdf"
+        return json_response({
+            "api_key": "test-key",
+            "upload_url": "https://cloudinary.test/upload",
+            "params": {"timestamp": 1, "public_id": public_id, "overwrite": "false"},
+            "signature": "b" * 40,
+            "filename": payload["filename"],
+            "kind": payload["kind"],
+        })
+    if path.endswith("/documents") and route.request.method == "POST":
+        uploaded_documents.append(route.request.post_data_json)
+        return json_response({"id": "document-1"}, 201)
     if path == "/staff/files":
         return json_response([{"id": FILE["id"], "ref": FILE["ref"], "customer": "Demo", "route": "R", "stage_name": "In transit", "eta": None}])
+    if path == "/staff/files/options":
+        return json_response({"workflows": [{"value": "MBA-Uganda"}], "clerks": []})
     if path.startswith("/staff/files/"):
         return json_response(FILE)
     if path == "/staff/entities":
+        if "role=transporter" in route.request.url:
+            return json_response([{"id": "e2", "code": "TRA-1", "name": "Demo Transporter", "contact_name": "Sam", "phone": "+254700000000", "email": "transport@example.com", "role": "transporter"}])
         return json_response([{"id": "e1", "code": "CUS-1", "name": "Demo", "country": "KE"}])
     if path == "/staff/portal-users":
         return json_response([{"id": "u1", "name": "N", "email": "n@x.com", "phone": "1", "company_requested": "C", "email_verified_at": "2026-12-01"}])
@@ -149,12 +179,24 @@ with sync_playwright() as playwright:
         page = browser.new_page(viewport=viewport)
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.route("**/api/**", api)
+        page.route("https://cloudinary.test/upload", lambda route: route.fulfill(
+            status=200,
+            content_type="application/json",
+            body=json.dumps({
+                "public_id": f"alkabar-oasis/documents/{FILE['id']}/test-document.pdf",
+                "version": 1,
+                "format": "pdf",
+                "signature": "a" * 40,
+            }),
+        ))
         page.route("http://t/site", lambda route: route.fulfill(content_type="text/html", body=SITE))
         page.route("http://t/portal/", lambda route: route.fulfill(content_type="text/html", body=PORTAL))
         page.route("http://t/erp", lambda route: route.fulfill(content_type="text/html", body=ERP))
 
         page.goto("http://t/site")
         page.wait_for_function("() => document.querySelector('.hero')?.innerText.includes('BUILDING TOMORROW')")
+        assert page.locator(".brand small").inner_text() == "Investment & Logistics", "The website brand tagline is not the updated company tagline"
+        assert "Container Depot" not in page.locator(".brand small").inner_text(), "The outdated Container Depot tagline is still visible"
         assert SETTINGS["hero_title"] in page.locator(".hero").inner_text(), "Homepage headline does not match the approved company introduction"
         assert "BUILDING TOMORROW." in page.locator(".hero").inner_text(), "Homepage tagline is missing"
         assert "At AlKabar Oasis Investment & Logistics Company, we are committed" in page.locator(".hero").inner_text(), "Homepage company introduction is missing"
@@ -312,6 +354,33 @@ with sync_playwright() as playwright:
         page.wait_for_function("document.querySelector('#header-dialog').innerText.includes('staff@example.com')")
         assert profile_calls[-1] == "GET", "Profile menu did not load the authenticated account"
         page.locator("#header-dialog").get_by_role("button", name="Close").click()
+        page.evaluate("location.hash = '#operations-documents'")
+        page.wait_for_selector("#or-upload-file")
+        page.locator("#or-upload-file").select_option(FILE["id"])
+        page.locator("#or-upload-kind").fill("Transport contract — Alkabar")
+        page.locator("#or-upload-file-input").set_input_files({
+            "name": "transport-contract.pdf",
+            "mimeType": "application/pdf",
+            "buffer": b"synthetic pdf fixture",
+        })
+        page.get_by_role("button", name="Upload and add to register").click()
+        page.wait_for_function("document.querySelector('.toast')?.innerText.includes('Document uploaded and added to the register')")
+        assert document_upload_signatures[-1]["kind"] == "Transport contract — Alkabar"
+        assert uploaded_documents[-1]["kind"] == "Transport contract — Alkabar"
+        assert operations_document_registrations[-1]["file_id"] == FILE["id"]
+        assert operations_document_registrations[-1]["document_id"] == "document-1"
+        assert operations_document_registrations[-1]["status"] == "received"
+        page.evaluate("location.hash = '#transport'")
+        page.wait_for_function("() => document.querySelector('#m h1')?.innerText.includes('Transport Brokerage')")
+        assert page.locator("#n_t").input_value() == "TRANSPORT", "Transport workspace did not default new files to the Transport type"
+        assert page.locator("#ff_t").is_disabled(), "Transport workspace allows non-transport file types"
+        page.evaluate(f"location.hash = '#file-{FILE['id']}'")
+        page.wait_for_function("() => document.querySelector('#m h1')?.innerText.includes('AO-IM/2026/0001')")
+        page.get_by_role("button", name="Transport", exact=True).click()
+        page.wait_for_selector("#a_transporter")
+        assert "Demo Transporter" in page.locator("#m").inner_text(), page.locator("#m").inner_text()
+        assert page.locator("#a_transporter option[value='e2']").count() == 1
+        page.evaluate("location.hash = '#dash'")
         page.locator("#profile-button").click()
         page.locator("#profile-menu").get_by_role("button", name="Change Password").click()
         page.locator("#current-password").fill("old-password-value")
